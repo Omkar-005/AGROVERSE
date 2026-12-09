@@ -12,8 +12,16 @@ describe('role-resolved navigation', () => {
     expect(canAccess('fpo', '/farms')).toBe(true)
     expect(canAccess('fpo', '/memberships')).toBe(false)
   })
+  it('buyers land on listings and can open orders (incl. order detail) but not farms', () => {
+    for (const r of ['agri_buyer', 'industrial_buyer'] as const) {
+      expect(homeFor(r)).toBe('/listings')
+      expect(canAccess(r, '/orders')).toBe(true)
+      expect(canAccess(r, '/orders/abc')).toBe(true)
+      expect(canAccess(r, '/farms')).toBe(false)
+    }
+  })
   it('roles with no shipped screens go to the welcome page and see no nav', () => {
-    for (const r of ['agri_buyer', 'industrial_buyer', 'machinery_provider', 'labour_provider', 'scheme_admin'] as const) {
+    for (const r of ['machinery_provider', 'labour_provider', 'scheme_admin'] as const) {
       expect(navFor(r)).toEqual([])
       expect(homeFor(r)).toBe('/welcome')
       expect(canAccess(r, '/farms')).toBe(false)

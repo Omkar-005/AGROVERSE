@@ -7,6 +7,9 @@ import { FarmsPage } from '../features/farmers/FarmsPage'
 import { ProfilePage } from '../features/farmers/ProfilePage'
 import { FpoPage } from '../features/fpo/FpoPage'
 import { MembershipsPage } from '../features/fpo/MembershipsPage'
+import { ListingsPage } from '../features/market/ListingsPage'
+import { OrderDetailPage } from '../features/market/OrderDetailPage'
+import { OrdersPage } from '../features/market/OrdersPage'
 import { useAuth } from '../lib/auth'
 import { canAccess, homeFor } from '../lib/roles'
 
@@ -65,6 +68,9 @@ export const router = createBrowserRouter([
       { path: '/farms', element: <RoleGate><FarmsPage /></RoleGate> },
       { path: '/memberships', element: <RoleGate><MembershipsPage /></RoleGate> },
       { path: '/fpo', element: <RoleGate><FpoPage /></RoleGate> },
+      { path: '/listings', element: <RoleGate><ListingsPage /></RoleGate> },
+      { path: '/orders', element: <RoleGate><OrdersPage /></RoleGate> },
+      { path: '/orders/:id', element: <RoleGate><OrderDetailPage /></RoleGate> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

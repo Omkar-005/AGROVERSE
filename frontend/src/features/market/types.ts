@@ -1,0 +1,64 @@
+import type { GeoPoint } from '../../lib/types'
+
+export interface Crop {
+  code: string
+  name: string
+}
+
+export interface Listing {
+  id: string
+  farmer_id: string
+  farmer_name: string
+  crop: string
+  grade: 'A' | 'B' | 'C'
+  quantity: string
+  unit: string
+  committed_quantity: string
+  available_quantity: string
+  price_per_unit: string
+  available_from: string
+  location: GeoPoint
+  description: string
+  status: 'draft' | 'open' | 'closed'
+  is_demo_data: boolean
+}
+
+export interface OrderLine {
+  id: string
+  listing: string
+  crop: string
+  farmer_name: string
+  quantity: string
+  unit: string
+  price_per_unit: string
+  line_total: string
+}
+
+export interface OrderEvent {
+  action: string
+  from_status: string
+  to_status: string
+  actor_name: string
+  created_at: string
+}
+
+export interface Transition {
+  action: 'confirm' | 'dispatch' | 'deliver' | 'complete' | 'cancel'
+  to_status: string
+  actor: string
+}
+
+export interface Order {
+  id: string
+  buyer_name: string
+  status: string
+  total_amount: string
+  payment_status: 'unpaid' | 'partial' | 'paid'
+  main_path: string[]
+  transitions: Transition[]
+  lines: OrderLine[]
+  events: OrderEvent[]
+  delivery: { transporter: string; vehicle_number: string; dispatched_at: string | null; delivered_at: string | null } | null
+  is_demo_data: boolean
+  created_at: string
+}

@@ -36,7 +36,7 @@ Mutation check (shim): removing `consent_granted` from FPO access failed 4 tests
 - `manage.py check`: no issues. `makemigrations --check --dry-run`: no drift.
 - `manage.py migrate` on real PostgreSQL 16.10 (shim): all migrations of `core`, `coordination`, `kisanmandi` applied, including CHECK constraints, partial unique indexes and the `round % 2` constraint.
 - `manage.py spectacular --validate`: 0 errors.
-- Frontend (scratch toolchain, same library versions as `package.json`): `tsc --noEmit` clean, `vitest` 9/9, `vite build` OK. Pinned Vite 8 / Vitest 5 cannot run on this machine (native binding blocked).
+- Frontend (scratch toolchain, same library versions as `package.json`): `tsc --noEmit` clean, `vitest` 10/10, `vite build` OK. Pinned Vite 8 / Vitest 5 cannot run on this machine (native binding blocked).
 - **Browser run** (shimmed backend + built frontend, Chrome): registered a farmer through the UI, signed in, created a farm by clicking the map, hard-reloaded and saw it again (20.05412, 73.84403, 2.500 acre); switched to Marathi; signed in as the demo FPO admin and confirmed the FPO sees exactly the 60 consenting farmers' farms (80 farms) and none from the revoked or pending ones. Found and fixed one bug this way (register role select out of sync with form state).
 
 ## Not run
@@ -49,3 +49,11 @@ Mutation check (shim): removing `consent_granted` from FPO access failed 4 tests
 
 - `OrderViewSet.dispatch` action shadowed Django's `View.dispatch`: every request to the order endpoints returned 500. Renamed the method, kept URL `/dispatch/`.
 - `select_for_update()` with `select_related` across a nullable FK is rejected by PostgreSQL; all such locks now use `of=("self",)`.
+
+## Phase 2 browser run (shimmed backend, built frontend, Chrome)
+
+Farmer created an onion listing by clicking the map, published it; a demo agri buyer saw it (drafts are 404 to buyers), placed a 4-quintal order; the farmer saw Confirm/Cancel (the buyer saw Cancel only), confirmed it; the timeline advanced, the history rendered in Marathi, and the API showed committed 4.000 / available 6.000. Bugs found this way and fixed: unit select out of sync with form default, missing label for the `create` order event.
+
+## Phase 2 UI not built yet
+
+Offers (counter/accept), procurement requirements and match results, FPO sale lots and payment declaration have working backends (tested above, except matching SQL) but **no screens yet**. No control exists for them, per the "no UI without a backend" rule's mirror image: nothing is shown that does not work.

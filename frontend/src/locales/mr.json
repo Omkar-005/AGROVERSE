@@ -34,7 +34,9 @@
     "memberships": "FPO आमंत्रणे",
     "fpo": "माझा FPO",
     "memberFarms": "सदस्यांची शेते",
-    "allFarms": "सर्व शेते"
+    "allFarms": "सर्व शेते",
+    "listings": "शेतमालाच्या नोंदी",
+    "orders": "ऑर्डर"
   },
   "auth": {
     "loginTitle": "साइन इन",
@@ -145,5 +147,82 @@
       "manage": "माझी शेते पाहू आणि बदलू शकतो"
     },
     "explain": "तुम्ही संमती दिल्याशिवाय FPO ला तुमची कोणतीही माहिती दिसत नाही. तुम्ही केव्हाही संमती मागे घेऊ शकता."
+  },
+  "listings": {
+    "mine": "माझ्या नोंदी",
+    "browse": "विक्रीसाठी शेतमाल",
+    "add": "नवी नोंद",
+    "empty": "अजून कोणतीही नोंद नाही.",
+    "crop": "पीक",
+    "allCrops": "सर्व पिके",
+    "grade": "प्रत",
+    "gradeN": "प्रत {{g}}",
+    "quantity": "प्रमाण",
+    "unit": "एकक",
+    "price": "प्रति एकक किंमत (₹)",
+    "availableFrom": "उपलब्ध होण्याची तारीख",
+    "description": "वर्णन",
+    "location": "ठिकाण",
+    "mapHint": "शेतमालाचे ठिकाण निवडण्यासाठी नकाशावर टॅप करा.",
+    "pointSet": "ठिकाण निवडले: {{point}}",
+    "pointMissing": "नकाशावर शेतमालाचे ठिकाण निवडा.",
+    "availableQty": "{{qty}} {{unit}} उपलब्ध",
+    "pricePer": "₹{{price}} प्रति {{unit}}",
+    "farmer": "शेतकरी",
+    "publish": "प्रसिद्ध करा",
+    "close": "नोंद बंद करा",
+    "orderQty": "ऑर्डरचे प्रमाण",
+    "placeOrder": "ऑर्डर द्या",
+    "status": {
+      "draft": "मसुदा",
+      "open": "खुली",
+      "closed": "बंद"
+    }
+  },
+  "orders": {
+    "title": "ऑर्डर",
+    "empty": "अजून कोणताही ऑर्डर नाही.",
+    "buyer": "खरेदीदार",
+    "total": "एकूण",
+    "view": "पहा",
+    "detail": "ऑर्डर",
+    "lines": "माल",
+    "timeline": "ऑर्डरची प्रगती",
+    "history": "इतिहास",
+    "transporter": "वाहतूकदार",
+    "vehicle": "वाहन क्रमांक",
+    "statusName": {
+      "pending": "प्रलंबित",
+      "confirmed": "पुष्टी झाली",
+      "dispatched": "पाठवला",
+      "delivered": "पोहोचवला",
+      "completed": "पूर्ण",
+      "cancelled": "रद्द"
+    },
+    "action": {
+      "confirm": "ऑर्डरची पुष्टी करा",
+      "dispatch": "पाठवला म्हणून नोंदवा",
+      "deliver": "पोहोचवला म्हणून नोंदवा",
+      "complete": "मिळाला म्हणून नोंदवा",
+      "cancel": "ऑर्डर रद्द करा",
+      "create": "ऑर्डर दिला"
+    },
+    "paymentStatus": {
+      "unpaid": "पेमेंट: अजून मिळाले नाही",
+      "partial": "पेमेंट: अंशतः मिळाले",
+      "paid": "पेमेंट: मिळाले"
+    }
+  },
+  "crops": {
+    "onion": "कांदा",
+    "tomato": "टोमॅटो",
+    "potato": "बटाटा",
+    "grapes": "द्राक्षे",
+    "pomegranate": "डाळिंब",
+    "banana": "केळी",
+    "wheat": "गहू",
+    "maize": "मका",
+    "soybean": "सोयाबीन",
+    "sugarcane": "ऊस"
   }
 }

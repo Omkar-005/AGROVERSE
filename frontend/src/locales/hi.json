@@ -34,7 +34,9 @@
     "memberships": "FPO आमंत्रण",
     "fpo": "मेरा FPO",
     "memberFarms": "सदस्यों के खेत",
-    "allFarms": "सभी खेत"
+    "allFarms": "सभी खेत",
+    "listings": "उपज की सूची",
+    "orders": "ऑर्डर"
   },
   "auth": {
     "loginTitle": "साइन इन",
@@ -145,5 +147,82 @@
       "manage": "मेरे खेत देख और बदल सकता है"
     },
     "explain": "आपकी सहमति के बिना FPO आपकी कोई जानकारी नहीं देख सकता। आप कभी भी सहमति वापस ले सकते हैं।"
+  },
+  "listings": {
+    "mine": "मेरी सूचियाँ",
+    "browse": "बिक्री के लिए उपज",
+    "add": "नई सूची",
+    "empty": "अभी कोई सूची नहीं है।",
+    "crop": "फसल",
+    "allCrops": "सभी फसलें",
+    "grade": "ग्रेड",
+    "gradeN": "ग्रेड {{g}}",
+    "quantity": "मात्रा",
+    "unit": "इकाई",
+    "price": "प्रति इकाई कीमत (₹)",
+    "availableFrom": "उपलब्ध होने की तारीख",
+    "description": "विवरण",
+    "location": "स्थान",
+    "mapHint": "उपज का स्थान चुनने के लिए नक्शे पर टैप करें।",
+    "pointSet": "स्थान चुना गया: {{point}}",
+    "pointMissing": "नक्शे पर उपज का स्थान चुनें।",
+    "availableQty": "{{qty}} {{unit}} उपलब्ध",
+    "pricePer": "₹{{price}} प्रति {{unit}}",
+    "farmer": "किसान",
+    "publish": "प्रकाशित करें",
+    "close": "सूची बंद करें",
+    "orderQty": "ऑर्डर की मात्रा",
+    "placeOrder": "ऑर्डर दें",
+    "status": {
+      "draft": "मसौदा",
+      "open": "खुली",
+      "closed": "बंद"
+    }
+  },
+  "orders": {
+    "title": "ऑर्डर",
+    "empty": "अभी कोई ऑर्डर नहीं है।",
+    "buyer": "खरीदार",
+    "total": "कुल",
+    "view": "देखें",
+    "detail": "ऑर्डर",
+    "lines": "सामान",
+    "timeline": "ऑर्डर की प्रगति",
+    "history": "इतिहास",
+    "transporter": "परिवहनकर्ता",
+    "vehicle": "वाहन नंबर",
+    "statusName": {
+      "pending": "लंबित",
+      "confirmed": "पुष्टि हुई",
+      "dispatched": "भेजा गया",
+      "delivered": "पहुँचा दिया",
+      "completed": "पूर्ण",
+      "cancelled": "रद्द"
+    },
+    "action": {
+      "confirm": "ऑर्डर की पुष्टि करें",
+      "dispatch": "भेजा गया दर्ज करें",
+      "deliver": "पहुँचा दिया दर्ज करें",
+      "complete": "प्राप्त हुआ दर्ज करें",
+      "cancel": "ऑर्डर रद्द करें",
+      "create": "ऑर्डर दिया गया"
+    },
+    "paymentStatus": {
+      "unpaid": "भुगतान: अभी नहीं मिला",
+      "partial": "भुगतान: आंशिक रूप से मिला",
+      "paid": "भुगतान: मिल गया"
+    }
+  },
+  "crops": {
+    "onion": "प्याज",
+    "tomato": "टमाटर",
+    "potato": "आलू",
+    "grapes": "अंगूर",
+    "pomegranate": "अनार",
+    "banana": "केला",
+    "wheat": "गेहूं",
+    "maize": "मक्का",
+    "soybean": "सोयाबीन",
+    "sugarcane": "गन्ना"
   }
 }

@@ -34,7 +34,9 @@
     "memberships": "FPO invitations",
     "fpo": "My FPO",
     "memberFarms": "Member farms",
-    "allFarms": "All farms"
+    "allFarms": "All farms",
+    "listings": "Produce listings",
+    "orders": "Orders"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -145,5 +147,82 @@
       "manage": "Can view and edit my farms"
     },
     "explain": "An FPO sees nothing of yours until you give consent. You can withdraw it at any time."
+  },
+  "listings": {
+    "mine": "My listings",
+    "browse": "Produce for sale",
+    "add": "New listing",
+    "empty": "No listings yet.",
+    "crop": "Crop",
+    "allCrops": "All crops",
+    "grade": "Grade",
+    "gradeN": "Grade {{g}}",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "price": "Price per unit (₹)",
+    "availableFrom": "Available from",
+    "description": "Description",
+    "location": "Location",
+    "mapHint": "Tap the map to place the produce.",
+    "pointSet": "Location set: {{point}}",
+    "pointMissing": "Place the produce on the map.",
+    "availableQty": "{{qty}} {{unit}} available",
+    "pricePer": "₹{{price}} per {{unit}}",
+    "farmer": "Farmer",
+    "publish": "Publish",
+    "close": "Close listing",
+    "orderQty": "Quantity to order",
+    "placeOrder": "Place order",
+    "status": {
+      "draft": "Draft",
+      "open": "Open",
+      "closed": "Closed"
+    }
+  },
+  "orders": {
+    "title": "Orders",
+    "empty": "No orders yet.",
+    "buyer": "Buyer",
+    "total": "Total",
+    "view": "View",
+    "detail": "Order",
+    "lines": "Items",
+    "timeline": "Order progress",
+    "history": "History",
+    "transporter": "Transporter",
+    "vehicle": "Vehicle number",
+    "statusName": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "dispatched": "Dispatched",
+      "delivered": "Delivered",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "action": {
+      "confirm": "Confirm order",
+      "dispatch": "Mark dispatched",
+      "deliver": "Mark delivered",
+      "complete": "Mark received",
+      "cancel": "Cancel order",
+      "create": "Order placed"
+    },
+    "paymentStatus": {
+      "unpaid": "Payment: not yet received",
+      "partial": "Payment: partly received",
+      "paid": "Payment: received"
+    }
+  },
+  "crops": {
+    "onion": "Onion",
+    "tomato": "Tomato",
+    "potato": "Potato",
+    "grapes": "Grapes",
+    "pomegranate": "Pomegranate",
+    "banana": "Banana",
+    "wheat": "Wheat",
+    "maize": "Maize",
+    "soybean": "Soybean",
+    "sugarcane": "Sugarcane"
   }
 }
