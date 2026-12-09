@@ -61,3 +61,23 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 ## Frontend redesign (scratch toolchain)
 
 `tsc` clean, `vitest` 33/33 (adds token contrast tests and role navigation), `vite build` OK. Browser (Chrome, 360px iframe, mr/en): Home, Market and order timeline viewed as farmer. **Not verified:** hi at 360px, desktop width after redesign, auth screens, the farm/listing create sheets, offers, lots, payment, requirements and match screens (match needs PostGIS), keyboard/focus pass.
+
+## Frontend toolchain (honest state)
+- `frontend/` with its own pins: `npm install` OK, `tsc --noEmit` exit 0 (with @fontsource/mukta 5.3.1).
+- `vitest` and `vite build` of the pinned Vite 8 / Vitest 5 could NOT run on this machine (Rolldown native binding blocked by Application Control). Unverified here; run under Docker. Renders below were produced from the same `frontend/src` built with the scratch Vite 6 toolchain (see DECISIONS.md), not the pinned one.
+- Backend (Postgres shim, no PostGIS): 139 passed, 1 expected failure, 1 skipped.
+
+## Screens viewed (browser, 360px wide via same-origin iframe)
+| Screen / path | mr | hi | en | desktop |
+|---|---|---|---|---|
+| Register (2 steps) | viewed | - | viewed | - |
+| Home (farmer) | viewed | viewed | viewed (listings) | - |
+| Farms: empty, map pick, create sheet, saved | viewed | - | - | - |
+| Listing create sheet + publish, list | viewed | - | viewed | - |
+| Order sheet (buyer) + place | viewed | - | - | - |
+| Order detail + farmer confirm | viewed | viewed | - | - |
+| Offers, Requirements, Sale lots, Payment | not yet | not yet | not yet | not yet |
+| Match results | UNRUN (needs PostGIS) | | | |
+| Keyboard / focus pass | not yet | | | |
+
+Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -9,13 +9,14 @@ import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import type { AuthResponse, RoleOption } from '../../lib/types'
+import type { AuthResponse, Me, RoleOption } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
 import { registerSchema, type RegisterForm } from './schemas'
 import { useOtpFlow } from './useOtpFlow'
 
 export function RegisterPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const qc = useQueryClient()
   const { signIn } = useAuth()
   const { sentTo, request, reset } = useOtpFlow()
   const roles = useQuery({
@@ -35,7 +36,17 @@ export function RegisterPage() {
   const register = useMutation({
     mutationFn: (v: RegisterForm) =>
       api<AuthResponse>('/auth/register/', { method: 'POST', body: v, auth: false }),
-    onSuccess: signIn,
+    onSuccess: (r) => {
+      signIn(r)
+      // A new account starts as 'en' on the server. Keep the language the person chose on this
+      // screen (Marathi is the primary one), otherwise sign-in would switch it back.
+      const chosen = i18n.resolvedLanguage as Me['preferred_language']
+      if (chosen && chosen !== r.user.preferred_language) {
+        void api<Me>('/auth/me/', { method: 'PATCH', body: { preferred_language: chosen } }).then((me) =>
+          qc.setQueryData(['me'], me),
+        )
+      }
+    },
   })
   const { errors } = form.formState
 
