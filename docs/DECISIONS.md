@@ -3,3 +3,16 @@
 One line each: what was chosen and why.
 
 - Local repo re-initialised as SHA-1 to match the remote's current object format (the remote was recreated as SHA-1 after the first fetch). Remote untouched.
+- Phone numbers are Indian mobiles only (`+91` + 10 digits starting 6-9), normalised before storage.
+- `Role` is a table (UUID pk, unique `code`), seeded by migration; `User.role` is a PROTECT FK. `self_service` marks the six roles anyone may register as; scheme and platform admins are created by staff.
+- OTPs are stored as HMAC-SHA256 (keyed with SECRET_KEY), single use, 5 minute TTL, 5 attempts, 5 requests per hour per phone. The attempt counter commits even on failure (verification raises after its transaction exits).
+- JWT access tokens carry a `role` claim for the client's convenience only; the server always reads the role from the database.
+- FPO consent: a membership is created by the FPO (invitation, no access), and only the farmer can grant or revoke. Scope is `read` or `manage`. Access is recomputed from the database on every request (no caching), so revocation is immediate. Revoking keeps the row and appends to an append-only `MembershipConsentLog`.
+- Visible-but-not-writable returns 403 (read-scope FPO); not-visible returns 404 (other farmers, revoked FPOs), so existence is not leaked.
+- Farmer documents are never returned by FPOs even with consent. Files are served only via a signed token (Django `signing`, 120 s TTL, salted); admin reads require a reason code and write an `AuditLog` row at signing time.
+- The outbox drain claims `(event, handler)` in a unique `EventDelivery` row inside the same transaction as the handler, so a handler's side effects and its claim commit or roll back together. Events retry up to `OUTBOX_MAX_ATTEMPTS`.
+- Module-boundary test also forbids string references (`"kisanmandi.Listing"`, `apps.get_model`, `import_module`) because they are the usual way around an import rule. `core` and `coordination` may not import any module app either.
+- Local Python is 3.13; `pyproject.toml` and the Dockerfile pin 3.12. Nothing in the code uses a 3.13-only feature.
+- `config.settings.test` exists so tests use a temp dir for private documents, a capturing OTP backend and eager Celery.
+- Seed data uses generic names ("Demo Farmer 007") so no real person or company is imitated. Farm coordinates are jittered around public taluka centres in Nashik district.
+- Frontend `readOnly` (not `disabled`) is used to lock fields after the OTP is sent, because React Hook Form returns `undefined` for DOM-disabled inputs.
