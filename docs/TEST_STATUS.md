@@ -62,9 +62,9 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 
 `tsc` clean, `vitest` 33/33 (adds token contrast tests and role navigation), `vite build` OK. Browser (Chrome, 360px iframe, mr/en): Home, Market and order timeline viewed as farmer. **Not verified:** hi at 360px, desktop width after redesign, auth screens, the farm/listing create sheets, offers, lots, payment, requirements and match screens (match needs PostGIS), keyboard/focus pass.
 
-## Frontend toolchain (honest state)
-- `frontend/` with its own pins: `npm install` OK, `tsc --noEmit` exit 0 (with @fontsource/mukta 5.3.1).
-- `vitest` and `vite build` of the pinned Vite 8 / Vitest 5 could NOT run on this machine (Rolldown native binding blocked by Application Control). Unverified here; run under Docker. Renders below were produced from the same `frontend/src` built with the scratch Vite 6 toolchain (see DECISIONS.md), not the pinned one.
+## Frontend toolchain
+- `frontend/` on Vite 6.4.6 + WASM overrides (see DECISIONS.md): `npm install` OK, `tsc --noEmit` exit 0, `vitest run` 4 files / 33 tests passed, `vite build` OK, all natively from `frontend/` on this machine.
+- TODO (once Docker / an unrestricted machine exists): one build with the `overrides` temporarily stripped; record pass/fail here. Not yet run.
 - Backend (Postgres shim, no PostGIS): 139 passed, 1 expected failure, 1 skipped.
 
 ## Screens viewed (browser, 360px wide via same-origin iframe)
