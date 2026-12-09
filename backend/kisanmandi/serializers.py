@@ -254,6 +254,8 @@ class OrderSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
     delivery = DeliverySerializer(read_only=True)
     payments = PaymentSerializer(many=True, read_only=True)
     payment_status = serializers.SerializerMethodField()
+    amount_declared = serializers.SerializerMethodField()
+    amount_remaining = serializers.SerializerMethodField()
     transitions = serializers.SerializerMethodField()
     main_path = serializers.SerializerMethodField()
     buyer_name = serializers.CharField(source="buyer.name", read_only=True)
@@ -262,13 +264,19 @@ class OrderSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
         model = Order
         fields = [
             "id", "buyer_id", "buyer_name", "sale_lot", "offer", "status", "total_amount",
-            "payment_status", "main_path", "transitions", "lines", "events", "delivery",
+            "payment_status", "amount_declared", "amount_remaining", "main_path", "transitions", "lines", "events", "delivery",
             "payments", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = fields
 
     def get_payment_status(self, order) -> str:
         return services.payment_status(order)
+
+    def get_amount_declared(self, order) -> str:
+        return str(services.declared_total(order))
+
+    def get_amount_remaining(self, order) -> str:
+        return str(order.total_amount - services.declared_total(order))
 
     def get_main_path(self, order) -> list[str]:
         return services.MAIN_PATH

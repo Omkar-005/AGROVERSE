@@ -366,3 +366,49 @@ def test_offer_api_returns_the_unit_with_quantity_and_price():
     assert row["unit"] == "quintal"
     assert row["revisions"][0]["quantity"] == "5.500"
     assert row["revisions"][0]["price_per_unit"] == "18.00"
+
+
+def _confirmed_order(quantity="5", price="20.00"):
+    """Returns (order_id, buyer client, farmer client); total = quantity * price."""
+    listing = make_listing(quantity="10", price=price)
+    b = buyer()
+    bc, fc = client_for(b), client_for(listing.farmer.user)
+    oid = bc.post(
+        "/api/v1/market/orders/", {"listing": str(listing.pk), "quantity": quantity}, format="json"
+    ).json()["id"]
+    assert fc.post(f"/api/v1/market/orders/{oid}/confirm/").status_code == 200
+    return oid, bc, fc
+
+
+@TXN
+def test_instalments_are_accepted_until_the_total_then_refused_with_409():
+    oid, bc, _ = _confirmed_order(quantity="5", price="20.00")  # total 100.00
+    pay = lambda amt: bc.post(  # noqa: E731
+        f"/api/v1/market/orders/{oid}/payments/",
+        {"amount": amt, "method": "cash"},
+        format="json",
+    )
+    assert pay("40.00").status_code == 201
+    o = bc.get(f"/api/v1/market/orders/{oid}/").json()
+    assert (o["amount_declared"], o["amount_remaining"]) == ("40.00", "60.00")
+    assert pay("60.00").status_code == 201  # exactly the total is allowed
+    o = bc.get(f"/api/v1/market/orders/{oid}/").json()
+    assert (o["amount_declared"], o["amount_remaining"]) == ("100.00", "0.00")
+    r = pay("0.01")
+    assert r.status_code == 409, r.content
+    assert "remaining: 0.00" in r.json()["detail"]
+    assert len(bc.get(f"/api/v1/market/orders/{oid}/").json()["payments"]) == 2
+
+
+@TXN
+def test_concurrent_declarations_cannot_overshoot_the_total():
+    oid, _, _ = _confirmed_order(quantity="5", price="20.00")  # total 100.00
+    order = services.Order.objects.get(pk=oid)
+    me = order.buyer
+    results = run_parallel(
+        [lambda: services.declare_payment(oid, me, "70.00", "cash") for _ in range(4)]
+    )
+    ok = [r for r in results if r[0] == "ok"]
+    assert len(ok) == 1, results  # 70 + 70 > 100, so only one can ever land
+    assert all(isinstance(r[1], services.MarketConflict) for r in results if r[0] == "err")
+    assert services.declared_total(order) == Decimal("70.00")

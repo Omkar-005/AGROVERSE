@@ -475,6 +475,10 @@ def payment_status(order: Order) -> str:
     return "paid" if paid >= order.total_amount else "partial"
 
 
+def declared_total(order: Order) -> Decimal:
+    return order.payments.aggregate(t=Sum("amount"))["t"] or Decimal("0.00")
+
+
 def declare_payment(order_id, actor, amount, method, upi_reference="") -> PaymentRecord:
     amount = money(amount)
     if amount <= 0:
@@ -487,9 +491,12 @@ def declare_payment(order_id, actor, amount, method, upi_reference="") -> Paymen
             raise MarketForbidden("Only the buyer declares a payment.")
         if order.status in (Order.PENDING, Order.CANCELLED):
             raise MarketConflict("Payments can be recorded once the order is confirmed.")
-        declared = order.payments.aggregate(t=Sum("amount"))["t"] or Decimal("0")
+        declared = declared_total(order)
         if declared + amount > order.total_amount:
-            raise MarketRuleError("Payments would exceed the order total.")
+            raise MarketConflict(
+                f"This would take the declared payments above the order total. "
+                f"Declared so far: {declared}; remaining: {order.total_amount - declared}."
+            )
         return PaymentRecord.objects.create(
             order=order, amount=amount, method=method,
             upi_reference=upi_reference.strip(), declared_by=actor,

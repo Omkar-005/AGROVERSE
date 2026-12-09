@@ -19,6 +19,7 @@ test:  ## full backend suite against real PostGIS
 
 seed:  ## Nashik demo dataset (all rows flagged is_demo_data)
 	$(COMPOSE) exec backend python manage.py seed_demo
+	$(COMPOSE) exec backend python manage.py seed_market
 
 lint:
 	$(COMPOSE) run --rm --no-deps backend ruff check .

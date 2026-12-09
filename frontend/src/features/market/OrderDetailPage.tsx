@@ -67,9 +67,8 @@ function PaymentSheet({ order, open, onClose }: { order: Order; open: boolean; o
   const { t } = useTranslation()
   const qc = useQueryClient()
   const toast = useToast()
-  const declared = order.payments.reduce((s, p) => s + Number(p.amount), 0)
-  const remaining = Math.max(0, Number(order.total_amount) - declared)
-  const [amount, setAmount] = useState(remaining ? remaining.toFixed(2) : '')
+  const remaining = Number(order.amount_remaining)
+  const [amount, setAmount] = useState(remaining > 0 ? remaining.toFixed(2) : '')
   const [method, setMethod] = useState<'upi' | 'cash' | 'bank'>('upi')
   const [ref, setRef] = useState('')
   const pay = useMutation({
@@ -144,7 +143,7 @@ export function OrderDetailPage() {
   const isSeller = user?.role === 'farmer' || user?.role === 'fpo'
   const primary = o.transitions.find((x) => x.action !== 'cancel')
   const cancel = o.transitions.find((x) => x.action === 'cancel')
-  const canPay = isBuyer && o.status !== 'pending' && o.status !== 'cancelled' && o.payment_status !== 'paid'
+  const canPay = isBuyer && o.status !== 'pending' && o.status !== 'cancelled' && Number(o.amount_remaining) > 0
 
   return (
     <div className="space-y-5">
@@ -210,6 +209,9 @@ export function OrderDetailPage() {
             )}
           </div>
         ))}
+        {o.payments.length > 0 && Number(o.amount_remaining) > 0 && (
+          <p className="font-semibold text-soil">{t('payments.remaining', { amount: o.amount_remaining })}</p>
+        )}
         <ErrorList error={ack.error} />
         {canPay && <Button variant="accent" icon="rupee" block onClick={() => setPaying(true)}>{t('payments.record')}</Button>}
       </Card>

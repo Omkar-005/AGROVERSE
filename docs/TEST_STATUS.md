@@ -65,7 +65,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 ## Frontend toolchain
 - `frontend/` on Vite 6.4.6 + WASM overrides (see DECISIONS.md): `npm install` OK, `tsc --noEmit` exit 0, `vitest run` 4 files / 33 tests passed, `vite build` OK, all natively from `frontend/` on this machine.
 - TODO (once Docker / an unrestricted machine exists): one build with the `overrides` temporarily stripped; record pass/fail here. Not yet run.
-- Backend (Postgres shim, no PostGIS): 139 passed, 1 expected failure, 1 skipped.
+- Backend (Postgres shim, no PostGIS), re-run after the payment, seed_market and serializer changes: **142 passed, 1 expected failure** (`test_postgis_and_btree_gist_created_by_migration`, the shim skips extensions), **1 skipped** (PostGIS spatial matching). Run with `DJANGO_SETTINGS_MODULE=nogis_settings`; the e2e (console OTP) settings fail the OTP tests by design.
 
 ## Screens viewed (browser, 360px wide via same-origin iframe)
 | Screen / path | mr | hi | en | desktop |
@@ -82,7 +82,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Requirements: "view matches" | UNRUN (needs PostGIS) | | | |
 | Payment: declare sheet (buyer), seller confirm | viewed | - | - | - |
 | Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
-| Sale lots with items; lot sold-through to an order | NOT viewed (needs a farmer who granted FPO management consent) | | | |
+| Sale lots with items: FPO view (5 farmers, 36 quintal), add-listing picker, buyer view, buy whole lot, order with per-farmer lines (sums checked: 64800.00) | viewed | - | - | - |
 | Match results | UNRUN (needs PostGIS) | | | |
 | Keyboard / focus pass (real key presses, desktop width, mr) | done for: sheet focus trap, Escape + focus return, skip link, focus ring on nav/buttons. NOT done: tab order on every screen, native date/select pickers | | | |
 
@@ -97,3 +97,34 @@ Observation, not changed: after declaring the full amount the buyer's "Record pa
 
 Keyboard pass findings, fixed: (1) Tab escaped an open Sheet into the page behind (aria-modal but no trap) -> Sheet now traps Tab/Shift+Tab; verified 8 Tab presses stay inside, Escape closes and returns focus to the opener. (2) No skip link -> added `nav.skip` (mr/hi/en) + `#main`; verified Enter moves focus to main. Focus ring (3px sky outline) verified visible on nav and buttons.
 Vitest: 33 passed after these changes; `vite build` OK.
+
+## Payment rule (server-enforced; UI follows)
+Partial payments are allowed. `services.declare_payment` takes a row lock on the order and refuses (409, message includes declared and remaining) any declaration that would take the declared sum above the order total; exactly the total is accepted. Orders expose `amount_declared` and `amount_remaining` (Decimal strings); the UI hides "Record payment" at remaining 0 and shows the remaining balance below that. Tests: `test_instalments_are_accepted_until_the_total_then_refused_with_409`, `test_concurrent_declarations_cannot_overshoot_the_total` (4 parallel 70.00 declarations against a 100.00 order: exactly one lands). Both pass on the shim. UI re-check of the hidden button in the browser: not yet done.
+
+## Seeded FPO aggregation demo
+`manage.py seed_market` (kisanmandi; run after `seed_demo`) creates 5 open onion listings from FPO members who granted *manage* consent, one open lot "Nashik onion lot" with 4 contributions (33 quintal), and a requirement. Idempotent; test: `tests/test_seed_market.py`. Found while viewing it: the add-to-lot picker offered listings already in an open lot (a DB-enforced no-go); the picker now excludes them.
+
+## Manual test: match results (needs PostGIS; not verifiable on this machine)
+Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; the Windows shim stores geography as text and has no PostGIS. Automated twin: `tests/test_kisanmandi.py::test_matches_are_ranked_and_explained_with_translatable_keys` (skipped here, runs under Docker). Manual run, about two minutes, on any working PostGIS database (`make up && make seed && docker compose exec backend python manage.py seed_market`):
+1. Sign in as the demo buyer, phone `9200000001` (OTP is printed in the backend log).
+2. Market > My needs. The seeded requirement (onion, 40 quintal, up to 1850/quintal, Nashik, 100 km) is listed. Tap **View matches**.
+3. Expected: the 5 seeded FPO onion listings (plus any other open onion listing in range) appear ranked best-first. Each card shows a 0-100 score, the component breakdown (weights sum to 1) and explanation sentences that are translated in mr / hi / en when the language switch is used (they come as `{key, params, text}`; switching language must change the sentences without refetching). Distance is in km and plausible for Nashik talukas.
+4. Create a listing far away (pin it near Delhi, 77.2 E, 28.6 N): it must **not** appear for this requirement (outside the radius).
+5. As a farmer, open one of your open listings' matches (`GET /api/v1/market/listings/{id}/matches/`): it lists the buyer requirements that listing would satisfy; a non-farmer gets 403.
+6. Pass = steps 3 to 5 hold and the automated twin passes under `make test`. Record the date and result here.
+
+## Not verified (stated, not silent)
+- Native browser pickers (`<input type="date">`, `<select>`) are unverified: their open state is drawn by the browser, is not reachable by the automation used here, and was never keyboard-operated in the pass. Their closed state and labels were viewed.
+- Tab order was not walked screen by screen.
+
+## Phase gates (as of this commit; "shim" = real PG 16, no PostGIS/btree_gist; "real" = Docker, never run)
+| Phase | Gate | State |
+|---|---|---|
+| 1 Foundation | register, login, farm with map point, persists; other farmer blocked; FPO consent/revocation; test_boundaries | passes on shim (browser run + tests); real: unrun |
+| 2 kisanmandi | no overselling under concurrent confirmation | passes on shim; matching + real run: unrun |
+| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | not started |
+| 4 fasalmitra | harvest date change flags bookings for re-confirmation | not started |
+| 5 avsheshsetu | residue batch traces to harvest operation and farms | not started |
+| 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |
+| 7 Integration | Nashik onion workflow across all five modules | not started |
+| 8 Hardening | clean clone runs documented steps and serves the demo | not started; never run on a clean clone |

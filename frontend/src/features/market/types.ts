@@ -54,6 +54,9 @@ export interface Order {
   status: string
   total_amount: string
   payment_status: 'unpaid' | 'partial' | 'paid'
+  /** Server-computed (Decimal strings): sum of declared payments and what is still open. */
+  amount_declared: string
+  amount_remaining: string
   main_path: string[]
   transitions: Transition[]
   lines: OrderLine[]

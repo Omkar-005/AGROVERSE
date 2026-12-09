@@ -22,7 +22,7 @@ import type { Page, Unit } from '../../lib/types'
 import type { Crop, Listing, Lot, Order } from './types'
 import { cropName, previewTotal, unitName } from './units'
 
-function ContributeSheet({ lot, onClose }: { lot: Lot; onClose: () => void }) {
+function ContributeSheet({ lot, taken, onClose }: { lot: Lot; taken: Set<string>; onClose: () => void }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const toast = useToast()
@@ -34,7 +34,7 @@ function ContributeSheet({ lot, onClose }: { lot: Lot; onClose: () => void }) {
     queryFn: () => api<Page<Listing>>(`/market/listings/?crop=${lot.crop}`),
   })
   const options = (listings.data?.results ?? []).filter(
-    (l) => l.status === 'open' && l.unit === lot.unit && Number(l.available_quantity) > 0,
+    (l) => l.status === 'open' && l.unit === lot.unit && Number(l.available_quantity) > 0 && !taken.has(l.id),
   )
   const chosen = options.find((l) => l.id === listingId)
   const add = useMutation({
@@ -214,6 +214,10 @@ export function LotsPage() {
     queryFn: () => api<Page<Lot>>(`/market/lots/?page=${page}`),
     placeholderData: (p) => p,
   })
+  // A listing can be in only one open lot (DB-enforced); don't offer the ones already in one.
+  const takenListings = new Set(
+    (lots.data?.results ?? []).flatMap((l) => l.contributions.filter((c) => c.lot_open).map((c) => c.listing)),
+  )
   const end = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'close' | 'cancel' }) =>
       api(`/market/lots/${id}/${action}/`, { method: 'POST' }),
@@ -300,7 +304,7 @@ export function LotsPage() {
       <ErrorList error={end.error} />
       <Pager page={page} data={lots.data} onChange={setPage} />
       {creating && <CreateLotSheet onClose={() => setCreating(false)} />}
-      {contributing && <ContributeSheet lot={contributing} onClose={() => setContributing(null)} />}
+      {contributing && <ContributeSheet lot={contributing} taken={takenListings} onClose={() => setContributing(null)} />}
       {buying && <BuySheet lot={buying} onClose={() => setBuying(null)} />}
     </div>
   )

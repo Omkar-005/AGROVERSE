@@ -6,13 +6,13 @@ One platform, five modules, one coordination layer, one database (Django 5 + Rea
 
 | Module | Purpose | Status |
 |---|---|---|
-| kisanmandi | farmer-buyer marketplace | Phase 2 (not started) |
+| kisanmandi | farmer-buyer marketplace | Phase 2 (built; verified on a Postgres shim, not yet under Docker) |
 | khetisadhan | shared machinery and infrastructure | Phase 3 (not started) |
 | fasalmitra | labour and harvest coordination | Phase 4 (not started) |
 | avsheshsetu | agricultural residue to industry | Phase 5 (not started) |
 | yojanamitra | government scheme discovery | Phase 6 (not started) |
 
-Phase 1 (foundation: identity, farms, FPO consent, coordination outbox, React shell) is built. See **[docs/TEST_STATUS.md](docs/TEST_STATUS.md)** for exactly what has and has not been run: nothing is described as passing unless it was.
+Phase 1 (foundation: identity, farms, FPO consent, coordination outbox, React shell) and Phase 2 (kisanmandi marketplace) are built. See **[docs/TEST_STATUS.md](docs/TEST_STATUS.md)** for exactly what has and has not been run: nothing is described as passing unless it was.
 
 ## Quick start
 
@@ -32,7 +32,7 @@ Everything is free and open source. **No vendor account, API key or paid tier is
 
 - **OTP/SMS:** `core.otp.OTPBackend`; the console backend prints the code.
 - **Push notifications:** in-app model always; optional self-hosted [ntfy](https://ntfy.sh) via `NTFY_BASE_URL`.
-- **Payments:** none (a payment *record* with a self-entered UPI reference arrives in Phase 2).
+- **Payments:** no gateway. A payment *record* with a self-entered UPI reference; instalments are allowed up to the order total, and the seller acknowledges receipt.
 - **Maps:** OpenStreetMap tiles with no key; self-host tiles for heavy production use.
 
 ## Where things are
