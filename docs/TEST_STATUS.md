@@ -84,7 +84,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
 | Sale lots with items; lot sold-through to an order | NOT viewed (needs a farmer who granted FPO management consent) | | | |
 | Match results | UNRUN (needs PostGIS) | | | |
-| Keyboard / focus pass | not yet | | | |
+| Keyboard / focus pass (real key presses, desktop width, mr) | done for: sheet focus trap, Escape + focus return, skip link, focus ring on nav/buttons. NOT done: tab order on every screen, native date/select pickers | | | |
 
 Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.
 
@@ -94,3 +94,6 @@ Found + fixed on the Offers screen: (1) the counter Sheet rendered inside its an
 
 Touch-target sweep (360px, farmer order page): only the toast close button was under 44px (26px); now 44px. Not yet swept on every screen (see keyboard/focus pass).
 Observation, not changed: after declaring the full amount the buyer's "Record payment" button stays available; the server decides whether a second declaration is allowed.
+
+Keyboard pass findings, fixed: (1) Tab escaped an open Sheet into the page behind (aria-modal but no trap) -> Sheet now traps Tab/Shift+Tab; verified 8 Tab presses stay inside, Escape closes and returns focus to the opener. (2) No skip link -> added `nav.skip` (mr/hi/en) + `#main`; verified Enter moves focus to main. Focus ring (3px sky outline) verified visible on nav and buttons.
+Vitest: 33 passed after these changes; `vite build` OK.

@@ -40,7 +40,8 @@
     "orders": "Orders",
     "home": "Home",
     "market": "Market",
-    "main": "Main menu"
+    "main": "Main menu",
+    "skip": "Skip to content"
   },
   "auth": {
     "loginTitle": "Sign in",

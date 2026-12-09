@@ -22,6 +22,9 @@ export function Shell() {
 
   return (
     <div className="min-h-screen md:flex">
+      <a href="#main" className="sr-only z-[2000] rounded-lg bg-paper px-4 py-3 font-semibold text-field focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:whitespace-nowrap focus:border-2 focus:border-field focus:shadow-lg">
+        {t('nav.skip')}
+      </a>
       {nav.length > 0 && (
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-2 border-r border-line bg-paper p-4 md:flex">
           <div className="flex items-center gap-2 px-2 pb-4 pt-2 text-2xl font-bold text-field">
@@ -68,7 +71,7 @@ export function Shell() {
         {user.is_demo_data && (
           <p className="bg-tint-warn px-3 py-2 text-center text-sm font-semibold text-soil">{t('demo.notice')}</p>
         )}
-        <main className="mx-auto max-w-5xl space-y-5 p-4 pb-28 md:p-8 md:pb-10">
+        <main id="main" tabIndex={-1} className="outline-none mx-auto max-w-5xl space-y-5 p-4 pb-28 md:p-8 md:pb-10">
           <Suspense fallback={<SkeletonCards />}>
             <Outlet />
           </Suspense>
