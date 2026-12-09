@@ -1,56 +1,101 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Suspense } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { DemoBadge } from '../components/DemoBadge'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
+import { Icon } from '../components/ui/Icon'
+import { SkeletonCards } from '../components/ui/Skeleton'
 import { useAuth } from '../lib/auth'
-import { navFor } from '../lib/roles'
+import { isActive, navFor } from '../lib/roles'
 
-/** Role-resolved shell: the navigation is computed from the signed-in user's role. */
+/** Role-resolved shell: bottom tabs on phones, left sidebar on desktop. */
 export function Shell() {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
+  const { pathname } = useLocation()
   if (!user) return null
   const nav = navFor(user.role)
+  const linkCls = (active: boolean) =>
+    `flex items-center gap-3 rounded-[var(--radius-control)] px-4 font-semibold ${
+      active ? 'bg-field text-white' : 'text-ink hover:bg-[#EFE9D8]'
+    }`
+
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-3">
-          <span className="text-xl font-bold text-kisanmandi">{t('app.name')}</span>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm">
-              {user.name || user.phone} · <span className="text-muted">{t(`roles.${user.role}`)}</span>
-              <DemoBadge show={user.is_demo_data} />
-            </span>
-            <LanguageSwitcher />
-            <button className="btn btn-outline" onClick={signOut}>
-              {t('common.signOut')}
-            </button>
+    <div className="min-h-screen md:flex">
+      {nav.length > 0 && (
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-2 border-r border-line bg-paper p-4 md:flex">
+          <div className="flex items-center gap-2 px-2 pb-4 pt-2 text-2xl font-bold text-field">
+            <Icon name="leaf" size={28} className="text-leaf" />
+            {t('app.name')}
           </div>
-        </div>
-        {nav.length > 0 && (
-          <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3">
+          <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1">
             {nav.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                className={({ isActive }) =>
-                  `inline-flex min-h-touch items-center border-b-2 px-3 text-base ${
-                    isActive ? 'border-kisanmandi font-semibold text-kisanmandi' : 'border-transparent text-muted'
-                  }`
-                }
-              >
+              <NavLink key={n.key} to={n.to} aria-current={isActive(n, pathname) ? 'page' : undefined} className={linkCls(isActive(n, pathname))}>
+                <Icon name={n.icon} />
                 {t(n.labelKey)}
               </NavLink>
             ))}
           </nav>
-        )}
-      </header>
-      {user.is_demo_data && (
-        <p className="bg-amber-50 p-2 text-center text-sm text-amber-900">{t('demo.notice')}</p>
+          <div className="space-y-2 border-t border-line pt-3">
+            <p className="px-2 text-sm">
+              <span className="font-semibold">{user.name || user.phone}</span>
+              <DemoBadge show={user.is_demo_data} />
+              <br />
+              <span className="muted">{t(`roles.${user.role}`)}</span>
+            </p>
+            <button type="button" className={`${linkCls(false)} w-full`} onClick={signOut}>
+              <Icon name="logout" />
+              {t('common.signOut')}
+            </button>
+          </div>
+        </aside>
       )}
-      <main className="mx-auto max-w-5xl p-3 sm:p-6">
-        <Outlet />
-      </main>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-[500] flex items-center justify-between gap-2 border-b border-line bg-paper px-3 py-2 md:px-6">
+          <span className="flex items-center gap-1.5 text-xl font-bold text-field md:hidden">
+            <Icon name="leaf" size={26} className="text-leaf" />
+            <span className="sr-only">{t('app.name')}</span>
+          </span>
+          <span className="hidden text-sm muted md:block">{t('app.tagline')}</span>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <button type="button" className="btn btn-outline md:hidden !px-0" onClick={signOut} aria-label={t('common.signOut')}>
+              <Icon name="logout" />
+            </button>
+          </div>
+        </header>
+        {user.is_demo_data && (
+          <p className="bg-tint-warn px-3 py-2 text-center text-sm font-semibold text-soil">{t('demo.notice')}</p>
+        )}
+        <main className="mx-auto max-w-5xl space-y-5 p-4 pb-28 md:p-8 md:pb-10">
+          <Suspense fallback={<SkeletonCards />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
+
+      {nav.length > 0 && (
+        <nav
+          aria-label={t('nav.main')}
+          className="fixed inset-x-0 bottom-0 z-[600] flex border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(90_62_43/0.1)] md:hidden"
+        >
+          {nav.map((n) => {
+            const on = isActive(n, pathname)
+            return (
+              <NavLink
+                key={n.key} to={n.to} aria-current={on ? 'page' : undefined}
+                className={`flex min-h-[64px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center text-[13px] font-semibold leading-tight ${on ? 'text-field' : 'text-muted'}`}
+              >
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full ${on ? 'bg-tint-ok' : ''}`}>
+                  <Icon name={n.icon} size={26} />
+                </span>
+                {t(n.labelKey)}
+              </NavLink>
+            )
+          })}
+        </nav>
+      )}
     </div>
   )
 }

@@ -5,6 +5,9 @@ import { useAuth } from '../lib/auth'
 import { LANGUAGES, type Language } from '../lib/i18n'
 import type { Me } from '../lib/types'
 
+const SHORT: Record<Language, string> = { mr: 'मराठी', hi: 'हिन्दी', en: 'English' }
+
+/** Three always-visible buttons, not a dropdown: a farmer should never hunt for their language. */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
@@ -13,27 +16,24 @@ export function LanguageSwitcher() {
   async function choose(lng: Language) {
     await i18n.changeLanguage(lng)
     if (user) {
-      // Persist the preference so it follows the user across devices.
       const me = await api<Me>('/auth/me/', { method: 'PATCH', body: { preferred_language: lng } })
       qc.setQueryData(['me'], me)
     }
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="sr-only">{t('language.label')}</span>
-      <select
-        aria-label={t('language.label')}
-        className="input w-auto"
-        value={i18n.resolvedLanguage}
-        onChange={(e) => void choose(e.target.value as Language)}
-      >
-        {LANGUAGES.map((l) => (
-          <option key={l} value={l}>
-            {t(`language.${l}`)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div role="radiogroup" aria-label={t('language.label')} className="inline-flex rounded-[var(--radius-control)] bg-[#EFE9D8] p-1">
+      {LANGUAGES.map((l) => {
+        const on = i18n.resolvedLanguage === l
+        return (
+          <button
+            key={l} type="button" role="radio" aria-checked={on} lang={l} onClick={() => void choose(l)}
+            className={`rounded-[10px] px-2.5 text-[15px] font-semibold sm:px-3.5 ${on ? 'bg-field text-white' : 'text-ink'}`}
+          >
+            {SHORT[l]}
+          </button>
+        )
+      })}
+    </div>
   )
 }

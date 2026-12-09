@@ -3,8 +3,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DemoBadge } from '../../components/DemoBadge'
 import { ErrorList } from '../../components/ErrorList'
-import { MapView } from '../../components/MapView'
+import { MapView } from '../../components/LazyMap'
+import { PageHeader } from '../../components/PageHeader'
 import { Pager } from '../../components/Pager'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Icon } from '../../components/ui/Icon'
+import { Sheet } from '../../components/ui/Sheet'
+import { SkeletonCards } from '../../components/ui/Skeleton'
+import { EmptyState, ErrorState } from '../../components/ui/States'
+import { StatusPill } from '../../components/ui/StatusPill'
+import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { formatPoint, toLatLng } from '../../lib/geo'
@@ -15,8 +24,10 @@ export function FarmsPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const qc = useQueryClient()
+  const toast = useToast()
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<Farm | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<Farm | null>(null)
   const isFarmer = user?.role === 'farmer'
 
   const farms = useQuery({
@@ -26,34 +37,38 @@ export function FarmsPage() {
   })
   const remove = useMutation({
     mutationFn: (id: string) => api(`/farms/${id}/`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['farms'] }),
+    onSuccess: () => {
+      setDeleting(null)
+      toast(t('farms.deleted'))
+      return qc.invalidateQueries({ queryKey: ['farms'] })
+    },
   })
-
   const rows = farms.data?.results ?? []
+
+  if (editing !== null) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={t('farms.title')} />
+        <FarmForm key={editing === 'new' ? 'new' : editing.id} farm={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{t('farms.title')}</h2>
-        {isFarmer && editing === null && (
-          <button className="btn bg-kisanmandi" onClick={() => setEditing('new')}>
-            {t('farms.add')}
-          </button>
-        )}
-      </div>
-      {user?.role === 'fpo' && <p className="text-sm text-muted">{t('farms.memberNote')}</p>}
-
-      {editing !== null && (
-        <FarmForm
-          key={editing === 'new' ? 'new' : editing.id}
-          farm={editing === 'new' ? undefined : editing}
-          onDone={() => setEditing(null)}
+      <PageHeader
+        title={isFarmer ? t('farms.title') : t('nav.memberFarms')}
+        action={isFarmer && <Button variant="accent" icon="plus" onClick={() => setEditing('new')}>{t('farms.add')}</Button>}
+      />
+      {user?.role === 'fpo' && <p className="muted">{t('farms.memberNote')}</p>}
+      {farms.isLoading && <SkeletonCards />}
+      {farms.isError && <ErrorState error={farms.error} onRetry={() => void farms.refetch()} />}
+      {farms.isSuccess && rows.length === 0 && (
+        <EmptyState
+          title={t('farms.empty')} hint={isFarmer ? t('farms.emptyHint') : undefined}
+          action={isFarmer ? <Button variant="accent" icon="plus" onClick={() => setEditing('new')}>{t('farms.add')}</Button> : undefined}
         />
       )}
-
-      {farms.isLoading && <p>{t('common.loading')}</p>}
-      <ErrorList error={farms.error ?? remove.error} />
-
       {rows.length > 0 && (
         <MapView
           points={rows.map((f) => {
@@ -63,38 +78,40 @@ export function FarmsPage() {
           zoom={9}
         />
       )}
-      {farms.isSuccess && rows.length === 0 && <p className="text-muted">{t('farms.empty')}</p>}
-
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {rows.map((f) => (
-          <li key={f.id} className="card space-y-1">
-            <p className="font-semibold">
-              {f.name}
-              <DemoBadge show={f.is_demo_data} />
+          <Card as="li" key={f.id} className="space-y-2">
+            <p className="flex items-center gap-2 text-lg font-bold">
+              <Icon name="sprout" className="text-field" />
+              <span>{f.name}<DemoBadge show={f.is_demo_data} /></span>
             </p>
-            {!isFarmer && <p className="text-sm text-muted">{t('farms.owner')}: {f.farmer_name}</p>}
-            <p className="text-sm text-muted">{formatPoint(f.location)}</p>
-            {f.area && <p className="text-sm">{f.area} {f.area_unit}</p>}
-            {f.irrigation_source && (
-              <p className="text-sm">{t(`farms.irrigationOptions.${f.irrigation_source}`, f.irrigation_source)}</p>
-            )}
+            {!isFarmer && <p className="muted">{t('farms.owner')}: {f.farmer_name}</p>}
+            <p className="flex items-center gap-1.5 muted"><Icon name="pin" size={18} />{formatPoint(f.location)}</p>
+            <div className="flex flex-wrap gap-2">
+              {f.area && <StatusPill tone="neutral" icon="layers">{f.area} {f.area_unit}</StatusPill>}
+              {f.irrigation_source && (
+                <StatusPill tone="info">{t(`farms.irrigationOptions.${f.irrigation_source}`, f.irrigation_source)}</StatusPill>
+              )}
+            </div>
             {isFarmer && (
-              <div className="flex gap-2 pt-2">
-                <button className="btn btn-outline" onClick={() => setEditing(f)}>
-                  {t('common.edit')}
-                </button>
-                <button
-                  className="btn btn-outline text-red-700"
-                  onClick={() => window.confirm(t('farms.confirmDelete')) && remove.mutate(f.id)}
-                >
-                  {t('common.delete')}
-                </button>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Button variant="secondary" onClick={() => setEditing(f)}>{t('common.edit')}</Button>
+                <Button variant="secondary" className="!border-chilli !text-chilli" onClick={() => setDeleting(f)}>{t('common.delete')}</Button>
               </div>
             )}
-          </li>
+          </Card>
         ))}
       </ul>
       <Pager page={page} data={farms.data} onChange={setPage} />
+
+      <Sheet open={!!deleting} title={t('farms.deleteTitle')} onClose={() => setDeleting(null)}>
+        <p className="mb-4">{t('farms.confirmDelete')}</p>
+        <ErrorList error={remove.error} />
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <Button variant="danger" icon="x" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>{t('common.delete')}</Button>
+          <Button variant="secondary" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button>
+        </div>
+      </Sheet>
     </div>
   )
 }

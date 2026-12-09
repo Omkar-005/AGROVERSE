@@ -1,40 +1,40 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { DemoBadge } from '../../components/DemoBadge'
-import { ErrorList } from '../../components/ErrorList'
-import { MapView } from '../../components/MapView'
+import { MapView } from '../../components/LazyMap'
+import { MarketTabs } from '../../components/MarketTabs'
+import { PageHeader } from '../../components/PageHeader'
 import { Pager } from '../../components/Pager'
-import { api } from '../../lib/api'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Chips, Segmented } from '../../components/ui/Controls'
+import { Icon } from '../../components/ui/Icon'
+import { SkeletonCards } from '../../components/ui/Skeleton'
+import { EmptyState, ErrorState } from '../../components/ui/States'
+import { StatusPill } from '../../components/ui/StatusPill'
+import { useToast } from '../../components/ui/Toast'
+import { api, errorMessages } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { toLatLng } from '../../lib/geo'
+import { formatPoint, toLatLng } from '../../lib/geo'
 import type { Page } from '../../lib/types'
 import { ListingForm } from './ListingForm'
-import type { Crop, Listing, Order } from './types'
+import { OfferSheet, OrderSheet } from './TradeSheets'
+import type { Crop, Listing } from './types'
+import { cropName, unitName } from './units'
 
-function BuyBox({ listing }: { listing: Listing }) {
+function Availability({ l }: { l: Listing }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const [qty, setQty] = useState('')
-  const order = useMutation({
-    mutationFn: () =>
-      api<Order>('/market/orders/', { method: 'POST', body: { listing: listing.id, quantity: qty } }),
-    onSuccess: (o) => navigate(`/orders/${o.id}`),
-  })
+  const total = Number(l.quantity)
+  const pct = total > 0 ? Math.round((Number(l.available_quantity) / total) * 100) : 0
   return (
-    <div className="space-y-2 pt-2">
-      <label className="block text-sm font-medium" htmlFor={`q-${listing.id}`}>{t('listings.orderQty')}</label>
-      <div className="flex gap-2">
-        <input
-          id={`q-${listing.id}`} className="input" inputMode="decimal" value={qty}
-          onChange={(e) => setQty(e.target.value)}
-        />
-        <button className="btn bg-kisanmandi" disabled={order.isPending || Number(qty) <= 0} onClick={() => order.mutate()}>
-          {t('listings.placeOrder')}
-        </button>
+    <div className="space-y-1">
+      <p className="font-semibold">{t('listings.availableQty', { qty: l.available_quantity, unit: unitName(t, l.unit) })}</p>
+      <div className="h-2.5 overflow-hidden rounded-full bg-[#EFE9D8]" aria-hidden="true">
+        <div className="h-full rounded-full bg-field" style={{ width: `${pct}%` }} />
       </div>
-      <ErrorList error={order.error} />
+      <p className="text-sm muted">{t('listings.ofTotal', { total: l.quantity, unit: unitName(t, l.unit) })}</p>
     </div>
   )
 }
@@ -43,11 +43,16 @@ export function ListingsPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const qc = useQueryClient()
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
   const [page, setPage] = useState(1)
   const [crop, setCrop] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [view, setView] = useState<'list' | 'map'>('list')
+  const [adding, setAdding] = useState(params.get('new') === '1')
+  const [ordering, setOrdering] = useState<Listing | null>(null)
+  const [offering, setOffering] = useState<Listing | null>(null)
   const isFarmer = user?.role === 'farmer'
-  const isBuyer = user?.role === 'agri_buyer' || user?.role === 'industrial_buyer'
+  const isBuyer = user?.role === 'agri_buyer'
 
   const crops = useQuery({ queryKey: ['crops'], queryFn: () => api<Crop[]>('/market/crops/'), staleTime: Infinity })
   const listings = useQuery({
@@ -58,66 +63,99 @@ export function ListingsPage() {
   const act = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'publish' | 'close' }) =>
       api(`/market/listings/${id}/${action}/`, { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['listings'] }),
+    onSuccess: (_d, v) => {
+      toast(t(v.action === 'publish' ? 'listings.published' : 'listings.closed'))
+      return qc.invalidateQueries({ queryKey: ['listings'] })
+    },
+    onError: (e) => toast(errorMessages(e)[0] ?? t('errors.generic'), 'err'),
   })
   const rows = listings.data?.results ?? []
+  const closeForm = () => {
+    setAdding(false)
+    if (params.has('new')) setParams({}, { replace: true })
+  }
+
+  if (adding) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={t('listings.mine')} />
+        <ListingForm onDone={closeForm} />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{isFarmer ? t('listings.mine') : t('listings.browse')}</h2>
-        {isFarmer && !adding && (
-          <button className="btn bg-kisanmandi" onClick={() => setAdding(true)}>{t('listings.add')}</button>
-        )}
+      <PageHeader
+        title={isFarmer ? t('listings.mine') : t('listings.browse')}
+        action={isFarmer && <Button variant="accent" icon="plus" onClick={() => setAdding(true)}>{t('listings.add')}</Button>}
+      />
+      <MarketTabs />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label={t('listings.viewLabel')} value={view} onChange={setView}
+          options={[{ value: 'list', label: t('listings.viewList'), icon: 'list' }, { value: 'map', label: t('listings.viewMap'), icon: 'map' }]}
+        />
       </div>
-      {adding && <ListingForm onDone={() => setAdding(false)} />}
+      <Chips
+        label={t('listings.crop')} value={crop} onChange={(v) => { setCrop(v); setPage(1) }}
+        options={[{ value: '', label: t('listings.allCrops') }, ...(crops.data ?? []).map((c) => ({ value: c.code, label: cropName(t, c.code) }))]}
+      />
 
-      <div className="max-w-xs">
-        <label className="block text-sm font-medium" htmlFor="crop-filter">{t('listings.crop')}</label>
-        <select id="crop-filter" className="input" value={crop} onChange={(e) => { setCrop(e.target.value); setPage(1) }}>
-          <option value="">{t('listings.allCrops')}</option>
-          {(crops.data ?? []).map((c) => <option key={c.code} value={c.code}>{t(`crops.${c.code}`, c.name)}</option>)}
-        </select>
-      </div>
-
-      {listings.isLoading && <p>{t('common.loading')}</p>}
-      <ErrorList error={listings.error ?? act.error} />
-      {listings.isSuccess && rows.length === 0 && <p className="text-muted">{t('listings.empty')}</p>}
-      {rows.length > 0 && (
-        <MapView
-          points={rows.map((l) => {
-            const [lat, lng] = toLatLng(l.location)
-            return { id: l.id, lat, lng, label: t(`crops.${l.crop}`, l.crop) }
-          })}
-          zoom={8}
+      {listings.isLoading && <SkeletonCards />}
+      {listings.isError && <ErrorState error={listings.error} onRetry={() => void listings.refetch()} />}
+      {listings.isSuccess && rows.length === 0 && (
+        <EmptyState
+          title={t('listings.empty')} hint={isFarmer ? t('listings.emptyHint') : t('listings.emptyBuyerHint')}
+          action={isFarmer ? <Button variant="accent" icon="plus" onClick={() => setAdding(true)}>{t('listings.add')}</Button> : undefined}
         />
       )}
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {rows.map((l) => (
-          <li key={l.id} className="card space-y-1">
-            <p className="font-semibold">
-              {t(`crops.${l.crop}`, l.crop)} · {t('listings.gradeN', { g: l.grade })}
-              <DemoBadge show={l.is_demo_data} />
-            </p>
-            <p className="text-sm">{t('listings.status.' + l.status)}</p>
-            <p className="text-sm">{t('listings.availableQty', { qty: l.available_quantity, unit: l.unit })}</p>
-            <p className="text-sm">{t('listings.pricePer', { price: l.price_per_unit, unit: l.unit })}</p>
-            {!isFarmer && <p className="text-sm text-muted">{t('listings.farmer')}: {l.farmer_name}</p>}
-            {isFarmer && l.status === 'draft' && (
-              <button className="btn bg-kisanmandi" onClick={() => act.mutate({ id: l.id, action: 'publish' })}>
-                {t('listings.publish')}
-              </button>
-            )}
-            {isFarmer && l.status === 'open' && (
-              <button className="btn btn-outline" onClick={() => act.mutate({ id: l.id, action: 'close' })}>
-                {t('listings.close')}
-              </button>
-            )}
-            {isBuyer && l.status === 'open' && Number(l.available_quantity) > 0 && <BuyBox listing={l} />}
-          </li>
-        ))}
-      </ul>
+
+      {view === 'map' && rows.length > 0 && (
+        <MapView
+          zoom={8}
+          points={rows.map((l) => {
+            const [lat, lng] = toLatLng(l.location)
+            return { id: l.id, lat, lng, label: `${cropName(t, l.crop)} · ₹${l.price_per_unit}` }
+          })}
+        />
+      )}
+
+      {view === 'list' && (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {rows.map((l) => (
+            <Card as="li" key={l.id} className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="text-xl">{cropName(t, l.crop)}<DemoBadge show={l.is_demo_data} /></h2>
+                <StatusPill tone={l.status === 'open' ? 'ok' : l.status === 'draft' ? 'warn' : 'neutral'}>{t('listings.status.' + l.status)}</StatusPill>
+              </div>
+              <p className="text-2xl font-bold text-soil">{t('listings.pricePer', { price: l.price_per_unit, unit: unitName(t, l.unit) })}</p>
+              <Availability l={l} />
+              <div className="flex flex-wrap gap-2">
+                <StatusPill tone="neutral" icon="leaf">{t('listings.gradeN', { g: l.grade })}</StatusPill>
+                {!isFarmer && <StatusPill tone="info" icon="user">{l.farmer_name}</StatusPill>}
+              </div>
+              <p className="flex items-center gap-1.5 text-sm muted"><Icon name="pin" size={18} />{formatPoint(l.location)}</p>
+
+              {isFarmer && l.status === 'draft' && (
+                <Button variant="accent" icon="check" block onClick={() => act.mutate({ id: l.id, action: 'publish' })}>{t('listings.publish')}</Button>
+              )}
+              {isFarmer && l.status === 'open' && (
+                <Button variant="secondary" block onClick={() => act.mutate({ id: l.id, action: 'close' })}>{t('listings.close')}</Button>
+              )}
+              {isBuyer && l.status === 'open' && Number(l.available_quantity) > 0 && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button variant="accent" icon="receipt" onClick={() => setOrdering(l)}>{t('listings.placeOrder')}</Button>
+                  <Button variant="secondary" icon="swap" onClick={() => setOffering(l)}>{t('offers.make')}</Button>
+                </div>
+              )}
+            </Card>
+          ))}
+        </ul>
+      )}
       <Pager page={page} data={listings.data} onChange={setPage} />
+      <OrderSheet key={ordering?.id ?? 'o'} listing={ordering} onClose={() => setOrdering(null)} />
+      <OfferSheet key={offering?.id ?? 'f'} listing={offering} onClose={() => setOffering(null)} />
     </div>
   )
 }

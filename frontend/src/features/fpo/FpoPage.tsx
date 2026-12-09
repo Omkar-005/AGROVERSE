@@ -50,7 +50,7 @@ function RegisterFpo() {
         <Field label={t('fpo.regNo')} error={errors.registration_number?.message} htmlFor="fpo-reg">
           <input id="fpo-reg" className="input" {...form.register('registration_number')} />
         </Field>
-        <button className="btn bg-kisanmandi" disabled={create.isPending}>{t('fpo.register')}</button>
+        <button className="btn" disabled={create.isPending}>{t('fpo.register')}</button>
         <ErrorList error={create.error} />
       </form>
     </section>
@@ -89,7 +89,7 @@ function Members() {
             <input id="inv-phone" className="input" inputMode="numeric" {...form.register('farmer_phone')} />
           </Field>
         </div>
-        <button className="btn bg-kisanmandi" disabled={invite.isPending}>{t('fpo.invite')}</button>
+        <button className="btn" disabled={invite.isPending}>{t('fpo.invite')}</button>
       </form>
       {invite.isSuccess && <p role="status" className="text-sm text-kisanmandi">{t('fpo.invited')}</p>}
       <ErrorList error={invite.error ?? members.error} />

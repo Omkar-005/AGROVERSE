@@ -6,11 +6,14 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
-import { MapView } from '../../components/MapView'
+import { PinPicker } from '../../components/PinPicker'
+import { Button } from '../../components/ui/Button'
+import { Sheet } from '../../components/ui/Sheet'
+import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
-import { formatPoint, toGeoPoint, toLatLng } from '../../lib/geo'
 import type { GeoPoint, Unit } from '../../lib/types'
 import type { Crop, Listing } from './types'
+import { cropName } from './units'
 
 const num = (v: string) => v.trim() !== '' && Number(v) > 0
 const schema = z.object({
@@ -27,10 +30,11 @@ type Form = z.infer<typeof schema>
 export function ListingForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  const toast = useToast()
   const crops = useQuery({ queryKey: ['crops'], queryFn: () => api<Crop[]>('/market/crops/'), staleTime: Infinity })
   const units = useQuery({ queryKey: ['units'], queryFn: () => api<Unit[]>('/units/'), staleTime: Infinity })
   const [point, setPoint] = useState<GeoPoint | null>(null)
-  const [pointError, setPointError] = useState(false)
+  const [sheet, setSheet] = useState(false)
   const form = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -47,75 +51,60 @@ export function ListingForm({ onDone }: { onDone: () => void }) {
     mutationFn: (v: Form) => api<Listing>('/market/listings/', { method: 'POST', body: { ...v, location: point } }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['listings'] })
+      toast(t('listings.saved'))
       onDone()
     },
   })
 
   return (
-    <form
-      className="card space-y-4"
-      noValidate
-      onSubmit={form.handleSubmit((v) => {
-        if (!point) return setPointError(true)
-        save.mutate(v)
-      })}
-    >
-      <h3 className="text-lg font-semibold">{t('listings.add')}</h3>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label={t('listings.crop')} error={errors.crop?.message} htmlFor="l-crop">
-          <select id="l-crop" className="input" {...form.register('crop')}>
-            <option value="">—</option>
-            {(crops.data ?? []).map((c) => (
-              <option key={c.code} value={c.code}>{t(`crops.${c.code}`, c.name)}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t('listings.grade')} htmlFor="l-grade">
-          <select id="l-grade" className="input" {...form.register('grade')}>
-            {['A', 'B', 'C'].map((g) => <option key={g} value={g}>{g}</option>)}
-          </select>
-        </Field>
-        <Field label={t('listings.quantity')} error={errors.quantity?.message} htmlFor="l-qty">
-          <input id="l-qty" className="input" inputMode="decimal" {...form.register('quantity')} />
-        </Field>
-        <Field label={t('listings.unit')} error={errors.unit?.message} htmlFor="l-unit">
-          <select id="l-unit" className="input" {...form.register('unit')}>
-            {(units.data ?? []).filter((u) => u.dimension === 'mass').map((u) => (
-              <option key={u.code} value={u.code}>{u.name}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t('listings.price')} error={errors.price_per_unit?.message} htmlFor="l-price">
-          <input id="l-price" className="input" inputMode="decimal" {...form.register('price_per_unit')} />
-        </Field>
-        <Field label={t('listings.availableFrom')} error={errors.available_from?.message} htmlFor="l-from">
-          <input id="l-from" type="date" className="input" {...form.register('available_from')} />
-        </Field>
-      </div>
-      <Field label={`${t('listings.description')} (${t('common.optional')})`} htmlFor="l-desc">
-        <textarea id="l-desc" className="input" rows={2} {...form.register('description')} />
-      </Field>
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('listings.location')}</p>
-        <p className="text-sm text-muted">{t('listings.mapHint')}</p>
-        <MapView
-          points={point ? [{ id: 'new', lat: toLatLng(point)[0], lng: toLatLng(point)[1] }] : []}
-          center={point ? toLatLng(point) : undefined}
-          onPick={(lat, lng) => {
-            setPoint(toGeoPoint(lat, lng))
-            setPointError(false)
-          }}
-        />
-        {point && <p className="text-sm text-muted">{t('listings.pointSet', { point: formatPoint(point) })}</p>}
-        {pointError && <p role="alert" className="text-sm text-red-700">{t('listings.pointMissing')}</p>}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button className="btn bg-kisanmandi" disabled={save.isPending}>
-          {save.isPending ? t('common.saving') : t('common.save')}
-        </button>
-        <button type="button" className="btn btn-outline" onClick={onDone}>{t('common.cancel')}</button>
-      </div>
-      <ErrorList error={save.error} />
-    </form>
+    <>
+      <PinPicker
+        title={t('listings.pinTitle')} hint={t('listings.mapHint')} point={point}
+        onPoint={setPoint} onNext={() => setSheet(true)} onCancel={onDone}
+      />
+      <Sheet open={sheet} title={t('listings.add')} onClose={() => setSheet(false)}>
+        <form className="space-y-4" noValidate onSubmit={form.handleSubmit((v) => point && save.mutate(v))}>
+          <Field label={t('listings.crop')} error={errors.crop?.message} htmlFor="l-crop">
+            <select id="l-crop" className="input" {...form.register('crop')}>
+              <option value="">—</option>
+              {(crops.data ?? []).map((c) => <option key={c.code} value={c.code}>{cropName(t, c.code)}</option>)}
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('listings.quantity')} error={errors.quantity?.message} htmlFor="l-qty">
+              <input id="l-qty" className="input" inputMode="decimal" {...form.register('quantity')} />
+            </Field>
+            <Field label={t('listings.unit')} error={errors.unit?.message} htmlFor="l-unit">
+              <select id="l-unit" className="input" {...form.register('unit')}>
+                {(units.data ?? []).filter((u) => u.dimension === 'mass').map((u) => (
+                  <option key={u.code} value={u.code}>{t(`units.${u.code}`, { defaultValue: u.name })}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('listings.price')} error={errors.price_per_unit?.message} htmlFor="l-price">
+              <input id="l-price" className="input" inputMode="decimal" {...form.register('price_per_unit')} />
+            </Field>
+            <Field label={t('listings.grade')} htmlFor="l-grade">
+              <select id="l-grade" className="input" {...form.register('grade')}>
+                {['A', 'B', 'C'].map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Field label={t('listings.availableFrom')} error={errors.available_from?.message} htmlFor="l-from">
+            <input id="l-from" type="date" className="input" {...form.register('available_from')} />
+          </Field>
+          <Field label={`${t('listings.description')} (${t('common.optional')})`} htmlFor="l-desc">
+            <textarea id="l-desc" className="input py-2" rows={2} {...form.register('description')} />
+          </Field>
+          <ErrorList error={save.error} />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button type="submit" variant="accent" icon="check" loading={save.isPending}>{t('common.save')}</Button>
+            <Button variant="secondary" onClick={() => setSheet(false)}>{t('farms.back')}</Button>
+          </div>
+        </form>
+      </Sheet>
+    </>
   )
 }

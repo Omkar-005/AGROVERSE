@@ -4,7 +4,7 @@ export function DemoBadge({ show }: { show: boolean }) {
   const { t } = useTranslation()
   if (!show) return null
   return (
-    <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+    <span className="ml-2 inline-block rounded-full bg-tint-warn px-2.5 py-0.5 text-xs font-bold text-soil">
       {t('demo.label')}
     </span>
   )

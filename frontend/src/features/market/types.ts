@@ -58,7 +58,79 @@ export interface Order {
   transitions: Transition[]
   lines: OrderLine[]
   events: OrderEvent[]
+  payments: Payment[]
   delivery: { transporter: string; vehicle_number: string; dispatched_at: string | null; delivered_at: string | null } | null
   is_demo_data: boolean
   created_at: string
+}
+
+export interface Payment {
+  id: string
+  amount: string
+  method: 'upi' | 'cash' | 'bank'
+  upi_reference: string
+  acknowledged_at: string | null
+  created_at: string
+}
+
+export interface OfferRevision {
+  round: number
+  by: 'buyer' | 'seller'
+  quantity: string
+  price_per_unit: string
+  note: string
+  created_at: string
+}
+
+export interface Offer {
+  id: string
+  listing: string
+  crop: string
+  buyer_name: string
+  status: 'open' | 'accepted' | 'rejected' | 'withdrawn'
+  revisions: OfferRevision[]
+  whose_turn: 'buyer' | 'seller' | null
+  my_side: 'buyer' | 'seller' | null
+  is_demo_data: boolean
+}
+
+export interface Requirement {
+  id: string
+  crop: string
+  quantity: string
+  unit: string
+  max_price_per_unit: string
+  min_grade: 'A' | 'B' | 'C'
+  needed_by: string
+  location: GeoPoint
+  radius_km: number
+  status: 'open' | 'fulfilled' | 'cancelled'
+  is_demo_data: boolean
+}
+
+export interface Explanation {
+  key: string
+  params: Record<string, string>
+  text: string
+}
+
+export interface Match {
+  score: number
+  distance_km: number
+  components: { name: string; score: number; weight: number }[]
+  explanations: Explanation[]
+  listing: Listing
+}
+
+export interface Lot {
+  id: string
+  fpo_name: string
+  crop: string
+  unit: string
+  title: string
+  price_per_unit: string
+  status: 'open' | 'closed' | 'ordered' | 'cancelled'
+  total_quantity: string
+  contributions: { id: string; listing: string; farmer_name: string; quantity: string; lot_open: boolean }[]
+  is_demo_data: boolean
 }

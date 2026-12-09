@@ -1,0 +1,26 @@
+/* AGROVERSE design tokens: the single source of truth for colour, shape and type.
+   Contrast of every text/background pair used is asserted in src/styles/tokens.test.ts. */
+:root {
+  --field: #1f5c3a; /* primary: text on white 7.9:1, white text on it 7.9:1 */
+  --leaf: #4c9a5b; /* decorative only (illustrations, borders). Never text. */
+  --wheat: #e0a526; /* accent / CTA fill. Text on it must be --ink (6.8:1), never white. */
+  --soil: #5a3e2b; /* text accents */
+  --cream: #fbf7ee; /* page background */
+  --paper: #ffffff; /* cards */
+  --ink: #1e2a22; /* text */
+  --sky: #3a7ca5; /* info */
+  --chilli: #b3392b; /* error / destructive */
+  --muted: #5c5a4b; /* secondary text, 6.5:1 on cream */
+  --line: #d9d2bf; /* borders */
+
+  --tint-ok: #e3f0e6;
+  --tint-info: #e4eff6;
+  --tint-warn: #fbefcb;
+  --tint-err: #f9e3df;
+
+  --radius-card: 18px;
+  --radius-control: 14px;
+  --shadow-card: 0 1px 2px rgb(90 62 43 / 0.06), 0 8px 24px rgb(90 62 43 / 0.08);
+  --shadow-raised: 0 2px 4px rgb(90 62 43 / 0.1), 0 14px 32px rgb(90 62 43 / 0.14);
+  --font: 'Mukta', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

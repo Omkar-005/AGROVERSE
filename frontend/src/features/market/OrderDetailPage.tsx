@@ -3,45 +3,119 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { ErrorList } from '../../components/ErrorList'
+import { Field } from '../../components/Field'
+import { PageHeader } from '../../components/PageHeader'
+import { Button, LinkButton } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Icon } from '../../components/ui/Icon'
+import { Sheet } from '../../components/ui/Sheet'
+import { Skeleton, SkeletonCards } from '../../components/ui/Skeleton'
+import { ErrorState } from '../../components/ui/States'
+import { StatusPill } from '../../components/ui/StatusPill'
+import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
-import type { Order, Transition } from './types'
+import { useAuth } from '../../lib/auth'
+import { ORDER_TONE, OrderStatus } from './OrderCard'
+import type { Order, Payment, Transition } from './types'
+import { cropName, unitName } from './units'
 
-/** The steps come from the server (`main_path`); the buttons are exactly `transitions`. */
-export function StateTimeline({ path, status }: { path: string[]; status: string }) {
+/** Vertical timeline. Steps come from the server (`main_path`); times from the event log. */
+export function StateTimeline({ order }: { order: Order }) {
   const { t } = useTranslation()
+  const { main_path: path, status, events } = order
   const cancelled = status === 'cancelled'
   const at = path.indexOf(status)
+  const when = (s: string) => {
+    const e = [...events].reverse().find((x) => x.to_status === s)
+    return e ? new Date(e.created_at).toLocaleString() : null
+  }
+  const steps = cancelled ? [...path.slice(0, 1), 'cancelled'] : path
   return (
-    <ol className="flex flex-wrap gap-2" aria-label={t('orders.timeline')}>
-      {path.map((s, i) => {
-        const done = !cancelled && at >= i
+    <ol className="space-y-0" aria-label={t('orders.timeline')}>
+      {steps.map((s, i) => {
+        const done = cancelled ? s !== 'cancelled' : at > i
+        const current = s === status
+        const icon = ORDER_TONE[s]?.icon ?? 'check'
+        const last = i === steps.length - 1
         return (
-          <li
-            key={s}
-            aria-current={s === status ? 'step' : undefined}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              done ? 'border-kisanmandi bg-kisanmandi text-white' : 'border-line text-muted'
-            }`}
-          >
-            {t('orders.statusName.' + s)}
+          <li key={s} aria-current={current ? 'step' : undefined} className="relative flex gap-4 pb-6 last:pb-0">
+            {!last && <span className={`absolute left-[19px] top-10 h-[calc(100%-2.5rem)] w-1 rounded ${done ? 'bg-field' : 'bg-line'}`} aria-hidden="true" />}
+            <span
+              className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 ${
+                s === 'cancelled' ? 'border-chilli bg-chilli text-white'
+                : current ? 'border-wheat bg-wheat text-ink ring-4 ring-tint-warn'
+                : done ? 'border-field bg-field text-white' : 'border-line bg-paper text-muted'
+              }`}
+            >
+              <Icon name={done ? 'check' : icon} size={20} />
+            </span>
+            <div className="min-w-0 pt-1">
+              <p className={`text-lg ${current ? 'font-bold' : 'font-semibold'} ${!current && !done ? 'muted' : ''}`}>
+                {t('orders.statusName.' + s)}
+                {current && <span className="ml-2 align-middle"><StatusPill tone="warn" icon="clock">{t('orders.now')}</StatusPill></span>}
+              </p>
+              {when(s) && <p className="text-sm muted">{when(s)}</p>}
+            </div>
           </li>
         )
       })}
-      {cancelled && (
-        <li aria-current="step" className="rounded-full border border-red-700 px-3 py-1 text-sm text-red-700">
-          {t('orders.statusName.cancelled')}
-        </li>
-      )}
     </ol>
+  )
+}
+
+function PaymentSheet({ order, open, onClose }: { order: Order; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const toast = useToast()
+  const declared = order.payments.reduce((s, p) => s + Number(p.amount), 0)
+  const remaining = Math.max(0, Number(order.total_amount) - declared)
+  const [amount, setAmount] = useState(remaining ? remaining.toFixed(2) : '')
+  const [method, setMethod] = useState<'upi' | 'cash' | 'bank'>('upi')
+  const [ref, setRef] = useState('')
+  const pay = useMutation({
+    mutationFn: () =>
+      api<Payment>(`/market/orders/${order.id}/payments/`, { method: 'POST', body: { amount, method, upi_reference: ref } }),
+    onSuccess: () => {
+      toast(t('payments.recorded'))
+      onClose()
+      return qc.invalidateQueries({ queryKey: ['order', order.id] })
+    },
+  })
+  return (
+    <Sheet open={open} title={t('payments.record')} onClose={onClose}>
+      <div className="space-y-4">
+        <p className="rounded-[var(--radius-control)] bg-tint-info p-3">{t('payments.manualNote')}</p>
+        <Field label={t('payments.amount')} hint={t('payments.remaining', { amount: remaining.toFixed(2) })} htmlFor="p-amt">
+          <input id="p-amt" className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label={t('payments.method')} htmlFor="p-method">
+          <select id="p-method" className="input" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
+            {(['upi', 'cash', 'bank'] as const).map((m) => <option key={m} value={m}>{t('payments.methods.' + m)}</option>)}
+          </select>
+        </Field>
+        {method === 'upi' && (
+          <Field label={t('payments.upiRef')} htmlFor="p-ref">
+            <input id="p-ref" className="input" value={ref} onChange={(e) => setRef(e.target.value)} />
+          </Field>
+        )}
+        <ErrorList error={pay.error} />
+        <Button variant="accent" icon="rupee" block loading={pay.isPending} disabled={Number(amount) <= 0} onClick={() => pay.mutate()}>
+          {t('payments.save')}
+        </Button>
+      </div>
+    </Sheet>
   )
 }
 
 export function OrderDetailPage() {
   const { id } = useParams()
   const { t } = useTranslation()
+  const { user } = useAuth()
   const qc = useQueryClient()
+  const toast = useToast()
   const [transporter, setTransporter] = useState('')
   const [vehicle, setVehicle] = useState('')
+  const [paying, setPaying] = useState(false)
   const order = useQuery({ queryKey: ['order', id], queryFn: () => api<Order>(`/market/orders/${id}/`) })
   const act = useMutation({
     mutationFn: (tr: Transition) =>
@@ -51,63 +125,112 @@ export function OrderDetailPage() {
       }),
     onSuccess: (o) => {
       qc.setQueryData(['order', id], o)
+      toast(t('orders.updated'))
       void qc.invalidateQueries({ queryKey: ['orders'] })
     },
   })
+  const ack = useMutation({
+    mutationFn: (pid: string) => api(`/market/payments/${pid}/acknowledge/`, { method: 'POST' }),
+    onSuccess: () => {
+      toast(t('payments.acknowledged'))
+      return qc.invalidateQueries({ queryKey: ['order', id] })
+    },
+  })
   const o = order.data
-  if (order.isLoading) return <p>{t('common.loading')}</p>
-  if (!o) return <ErrorList error={order.error} />
+  if (order.isLoading) return <><Skeleton className="h-10 w-1/2" /><SkeletonCards count={2} /></>
+  if (!o) return <ErrorState error={order.error} onRetry={() => void order.refetch()} />
+
+  const isBuyer = user?.role === 'agri_buyer'
+  const isSeller = user?.role === 'farmer' || user?.role === 'fpo'
+  const primary = o.transitions.find((x) => x.action !== 'cancel')
+  const cancel = o.transitions.find((x) => x.action === 'cancel')
+  const canPay = isBuyer && o.status !== 'pending' && o.status !== 'cancelled' && o.payment_status !== 'paid'
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-semibold">{t('orders.detail')}</h2>
-      <StateTimeline path={o.main_path} status={o.status} />
-      <section className="card space-y-1">
-        <h3 className="font-semibold">{t('orders.lines')}</h3>
-        {o.lines.map((l) => (
-          <p key={l.id} className="text-sm">
-            {t(`crops.${l.crop}`, l.crop)} · {l.quantity} {l.unit} × ₹{l.price_per_unit} = ₹{l.line_total}
-            <span className="text-muted"> ({l.farmer_name})</span>
-          </p>
-        ))}
-        <p className="font-semibold">{t('orders.total')}: ₹{o.total_amount}</p>
-        <p className="text-sm">{t('orders.paymentStatus.' + o.payment_status)}</p>
-      </section>
+    <div className="space-y-5">
+      <PageHeader title={t('orders.detail')} action={<OrderStatus status={o.status} />} />
+      <Card as="section"><StateTimeline order={o} /></Card>
 
-      {o.transitions.some((x) => x.action === 'dispatch') && (
-        <section className="card grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium" htmlFor="o-tr">{t('orders.transporter')}</label>
-            <input id="o-tr" className="input" value={transporter} onChange={(e) => setTransporter(e.target.value)} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium" htmlFor="o-vh">{t('orders.vehicle')}</label>
-            <input id="o-vh" className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} />
-          </div>
-        </section>
+      {(primary || cancel) && (
+        <Card as="section" className="space-y-3">
+          {primary?.action === 'dispatch' && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t('orders.transporter')} htmlFor="o-tr"><input id="o-tr" className="input" value={transporter} onChange={(e) => setTransporter(e.target.value)} /></Field>
+              <Field label={t('orders.vehicle')} htmlFor="o-vh"><input id="o-vh" className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>
+            </div>
+          )}
+          {primary && (
+            <Button variant="accent" icon="check" block loading={act.isPending} onClick={() => act.mutate(primary)}>
+              {t('orders.action.' + primary.action)}
+            </Button>
+          )}
+          {cancel && (
+            <Button variant="secondary" className="!border-chilli !text-chilli" block disabled={act.isPending} onClick={() => act.mutate(cancel)}>
+              {t('orders.action.cancel')}
+            </Button>
+          )}
+          <ErrorList error={act.error} />
+        </Card>
       )}
-      <div className="flex flex-wrap gap-2">
-        {o.transitions.map((tr) => (
-          <button
-            key={tr.action}
-            className={`btn ${tr.action === 'cancel' ? 'btn-outline text-red-700' : 'bg-kisanmandi'}`}
-            disabled={act.isPending}
-            onClick={() => act.mutate(tr)}
-          >
-            {t('orders.action.' + tr.action)}
-          </button>
-        ))}
-      </div>
-      <ErrorList error={act.error} />
 
-      <section className="card space-y-1">
-        <h3 className="font-semibold">{t('orders.history')}</h3>
+      <Card as="section" className="space-y-2">
+        <h2 className="text-xl text-soil">{t('orders.lines')}</h2>
+        {o.lines.map((l) => (
+          <div key={l.id} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line pb-2 last:border-0">
+            <div>
+              <p className="font-bold">{cropName(t, l.crop)}</p>
+              <p className="text-sm muted">{l.quantity} {unitName(t, l.unit)} × ₹{l.price_per_unit} · {l.farmer_name}</p>
+            </div>
+            <p className="font-bold">₹{l.line_total}</p>
+          </div>
+        ))}
+        <p className="flex justify-between pt-1 text-xl font-bold text-field"><span>{t('orders.total')}</span><span>₹{o.total_amount}</span></p>
+      </Card>
+
+      <Card as="section" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl text-soil">{t('payments.title')}</h2>
+          <StatusPill tone={o.payment_status === 'paid' ? 'ok' : o.payment_status === 'partial' ? 'warn' : 'neutral'} icon="rupee">
+            {t('payments.status.' + o.payment_status)}
+          </StatusPill>
+        </div>
+        <p className="muted">{t('payments.manualNote')}</p>
+        {o.payments.map((p) => (
+          <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-cream p-3">
+            <div>
+              <p className="font-bold">₹{p.amount} · {t('payments.methods.' + p.method)}</p>
+              {p.upi_reference && <p className="text-sm muted">{t('payments.upiRef')}: {p.upi_reference}</p>}
+            </div>
+            {p.acknowledged_at ? (
+              <StatusPill tone="ok">{t('payments.received')}</StatusPill>
+            ) : isSeller ? (
+              <Button variant="secondary" icon="check" loading={ack.isPending} onClick={() => ack.mutate(p.id)}>{t('payments.markReceived')}</Button>
+            ) : (
+              <StatusPill tone="warn">{t('payments.awaiting')}</StatusPill>
+            )}
+          </div>
+        ))}
+        <ErrorList error={ack.error} />
+        {canPay && <Button variant="accent" icon="rupee" block onClick={() => setPaying(true)}>{t('payments.record')}</Button>}
+      </Card>
+      {paying && <PaymentSheet order={o} open onClose={() => setPaying(false)} />}
+
+      {o.delivery && (o.delivery.transporter || o.delivery.vehicle_number) && (
+        <Card as="section" className="space-y-1">
+          <h2 className="flex items-center gap-2 text-xl text-soil"><Icon name="truck" />{t('orders.delivery')}</h2>
+          <p>{o.delivery.transporter} {o.delivery.vehicle_number && `· ${o.delivery.vehicle_number}`}</p>
+        </Card>
+      )}
+
+      <Card as="section" className="space-y-1">
+        <h2 className="text-xl text-soil">{t('orders.history')}</h2>
         {o.events.map((e, i) => (
           <p key={i} className="text-sm">
             {new Date(e.created_at).toLocaleString()} · {t('orders.action.' + e.action)} · {e.actor_name}
           </p>
         ))}
-      </section>
+      </Card>
+      <LinkButton to="/orders" variant="ghost" icon="back">{t('orders.title')}</LinkButton>
     </div>
   )
 }

@@ -1,27 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { canAccess, homeFor, navFor } from './roles'
+import { canAccess, homeFor, isActive, marketTabsFor, navFor } from './roles'
 
 describe('role-resolved navigation', () => {
-  it('farmer lands on profile and can reach farms but not the FPO page', () => {
-    expect(homeFor('farmer')).toBe('/profile')
+  it('every role with screens lands on /home', () => {
+    for (const r of ['farmer', 'fpo', 'agri_buyer', 'platform_admin'] as const) expect(homeFor(r)).toBe('/home')
+  })
+  it('farmer reaches farms, profile and memberships but not the FPO page', () => {
     expect(canAccess('farmer', '/farms')).toBe(true)
+    expect(canAccess('farmer', '/memberships')).toBe(true)
     expect(canAccess('farmer', '/fpo')).toBe(false)
   })
-  it('fpo reaches fpo and member farms but not memberships', () => {
-    expect(homeFor('fpo')).toBe('/fpo')
+  it('fpo reaches fpo, member farms and lots but not memberships', () => {
+    expect(canAccess('fpo', '/fpo')).toBe(true)
     expect(canAccess('fpo', '/farms')).toBe(true)
+    expect(canAccess('fpo', '/lots')).toBe(true)
     expect(canAccess('fpo', '/memberships')).toBe(false)
   })
-  it('buyers land on listings and can open orders (incl. order detail) but not farms', () => {
-    for (const r of ['agri_buyer', 'industrial_buyer'] as const) {
-      expect(homeFor(r)).toBe('/listings')
-      expect(canAccess(r, '/orders')).toBe(true)
-      expect(canAccess(r, '/orders/abc')).toBe(true)
-      expect(canAccess(r, '/farms')).toBe(false)
+  it('agri buyers reach market sections and orders (incl. detail) but not farms', () => {
+    for (const p of ['/listings', '/offers', '/requirements', '/lots', '/orders', '/orders/abc']) {
+      expect(canAccess('agri_buyer', p)).toBe(true)
     }
+    expect(canAccess('agri_buyer', '/farms')).toBe(false)
+  })
+  it('market sections follow the API: only buyers post requirements, only fpo+buyers+farmers see lots', () => {
+    const has = (r: Parameters<typeof marketTabsFor>[0], to: string) => marketTabsFor(r).some((t) => t.to === to)
+    expect(has('agri_buyer', '/requirements')).toBe(true)
+    expect(has('farmer', '/requirements')).toBe(false)
+    expect(has('fpo', '/offers')).toBe(false)
+  })
+  it('the Market tab stays highlighted on its sub-sections', () => {
+    const market = navFor('agri_buyer').find((n) => n.key === 'market')!
+    expect(isActive(market, '/requirements')).toBe(true)
+    expect(isActive(market, '/orders')).toBe(false)
   })
   it('roles with no shipped screens go to the welcome page and see no nav', () => {
-    for (const r of ['machinery_provider', 'labour_provider', 'scheme_admin'] as const) {
+    for (const r of ['industrial_buyer', 'machinery_provider', 'labour_provider', 'scheme_admin'] as const) {
       expect(navFor(r)).toEqual([])
       expect(homeFor(r)).toBe('/welcome')
       expect(canAccess(r, '/farms')).toBe(false)

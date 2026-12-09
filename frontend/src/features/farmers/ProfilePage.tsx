@@ -100,7 +100,7 @@ export function ProfilePage() {
             </select>
           </Field>
         </div>
-        <button className="btn bg-kisanmandi" disabled={save.isPending}>
+        <button className="btn" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('common.save')}
         </button>
         {save.isSuccess && <p role="status" className="text-sm text-kisanmandi">{t('profile.saved')}</p>}

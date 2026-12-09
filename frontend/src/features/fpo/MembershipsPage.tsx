@@ -50,7 +50,7 @@ function Row({ m }: { m: Membership }) {
             <option value="read">{t('memberships.scopeLabel.read')}</option>
             <option value="manage">{t('memberships.scopeLabel.manage')}</option>
           </select>
-          <button className="btn bg-kisanmandi" disabled={grant.isPending} onClick={() => grant.mutate()}>
+          <button className="btn" disabled={grant.isPending} onClick={() => grant.mutate()}>
             {t('memberships.grant')}
           </button>
         </div>

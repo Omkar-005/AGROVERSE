@@ -26,17 +26,21 @@
     "none": "—",
     "prev": "Previous",
     "next": "Next",
-    "page": "Page {{n}}"
+    "page": "Page {{n}}",
+    "close": "Close"
   },
   "nav": {
-    "profile": "My profile",
-    "farms": "My farms",
+    "profile": "Profile",
+    "farms": "Farms",
     "memberships": "FPO invitations",
     "fpo": "My FPO",
-    "memberFarms": "Member farms",
-    "allFarms": "All farms",
+    "memberFarms": "Farms",
+    "allFarms": "Farms",
     "listings": "Produce listings",
-    "orders": "Orders"
+    "orders": "Orders",
+    "home": "Home",
+    "market": "Market",
+    "main": "Main menu"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -55,7 +59,9 @@
     "goRegister": "Create an account",
     "goLogin": "Sign in",
     "devOtpHint": "Development: the code is printed in the backend console.",
-    "changeNumber": "Use a different number"
+    "changeNumber": "Use a different number",
+    "welcome": "Welcome to your farm market",
+    "step": "Step {{n}} of {{total}}"
   },
   "roles": {
     "farmer": "Farmer",
@@ -116,10 +122,17 @@
     "pointSet": "Location set: {{point}}",
     "created": "Farm saved.",
     "updated": "Farm updated.",
-    "deleted": "Farm deleted.",
+    "deleted": "Farm deleted",
     "confirmDelete": "Delete this farm?",
     "owner": "Farmer",
-    "memberNote": "You see only farms of farmers who have given consent."
+    "memberNote": "You see only farms of farmers who have given consent.",
+    "pinTitle": "Where is your farm?",
+    "moveTitle": "Move the pin",
+    "next": "Next: details",
+    "back": "Back to map",
+    "saved": "Farm saved",
+    "deleteTitle": "Delete this farm?",
+    "emptyHint": "Tap the map to add your first farm."
   },
   "fpo": {
     "title": "My FPO",
@@ -177,7 +190,19 @@
       "draft": "Draft",
       "open": "Open",
       "closed": "Closed"
-    }
+    },
+    "pinTitle": "Where is the produce?",
+    "saved": "Listing saved as draft",
+    "published": "Listing is now open to buyers",
+    "closed": "Listing closed",
+    "viewLabel": "View",
+    "viewList": "List",
+    "viewMap": "Map",
+    "emptyHint": "Add your harvest so buyers can find it.",
+    "emptyBuyerHint": "Try another crop, or check again later.",
+    "ofTotal": "of {{total}} {{unit}}",
+    "estTotal": "Estimated total",
+    "confirmOrder": "Confirm order"
   },
   "orders": {
     "title": "Orders",
@@ -211,7 +236,12 @@
       "unpaid": "Payment: not yet received",
       "partial": "Payment: partly received",
       "paid": "Payment: received"
-    }
+    },
+    "placed": "Order placed",
+    "now": "Now",
+    "updated": "Order updated",
+    "delivery": "Delivery",
+    "emptyHint": "Orders appear here once a buyer orders or an offer is accepted."
   },
   "crops": {
     "onion": "Onion",
@@ -224,5 +254,189 @@
     "maize": "Maize",
     "soybean": "Soybean",
     "sugarcane": "Sugarcane"
+  },
+  "ui": {
+    "errorTitle": "Something went wrong",
+    "decrease": "Decrease",
+    "increase": "Increase"
+  },
+  "home": {
+    "welcome": "Namaste",
+    "tagline": {
+      "farmer": "List your harvest and meet buyers.",
+      "agri_buyer": "Find produce close to you.",
+      "fpo": "See the farmers who trust you with their data.",
+      "platform_admin": "Platform overview."
+    },
+    "createListing": "Create listing",
+    "myFarms": "My farms",
+    "activeOrders": "Active orders",
+    "noActive": "No active orders right now.",
+    "browse": "Browse produce",
+    "postNeed": "Post what you need",
+    "manageMembers": "Members",
+    "saleLots": "Sale lots",
+    "consentOverview": "Consent overview",
+    "consentNote": "You only see the farms of farmers who gave consent.",
+    "stat": {
+      "farms": "Farms",
+      "listings": "Listings",
+      "orders": "Orders",
+      "openListings": "Produce listed",
+      "members": "Members invited",
+      "visibleFarms": "Farms you can see",
+      "visibleListings": "Listings you can see"
+    }
+  },
+  "units": {
+    "kg": "kg",
+    "quintal": "quintal",
+    "tonne": "tonne"
+  },
+  "market": {
+    "tabs": {
+      "listings": "Produce",
+      "offers": "Offers",
+      "requirements": "My needs",
+      "lots": "Sale lots"
+    }
+  },
+  "payments": {
+    "title": "Payment",
+    "manualNote": "Payments are paid directly between you and the other side. Here you only keep a record.",
+    "record": "Record a payment",
+    "amount": "Amount (₹)",
+    "remaining": "Still to record: ₹{{amount}}",
+    "method": "How you paid",
+    "methods": {
+      "upi": "UPI",
+      "cash": "Cash",
+      "bank": "Bank transfer"
+    },
+    "upiRef": "UPI reference",
+    "save": "Save record",
+    "recorded": "Payment recorded",
+    "markReceived": "Mark as received",
+    "acknowledged": "Marked as received",
+    "received": "Received",
+    "awaiting": "Waiting for seller",
+    "status": {
+      "unpaid": "Not received yet",
+      "partial": "Partly received",
+      "paid": "Received"
+    }
+  },
+  "offers": {
+    "title": "Offers",
+    "explain": "Offers go back and forth: one side proposes, the other accepts or answers with a new price.",
+    "empty": "No offers yet.",
+    "emptyHint": "Offers you send or receive will show here.",
+    "make": "Make an offer",
+    "send": "Send offer",
+    "sent": "Offer sent",
+    "askingPrice": "Asking price: ₹{{price}} per {{unit}}",
+    "yourPrice": "Your price per unit (₹)",
+    "note": "Note",
+    "counter": "Counter-offer",
+    "sendCounter": "Send counter-offer",
+    "countered": "Counter-offer sent",
+    "accept": "Accept",
+    "accepted": "Offer accepted. An order was created.",
+    "reject": "Decline",
+    "withdraw": "Withdraw offer",
+    "history": "Offer history",
+    "round": "Round {{n}}",
+    "by": {
+      "buyer": "Buyer",
+      "seller": "Seller"
+    },
+    "yourTurn": "Your turn: accept, or answer with a new price.",
+    "waiting": "Waiting for the {{who}} to respond.",
+    "watching": "Open offer",
+    "status": {
+      "open": "Open",
+      "accepted": "Accepted",
+      "rejected": "Declined",
+      "withdrawn": "Withdrawn"
+    }
+  },
+  "requirements": {
+    "title": "What I need",
+    "explain": "Tell us what you want to buy. We show listings that fit, with the reasons.",
+    "add": "Post a need",
+    "empty": "No needs posted yet.",
+    "emptyHint": "Post what you need to see matching produce.",
+    "pinTitle": "Where should it be delivered?",
+    "pinHint": "Tap the map to mark the delivery place.",
+    "saved": "Need posted",
+    "cancelled": "Need cancelled",
+    "cancel": "Cancel need",
+    "maxPrice": "Highest price per unit (₹)",
+    "minGrade": "Lowest grade",
+    "neededBy": "Needed by",
+    "radius": "Search radius (km)",
+    "summary": "Up to ₹{{price}} · grade {{grade}} or better · by {{date}} · within {{km}} km",
+    "seeMatches": "See matches",
+    "hide": "Hide matches",
+    "noMatches": "No matching produce yet.",
+    "noMatchesHint": "Try a larger radius or a lower grade.",
+    "matchNote": "Best matches first. The score is only a guide.",
+    "why": "Why this match",
+    "score": "Match {{n}}%",
+    "status": {
+      "open": "Open",
+      "fulfilled": "Fulfilled",
+      "cancelled": "Cancelled"
+    }
+  },
+  "match": {
+    "price": {
+      "within": "Asking ₹{{price}}, within your limit of ₹{{max}}.",
+      "over": "Asking ₹{{price}}, above your limit of ₹{{max}}."
+    },
+    "distance": "About {{km}} km from your delivery place.",
+    "quantity": {
+      "full": "{{have}} available, you need {{need}}.",
+      "partial": "Only {{have}} available of the {{need}} you need."
+    },
+    "timing": {
+      "ontime": "Ready in time.",
+      "late": "Ready {{days}} day(s) after you need it."
+    },
+    "grade": {
+      "ok": "Grade {{grade}} meets your minimum of {{min}}.",
+      "below": "Grade {{grade}} is below your minimum of {{min}}."
+    }
+  },
+  "lots": {
+    "title": "Sale lots",
+    "explainFpo": "Group your members' produce into one lot for a buyer.",
+    "explainBuyer": "Buy a whole lot from an FPO at one price.",
+    "explainFarmer": "Lots your produce was added to.",
+    "empty": "No sale lots yet.",
+    "emptyHintFpo": "Create a lot, then add your members' listings.",
+    "create": "New lot",
+    "created": "Lot created",
+    "lotTitle": "Lot name",
+    "addListing": "Add a listing",
+    "oneLotRule": "A listing can be in only one open lot at a time.",
+    "noListings": "No suitable listings.",
+    "noListingsHint": "Needs an open listing of the same crop and unit from a farmer who gave you manage consent.",
+    "pickListing": "Farmer's listing",
+    "add": "Add to lot",
+    "added": "Added to lot",
+    "updated": "Lot updated",
+    "close": "Close lot",
+    "cancel": "Cancel lot",
+    "buy": "Buy this lot",
+    "buyNote": "You buy the whole lot: {{qty}} {{unit}} at ₹{{price}} per {{unit}}.",
+    "total": "Total: {{qty}} {{unit}}",
+    "noContributions": "Nothing added yet.",
+    "status": {
+      "open": "Open",
+      "closed": "Closed",
+      "ordered": "Ordered",
+      "cancelled": "Cancelled"
+    }
   }
 }

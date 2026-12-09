@@ -1,17 +1,22 @@
+import { lazy } from 'react'
 import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '../app/Shell'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
-import { FarmsPage } from '../features/farmers/FarmsPage'
-import { ProfilePage } from '../features/farmers/ProfilePage'
-import { FpoPage } from '../features/fpo/FpoPage'
-import { MembershipsPage } from '../features/fpo/MembershipsPage'
-import { ListingsPage } from '../features/market/ListingsPage'
-import { OrderDetailPage } from '../features/market/OrderDetailPage'
-import { OrdersPage } from '../features/market/OrdersPage'
 import { useAuth } from '../lib/auth'
 import { canAccess, homeFor } from '../lib/roles'
+const FarmsPage = lazy(() => import('../features/farmers/FarmsPage').then((m) => ({ default: m.FarmsPage })))
+const ProfilePage = lazy(() => import('../features/farmers/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const FpoPage = lazy(() => import('../features/fpo/FpoPage').then((m) => ({ default: m.FpoPage })))
+const MembershipsPage = lazy(() => import('../features/fpo/MembershipsPage').then((m) => ({ default: m.MembershipsPage })))
+const ListingsPage = lazy(() => import('../features/market/ListingsPage').then((m) => ({ default: m.ListingsPage })))
+const OrderDetailPage = lazy(() => import('../features/market/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })))
+const OrdersPage = lazy(() => import('../features/market/OrdersPage').then((m) => ({ default: m.OrdersPage })))
+const OffersPage = lazy(() => import('../features/market/OffersPage').then((m) => ({ default: m.OffersPage })))
+const RequirementsPage = lazy(() => import('../features/market/RequirementsPage').then((m) => ({ default: m.RequirementsPage })))
+const LotsPage = lazy(() => import('../features/market/LotsPage').then((m) => ({ default: m.LotsPage })))
+const HomePage = lazy(() => import('../features/home/HomePage').then((m) => ({ default: m.HomePage })))
 
 function PublicOnly() {
   const { user, loading } = useAuth()
@@ -45,7 +50,7 @@ function Welcome() {
   const { user } = useAuth()
   return (
     <section className="card max-w-xl space-y-2">
-      <h2 className="text-xl font-semibold">{t('welcome.title', { name: user?.name ?? '' })}</h2>
+      <h1 className="page-title">{t('welcome.title', { name: user?.name ?? '' })}</h1>
       <p className="text-muted">{t('welcome.body')}</p>
     </section>
   )
@@ -64,6 +69,10 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       { path: '/welcome', element: <Welcome /> },
+      { path: '/home', element: <RoleGate><HomePage /></RoleGate> },
+      { path: '/offers', element: <RoleGate><OffersPage /></RoleGate> },
+      { path: '/requirements', element: <RoleGate><RequirementsPage /></RoleGate> },
+      { path: '/lots', element: <RoleGate><LotsPage /></RoleGate> },
       { path: '/profile', element: <RoleGate><ProfilePage /></RoleGate> },
       { path: '/farms', element: <RoleGate><FarmsPage /></RoleGate> },
       { path: '/memberships', element: <RoleGate><MembershipsPage /></RoleGate> },
