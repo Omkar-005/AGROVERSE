@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div key={x.id} className={`enter pointer-events-auto flex max-w-md items-center gap-3 rounded-[var(--radius-control)] px-4 py-3 shadow-[var(--shadow-raised)] ${x.tone === 'ok' ? 'bg-field text-white' : 'bg-chilli text-white'}`}>
             <Icon name={x.tone === 'ok' ? 'check' : 'alert'} />
             <span>{x.text}</span>
-            <button type="button" className="btn btn-ghost !min-h-0 !min-w-0 !p-1 !text-white" onClick={() => dismiss(x.id)} aria-label={t('common.close')}>
+            <button type="button" className="btn btn-ghost !min-h-[44px] !min-w-[44px] !p-0 -my-3 -mr-2 !text-white" onClick={() => dismiss(x.id)} aria-label={t('common.close')}>
               <Icon name="x" size={18} />
             </button>
           </div>

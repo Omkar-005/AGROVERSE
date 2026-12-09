@@ -78,7 +78,11 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Order detail + farmer confirm | viewed | viewed | viewed | viewed |
 | Home / Farms / Listings (farmer) | - | - | - | viewed (mr) |
 | Offers: buyer send sheet, farmer view + counter sheet, turn alternation | counter + farmer view viewed | - | buyer send viewed | - |
-| Requirements, Sale lots, Payment | not yet | not yet | not yet | not yet |
+| Requirements: empty, create sheet (map step + details), saved card | viewed | - | - | - |
+| Requirements: "view matches" | UNRUN (needs PostGIS) | | | |
+| Payment: declare sheet (buyer), seller confirm | viewed | - | - | - |
+| Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
+| Sale lots with items; lot sold-through to an order | NOT viewed (needs a farmer who granted FPO management consent) | | | |
 | Match results | UNRUN (needs PostGIS) | | | |
 | Keyboard / focus pass | not yet | | | |
 
@@ -87,3 +91,6 @@ Found + fixed in walk-through (a): registering in Marathi reverted the UI to Eng
 Also fixed: `<html lang>` stayed `en` in mr/hi; now follows the UI language (src/lib/i18n.ts).
 
 Found + fixed on the Offers screen: (1) the counter Sheet rendered inside its animated Card (fixed positioning trapped by the ancestor); Sheet now portals to <body>. (2) Sheet focus went to the Close button; now the first field. (3) `unitName` tolerates a missing unit. A stale Django process (started before the serializer change) was what made the unit show as `units.undefined`; after restart the API returns it.
+
+Touch-target sweep (360px, farmer order page): only the toast close button was under 44px (26px); now 44px. Not yet swept on every screen (see keyboard/focus pass).
+Observation, not changed: after declaring the full amount the buyer's "Record payment" button stays available; the server decides whether a second declaration is allowed.
