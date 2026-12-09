@@ -1,0 +1,248 @@
+import uuid
+
+from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.models import PermissionsMixin
+from django.contrib.gis.db import models as gis
+from django.core.files.storage import FileSystemStorage
+from django.core.validators import RegexValidator
+from django.db import models
+from django.db.models import Q
+
+
+class BaseModel(models.Model):
+    """UUID pk, timestamps and the demo-data flag. Every model in the platform extends this."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    is_demo_data = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        abstract = True
+
+
+class Role(BaseModel):
+    code = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=80)
+    self_service = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.code
+
+
+class Unit(BaseModel):
+    code = models.CharField(max_length=16, unique=True)
+    name = models.CharField(max_length=40)
+    dimension = models.CharField(max_length=16)
+    to_base = models.DecimalField(max_digits=18, decimal_places=6)
+
+    def __str__(self):
+        return self.code
+
+
+class UserManager(BaseUserManager):
+    use_in_migrations = True
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("role")
+
+    def create_user(self, phone, role_code, name="", **extra):
+        if not phone:
+            raise ValueError("phone is required")
+        role = Role.objects.get(code=role_code)
+        user = self.model(phone=phone, role=role, name=name, **extra)
+        user.set_unusable_password()
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, phone, password=None, **extra):
+        user = self.create_user(phone, "platform_admin", is_staff=True, is_superuser=True, **extra)
+        if password:
+            user.set_password(password)
+            user.save(update_fields=["password"])
+        return user
+
+
+class User(AbstractBaseUser, PermissionsMixin, BaseModel):
+    LANGUAGES = [("en", "English"), ("hi", "Hindi"), ("mr", "Marathi")]
+
+    phone = models.CharField(max_length=13, unique=True)
+    name = models.CharField(max_length=120, blank=True)
+    role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="users")
+    preferred_language = models.CharField(max_length=2, choices=LANGUAGES, default="en")
+    is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
+
+    objects = UserManager()
+    USERNAME_FIELD = "phone"
+    REQUIRED_FIELDS: list[str] = []
+
+    @property
+    def role_code(self) -> str:
+        return self.role.code
+
+    def __str__(self):
+        return self.phone
+
+
+class OTPChallenge(BaseModel):
+    phone = models.CharField(max_length=13, db_index=True)
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+
+class Address(BaseModel):
+    line1 = models.CharField(max_length=200, blank=True)
+    village = models.CharField(max_length=100, blank=True)
+    taluka = models.CharField(max_length=100, blank=True)
+    district = models.CharField(max_length=100, blank=True)
+    state = models.CharField(max_length=100, default="Maharashtra")
+    pincode = models.CharField(
+        max_length=6, blank=True, validators=[RegexValidator(r"^\d{6}$", "Enter a 6 digit pincode")]
+    )
+    location = gis.PointField(geography=True, srid=4326, null=True, blank=True)
+
+
+class FarmerProfile(BaseModel):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="farmer_profile")
+    village = models.CharField(max_length=100, blank=True)
+    district = models.CharField(max_length=100, blank=True)
+    land_area = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    land_area_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(land_area__isnull=True) & Q(land_area_unit__isnull=True))
+                | (Q(land_area__isnull=False) & Q(land_area_unit__isnull=False)),
+                name="farmerprofile_area_has_unit",
+            ),
+            models.CheckConstraint(
+                condition=Q(land_area__isnull=True) | Q(land_area__gte=0),
+                name="farmerprofile_area_nonneg",
+            ),
+        ]
+
+
+class Farm(BaseModel):
+    owner = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE, related_name="farms")
+    name = models.CharField(max_length=120)
+    location = gis.PointField(geography=True, srid=4326)
+    boundary = gis.PolygonField(geography=True, srid=4326, null=True, blank=True)
+    area = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    area_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True)
+    irrigation_source = models.CharField(max_length=60, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(area__isnull=True) & Q(area_unit__isnull=True))
+                | (Q(area__isnull=False) & Q(area_unit__isnull=False)),
+                name="farm_area_has_unit",
+            ),
+            models.CheckConstraint(
+                condition=Q(area__isnull=True) | Q(area__gt=0), name="farm_area_positive"
+            ),
+        ]
+
+
+class FPO(BaseModel):
+    name = models.CharField(max_length=160)
+    registration_number = models.CharField(max_length=60, unique=True)
+    admin = models.ForeignKey(User, on_delete=models.PROTECT, related_name="managed_fpos")
+    address = models.ForeignKey(Address, on_delete=models.SET_NULL, null=True, blank=True)
+    location = gis.PointField(geography=True, srid=4326, null=True, blank=True)
+
+
+class FPOMembership(BaseModel):
+    """A farmer's relationship with an FPO. The FPO sees nothing until the farmer consents."""
+
+    SCOPE_READ = "read"
+    SCOPE_MANAGE = "manage"
+    SCOPES = [(SCOPE_READ, "Read farms"), (SCOPE_MANAGE, "Read and manage farms")]
+
+    fpo = models.ForeignKey(FPO, on_delete=models.CASCADE, related_name="memberships")
+    farmer = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE, related_name="memberships")
+    scope = models.CharField(max_length=10, choices=SCOPES, default=SCOPE_READ)
+    consent_granted = models.BooleanField(default=False)
+    consent_granted_at = models.DateTimeField(null=True, blank=True)
+    consent_revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["fpo", "farmer"], name="fpomembership_unique_pair"),
+            models.CheckConstraint(
+                condition=Q(consent_granted=False) | Q(consent_granted_at__isnull=False),
+                name="fpomembership_consent_has_timestamp",
+            ),
+        ]
+
+
+class MembershipConsentLog(BaseModel):
+    """Append-only history. Revoking consent never deletes anything."""
+
+    ACTIONS = [("invited", "Invited"), ("granted", "Granted"), ("revoked", "Revoked")]
+
+    membership = models.ForeignKey(FPOMembership, on_delete=models.CASCADE, related_name="log")
+    action = models.CharField(max_length=10, choices=ACTIONS)
+    scope = models.CharField(max_length=10, choices=FPOMembership.SCOPES)
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+def private_storage():
+    # No base_url: files have no public URL. They are streamed after a signed-token check.
+    return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT, base_url=None)
+
+
+class Document(BaseModel):
+    TYPES = [
+        ("land_record", "Land record (7/12)"),
+        ("id_proof", "Identity proof"),
+        ("bank_proof", "Bank proof"),
+        ("other", "Other"),
+    ]
+
+    owner = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE, related_name="documents")
+    doc_type = models.CharField(max_length=20, choices=TYPES)
+    file = models.FileField(storage=private_storage, upload_to="farmer_documents/%Y/%m/")
+    original_name = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100)
+    size_bytes = models.PositiveIntegerField()
+
+
+class Notification(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=60)
+    title = models.CharField(max_length=160)
+    body = models.TextField(blank=True)
+    payload = models.JSONField(default=dict, blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AuditLog(BaseModel):
+    REASONS = [
+        ("KYC_REVIEW", "Identity / KYC review"),
+        ("DISPUTE", "Dispute resolution"),
+        ("SCHEME_VERIFICATION", "Scheme eligibility verification"),
+        ("SUPPORT_REQUEST", "User support request"),
+    ]
+
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    action = models.CharField(max_length=60)
+    reason_code = models.CharField(max_length=30, choices=REASONS, blank=True)
+    target_type = models.CharField(max_length=60)
+    target_id = models.UUIDField()
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["target_type", "target_id"])]
