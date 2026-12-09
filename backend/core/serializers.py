@@ -1,4 +1,6 @@
 from django.contrib.gis.geos import GEOSException, LinearRing, Point, Polygon
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import (
@@ -36,6 +38,7 @@ def _check_coord(pair):
     return lng, lat
 
 
+@extend_schema_field(OpenApiTypes.OBJECT)
 class GeoJSONField(serializers.Field):
     """Point or Polygon as GeoJSON, SRID 4326, [longitude, latitude] order."""
 
@@ -61,6 +64,8 @@ class GeoJSONField(serializers.Field):
             poly = Polygon(*rings, srid=4326)
         except (ValueError, TypeError, KeyError, IndexError, GEOSException) as exc:
             raise serializers.ValidationError(f"Invalid {self.geom_type}: {exc}") from exc
+        if poly.empty:
+            raise serializers.ValidationError("Polygon has no area.")
         if not poly.valid:
             raise serializers.ValidationError("Polygon is not valid (self-intersecting?).")
         return poly
@@ -119,10 +124,12 @@ class MeSerializer(serializers.ModelSerializer):
         ]  # fmt: skip
         read_only_fields = ["id", "phone", "role", "role_name", "is_demo_data"]
 
+    @extend_schema_field(OpenApiTypes.UUID)
     def get_farmer_profile_id(self, user):
         profile = getattr(user, "farmer_profile", None)
         return str(profile.id) if profile else None
 
+    @extend_schema_field(serializers.ListField(child=serializers.UUIDField()))
     def get_fpo_ids(self, user):
         return [str(i) for i in user.managed_fpos.values_list("id", flat=True)]
 

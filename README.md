@@ -1,19 +1,42 @@
 # AGROVERSE
 
-AGROVERSE is an integrated AgriTech ecosystem connecting farmers, FPOs, buyers, and service providers through agricultural trade, shared machinery, harvest coordination, residue management, and government scheme discovery.
+AGROVERSE is an integrated AgriTech ecosystem connecting farmers, FPOs, buyers, and service providers through intelligent agricultural trade, shared machinery, harvest coordination, residue management, and government scheme discovery, building a sustainable and connected agricultural economy.
 
 One platform, five modules, one coordination layer, one database (Django 5 + React modular monolith).
 
-| Module | Purpose |
-|---|---|
-| kisanmandi | farmer-buyer marketplace |
-| khetisadhan | shared machinery and infrastructure |
-| fasalmitra | labour and harvest coordination |
-| avsheshsetu | agricultural residue to industry |
-| yojanamitra | government scheme discovery |
+| Module | Purpose | Status |
+|---|---|---|
+| kisanmandi | farmer-buyer marketplace | Phase 2 (not started) |
+| khetisadhan | shared machinery and infrastructure | Phase 3 (not started) |
+| fasalmitra | labour and harvest coordination | Phase 4 (not started) |
+| avsheshsetu | agricultural residue to industry | Phase 5 (not started) |
+| yojanamitra | government scheme discovery | Phase 6 (not started) |
 
-Architecture rules live in [CLAUDE.md](CLAUDE.md). Choices are logged in [docs/DECISIONS.md](docs/DECISIONS.md), open problems in [docs/BLOCKERS.md](docs/BLOCKERS.md), and which tests have actually been run in [docs/TEST_STATUS.md](docs/TEST_STATUS.md).
+Phase 1 (foundation: identity, farms, FPO consent, coordination outbox, React shell) is built. See **[docs/TEST_STATUS.md](docs/TEST_STATUS.md)** for exactly what has and has not been run: nothing is described as passing unless it was.
 
-## Status
+## Quick start
 
-Phase 1 (foundation) in progress. Setup instructions are finalised and verified at the end of Phase 1; this section is updated as each step is actually run.
+```sh
+git clone https://github.com/Omkar-005/AGROVERSE.git && cd AGROVERSE
+make up      # postgis, valkey, backend, worker, frontend  ->  http://localhost:5173
+make seed    # Nashik demo dataset, all rows flagged is_demo_data
+make test    # ruff + full pytest suite against real PostGIS
+```
+
+Full steps, the OTP lookup (`docker compose logs backend`) and the no-Docker path: [docs/SETUP.md](docs/SETUP.md).
+
+## Stack
+
+Python 3.12, Django 5.2, DRF, simplejwt, drf-spectacular, Celery · PostgreSQL 16 + PostGIS 3.4 · Valkey · React 18, TypeScript, Vite, Tailwind, React Router, TanStack Query, React Hook Form, Zod, i18next (mr/hi/en), Leaflet · Docker Compose.
+Everything is free and open source. **No vendor account, API key or paid tier is required.** Where a vendor would normally be needed there is an interface and a logging implementation instead:
+
+- **OTP/SMS:** `core.otp.OTPBackend`; the console backend prints the code.
+- **Push notifications:** in-app model always; optional self-hosted [ntfy](https://ntfy.sh) via `NTFY_BASE_URL`.
+- **Payments:** none (a payment *record* with a self-entered UPI reference arrives in Phase 2).
+- **Maps:** OpenStreetMap tiles with no key; self-host tiles for heavy production use.
+
+## Where things are
+
+- [CLAUDE.md](CLAUDE.md): architecture rules (module boundaries, data rules, invariants, permissions)
+- [docs/API.md](docs/API.md), [docs/DECISIONS.md](docs/DECISIONS.md), [docs/BLOCKERS.md](docs/BLOCKERS.md), [docs/TEST_STATUS.md](docs/TEST_STATUS.md)
+- OpenAPI schema at `/api/v1/schema/`

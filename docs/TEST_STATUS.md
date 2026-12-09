@@ -2,7 +2,7 @@
 
 Every test, where it ran, and the result. Nothing is listed as passing unless it was run.
 
-Environment of the runs below: Windows 11, Python 3.13.15 (the project pins 3.12 for Docker), no Docker, no PostgreSQL, no GDAL.
+Environment of the runs below: Windows 11, Python 3.13.15 (the project pins 3.12 for Docker), no Docker. GDAL/GEOS come from the `pyogrio`/`shapely` wheels; PostgreSQL 16.10 runs from the EDB zip but **PostGIS is not installed**, so no DB-backed test has run.
 
 ## Backend (pytest)
 
@@ -12,6 +12,7 @@ Environment of the runs below: Windows 11, Python 3.13.15 (the project pins 3.12
 | `tests/test_boundaries.py` | 17 collected (parametrised) | yes | local venv, `pytest -p no:django` | **17 passed** |
 | `tests/test_documents.py` | 8 functions | **NO** | needs PostGIS + GDAL | not run |
 | `tests/test_fpo_consent.py` | 14 functions | **NO** | needs PostGIS + GDAL | not run |
+| `tests/test_geojson.py` | 23 collected (parametrised) | yes | local venv, real Django settings, GEOS from the shapely wheel, no DB | **23 passed** |
 | `tests/test_outbox.py` | 8 functions | **NO** | needs PostGIS + GDAL | not run |
 | `tests/test_ownership.py` | 11 functions | **NO** | needs PostGIS + GDAL | not run |
 | `tests/test_permissions.py` | 8 functions | **NO** | needs PostGIS + GDAL | not run |
@@ -19,6 +20,8 @@ Environment of the runs below: Windows 11, Python 3.13.15 (the project pins 3.12
 | `tests/test_seed.py` | 1 functions | **NO** | needs PostGIS + GDAL | not run |
 
 `ruff check .`: ran locally, all checks passed. `ruff format`: applied.
+
+`manage.py check`: ran, no issues (all ten apps). `makemigrations --check --dry-run`: ran, no drift. `manage.py spectacular --validate`: ran, 0 errors, 27 paths; the remaining warnings only concern path-parameter typing, which needs a database.
 
 ## Not run, and why
 

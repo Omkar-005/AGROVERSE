@@ -132,7 +132,7 @@ class MeView(APIView):
         return Response(s.data)
 
 
-class RoleViewSet(viewsets.ReadOnlyModelViewSet):
+class RoleViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """Self-service roles, for the register screen."""
 
     permission_classes = [AllowAny]
@@ -142,7 +142,7 @@ class RoleViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Role.objects.filter(self_service=True).order_by("name")
 
 
-class UnitViewSet(viewsets.ReadOnlyModelViewSet):
+class UnitViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = UnitSerializer
     pagination_class = None
     queryset = Unit.objects.order_by("dimension", "code")
