@@ -17,7 +17,7 @@ export function WheatSprig({ className = '', opacity = 1 }: { className?: string
 
 export function Furrows({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 400 60" preserveAspectRatio="none" className={className} aria-hidden="true" fill="none">
+    <svg viewBox="0 0 400 60" preserveAspectRatio="none" className={className} aria-hidden="true" fill="none" style={{ opacity: 0.18 }}>
       {[0, 1, 2, 3].map((i) => (
         <path key={i} d={`M0 ${12 + i * 14}Q100 ${i * 14} 200 ${12 + i * 14}T400 ${12 + i * 14}`} stroke="var(--soil)" strokeWidth="2" strokeLinecap="round" />
       ))}

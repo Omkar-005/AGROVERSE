@@ -57,3 +57,7 @@ Farmer created an onion listing by clicking the map, published it; a demo agri b
 ## Phase 2 UI not built yet
 
 Offers (counter/accept), procurement requirements and match results, FPO sale lots and payment declaration have working backends (tested above, except matching SQL) but **no screens yet**. No control exists for them, per the "no UI without a backend" rule's mirror image: nothing is shown that does not work.
+
+## Frontend redesign (scratch toolchain)
+
+`tsc` clean, `vitest` 33/33 (adds token contrast tests and role navigation), `vite build` OK. Browser (Chrome, 360px iframe, mr/en): Home, Market and order timeline viewed as farmer. **Not verified:** hi at 360px, desktop width after redesign, auth screens, the farm/listing create sheets, offers, lots, payment, requirements and match screens (match needs PostGIS), keyboard/focus pass.

@@ -24,3 +24,7 @@ One line each: what was chosen and why.
 - Match explanations are returned as `{key, params, text}`: clients translate by key; `text` is an English fallback. Server-side prose would otherwise bypass i18n.
 - A sale lot can only contain listings of farmers whose consent to the FPO has `manage` scope at the time of contribution. Later revocation does not unpick existing contributions (the lot is the FPO's commitment to a buyer); it blocks any further contribution.
 - Listing photos reuse the private storage and a signed, short-lived URL (same mechanism as farmer documents), not a public media path.
+- Frontend redesign: the neutral colours in CLAUDE.md (ink, surface) are superseded by the redesign palette in docs/DESIGN.md at the user's request; module colours are unchanged in `tailwind.config.js`.
+- Market API is agri-buyer only (`BUYER = agri_buyer`), so industrial buyers get no market screens rather than screens that would 403.
+- The offer API returns no unit or listing price, so the Offers screen shows quantity and price without a unit. Not invented.
+- Home counts use the `count` of the first page of each list endpoint; "active orders" are the non-final orders on page 1.
