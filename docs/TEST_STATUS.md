@@ -2,42 +2,43 @@
 
 Every test, where it ran, and the result. Nothing is listed as passing unless it was run.
 
-Environment of the runs below: Windows 11, Python 3.13.15 (the project pins 3.12 for Docker), no Docker. GDAL/GEOS come from the `pyogrio`/`shapely` wheels; PostgreSQL 16.10 runs from the EDB zip but **PostGIS is not installed**, so no DB-backed test has run.
+## The three environments
 
-## Backend (pytest)
+| Label | What it is | What it proves |
+|---|---|---|
+| **real** | Docker: `postgis/postgis:16-3.4`, Python 3.12, `make test` | everything. **Not run yet** (no Docker on the dev machine). |
+| **shim** | Windows, Python 3.13, **real PostgreSQL 16.10**, but geography columns stored as hex-EWKB text and `postgis`/`btree_gist` skipped (this machine's Application Control blocks every extension DLL, including `btree_gist.dll`). | real PG constraints, row locks, transactions, ORM, views, permissions, consent, outbox. **Not** spatial SQL (`ST_DWithin`, `ST_Distance`, GIST), **not** the extension-creation migration ops, **not** the EXCLUDE constraint. |
+| **local** | same machine, no database | pure logic |
 
-| File | Tests | Ran? | Where | Result |
-|---|---|---|---|---|
-| `tests/test_auth.py` | 14 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_boundaries.py` | 17 collected (parametrised) | yes | local venv, `pytest -p no:django` | **17 passed** |
-| `tests/test_documents.py` | 8 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_fpo_consent.py` | 14 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_geojson.py` | 23 collected (parametrised) | yes | local venv, real Django settings, GEOS from the shapely wheel, no DB | **23 passed** |
-| `tests/test_outbox.py` | 8 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_ownership.py` | 11 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_permissions.py` | 8 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_roles_seed.py` | 3 functions | **NO** | needs PostGIS + GDAL | not run |
-| `tests/test_seed.py` | 1 functions | **NO** | needs PostGIS + GDAL | not run |
+The shim lives outside the repo (scratchpad) and is not part of the project.
 
-`ruff check .`: ran locally, all checks passed. `ruff format`: applied.
+## Backend, shim run (121 passed, 1 failed)
 
-`manage.py check`: ran, no issues (all ten apps). `makemigrations --check --dry-run`: ran, no drift. `manage.py spectacular --validate`: ran, 0 errors, 27 paths; the remaining warnings only concern path-parameter typing, which needs a database.
-
-## Not run, and why
-
-Every backend test other than the boundary test needs a database with PostGIS and the GDAL/GEOS libraries. Neither exists on this machine. They have **not** been run. They are expected to run under `make test` once Docker is available; until then treat them as unverified, including the migrations (see BLOCKERS.md).
-
-## Frontend
-
-| Check | Ran? | Where | Result |
+| File | Passed | Failed | Notes |
 |---|---|---|---|
-| `tsc --noEmit` | yes | real project (TypeScript 7.0.2) and scratch copy (TypeScript 5) | exit 0 both |
-| `vitest run` (3 files, 9 tests) | yes | scratch copy | **9 passed** |
-| `vite build` | yes | scratch copy (Vite 6) | built, 181 modules |
-| `vite build` / `vitest` with the pinned Vite 8 | **NO** | blocked here | see BLOCKERS.md |
+| `tests/test_auth.py` | 19 | 0 | registration, OTP single-use/attempt lock/hourly limit, login, refresh, role claim |
+| `tests/test_permissions.py` | 12 | 0 | role on route, FPO-only registration, consent actions farmer-only, status writes rejected, schema served |
+| `tests/test_ownership.py` | 16 | 0 | other farmer's farm is 404 on GET/PATCH/PUT/DELETE; geometry and unit validation; DB CHECKs |
+| `tests/test_fpo_consent.py` | 14 | 0 | no access before consent; read vs manage; revocation immediate; history kept; re-grant |
+| `tests/test_documents.py` | 8 | 0 | signed URLs, expiry, tamper, admin reason + AuditLog row, FPO never sees documents |
+| `tests/test_outbox.py` | 9 | 0 | idempotent drain, retry, max attempts, handler IntegrityError is a failure |
+| `tests/test_seed.py` | 1 | 0 | 100 farmers, 1 FPO, 3+2 buyers, all `is_demo_data`, idempotent, Nashik bounds |
+| `tests/test_roles_seed.py` | 2 | **1** | the failure is `test_postgis_and_btree_gist_created_by_migration`: expected under the shim, which skips extensions. Must pass under **real**. |
+| `tests/test_boundaries.py` | 17 | 0 | import graph + string refs + self-tests that the checker detects violations |
+| `tests/test_geojson.py` | 23 | 0 | GeoJSON validation and phone normalisation |
 
-The scratch copy uses the same source and the same versions of every runtime library as the real `package.json`. Only the build tooling differs (Vite 6, Vitest 3, esbuild-wasm, rollup wasm-node), because this machine's Application Control policy blocks native `.node` binaries.
+Mutation check (shim): removing `consent_granted` from FPO access failed 4 tests; removing the owner filter failed 1; letting read-scope FPOs write failed 1. All restored.
 
-## Invariant tests (concurrent IntegrityError)
+## Other checks that ran
 
-Not written yet: they belong to the phases that create the models (listings: Phase 2; bookings: Phase 3; sale lots: Phase 2).
+- `ruff check .`: clean. `ruff format`: applied.
+- `manage.py check`: no issues. `makemigrations --check --dry-run`: no drift.
+- `manage.py migrate` on real PostgreSQL 16.10 (shim): all migrations of `core`, `coordination`, `kisanmandi` applied, including CHECK constraints, partial unique indexes and the `round % 2` constraint.
+- `manage.py spectacular --validate`: 0 errors.
+- Frontend (scratch toolchain, same library versions as `package.json`): `tsc --noEmit` clean, `vitest` 9/9, `vite build` OK. Pinned Vite 8 / Vitest 5 cannot run on this machine (native binding blocked).
+- **Browser run** (shimmed backend + built frontend, Chrome): registered a farmer through the UI, signed in, created a farm by clicking the map, hard-reloaded and saw it again (20.05412, 73.84403, 2.500 acre); switched to Marathi; signed in as the demo FPO admin and confirmed the FPO sees exactly the 60 consenting farmers' farms (80 farms) and none from the revoked or pending ones. Found and fixed one bug this way (register role select out of sync with form state).
+
+## Not run
+
+- Everything under **real** (PostGIS, extension migration, the spatial matching SQL, `make up`, `make test`).
+- Invariant tests for kisanmandi and khetisadhan: see below.

@@ -33,7 +33,7 @@ services:
              python manage.py runserver 0.0.0.0:8000"
     environment: &backend-env
       DJANGO_SETTINGS_MODULE: config.settings.dev
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-insecure-dev-key-change-me}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-insecure-dev-key-change-me-0123456789abcdef}
       POSTGRES_DB: ${POSTGRES_DB:-agroverse}
       POSTGRES_USER: ${POSTGRES_USER:-agroverse}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agroverse}

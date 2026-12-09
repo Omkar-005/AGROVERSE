@@ -16,3 +16,11 @@ One line each: what was chosen and why.
 - `config.settings.test` exists so tests use a temp dir for private documents, a capturing OTP backend and eager Celery.
 - Seed data uses generic names ("Demo Farmer 007") so no real person or company is imitated. Farm coordinates are jittered around public taluka centres in Nashik district.
 - Frontend `readOnly` (not `disabled`) is used to lock fields after the OTP is sent, because React Hook Form returns `undefined` for DOM-disabled inputs.
+- Django's PostGIS backend itself runs `CREATE EXTENSION IF NOT EXISTS postgis` when it prepares a database. The migration still creates `postgis` and `btree_gist` explicitly, as required, so a database prepared any other way works too.
+- `DEFAULT_AUTO_FIELD` is `BigAutoField` (for Django contrib models only). All our models get UUID pks from `BaseModel`.
+- kisanmandi invariant 1 is a stored counter `committed_quantity` with `CHECK (committed_quantity <= quantity)`; `available_quantity` is derived. The CHECK is the backstop; confirmation also takes row locks (listings locked in pk order so two orders cannot deadlock) and returns 409 on conflict.
+- kisanmandi invariant 3 uses a denormalised `lot_open` flag on `SaleLotContribution` so a unique partial index can see it; the flag is cleared in the same transaction that closes, cancels or orders the lot.
+- Offer alternation (buyer on odd rounds, seller on even) is a CHECK on `OfferRevision`, plus `UNIQUE(offer, round)`, so the database refuses two consecutive proposals from one side.
+- Match explanations are returned as `{key, params, text}`: clients translate by key; `text` is an English fallback. Server-side prose would otherwise bypass i18n.
+- A sale lot can only contain listings of farmers whose consent to the FPO has `manage` scope at the time of contribution. Later revocation does not unpick existing contributions (the lot is the FPO's commitment to a buyer); it blocks any further contribution.
+- Listing photos reuse the private storage and a signed, short-lived URL (same mechanism as farmer documents), not a public media path.

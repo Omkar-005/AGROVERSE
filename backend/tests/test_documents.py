@@ -95,5 +95,9 @@ def test_admin_read_requires_reason_and_writes_audit_row(farmer_a, admin_user):
     assert row.target_type == "Document"
 
 
-def test_no_media_url_is_configured(settings):
-    assert not getattr(settings, "MEDIA_URL", "")
+def test_no_media_url_is_configured():
+    """Files have no public URL. (Django rewrites an empty MEDIA_URL to '/' at read time, so
+    check that the project never defines one.)"""
+    from config.settings import base
+
+    assert not hasattr(base, "MEDIA_URL")

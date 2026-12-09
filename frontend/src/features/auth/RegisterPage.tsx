@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -25,6 +26,11 @@ export function RegisterPage() {
     resolver: zodResolver(registerSchema),
     defaultValues: { phone: '', otp: '', name: '', role: 'farmer' },
   })
+  // The <select> has no options until /roles/ answers, so the browser shows the first option
+  // while the form still holds the default. Re-apply the default once the options exist.
+  useEffect(() => {
+    if (roles.data) form.setValue('role', 'farmer')
+  }, [roles.data, form])
   const register = useMutation({
     mutationFn: (v: RegisterForm) =>
       api<AuthResponse>('/auth/register/', { method: 'POST', body: v, auth: false }),
