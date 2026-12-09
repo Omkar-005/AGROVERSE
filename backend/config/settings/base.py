@@ -78,7 +78,8 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "core.User"
-DEFAULT_AUTO_FIELD = "django.db.models.UUIDField"
+# Our models get UUID pks from core.models.BaseModel; this is for Django contrib models only.
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("hi", "Hindi"), ("mr", "Marathi")]

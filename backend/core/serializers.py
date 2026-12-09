@@ -175,8 +175,8 @@ class FarmSerializer(serializers.ModelSerializer):
     class Meta:
         model = Farm
         fields = [
-            "id", "farmer_id", "farmer_name", "farmer", "name", "location", "boundary", "area", "area_unit",
-            "irrigation_source", "is_demo_data", "created_at",
+            "id", "farmer_id", "farmer_name", "farmer", "name", "location", "boundary",
+            "area", "area_unit", "irrigation_source", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_demo_data", "created_at"]
 
