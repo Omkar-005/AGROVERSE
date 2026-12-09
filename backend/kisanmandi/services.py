@@ -215,7 +215,11 @@ def transition(order_id, action: str, actor, **details) -> Order:
         raise MarketRuleError(f"Unknown action {action}.")
     sources, target, who = TRANSITIONS[action]
     with transaction.atomic():
-        order = Order.objects.select_for_update().select_related("sale_lot__fpo").get(pk=order_id)
+        order = (
+            Order.objects.select_for_update(of=("self",))
+            .select_related("sale_lot__fpo")
+            .get(pk=order_id)
+        )
         parties = party_of(order, actor) | ({"admin"} if access.is_admin(actor) else set())
         if not parties:
             raise MarketForbidden("You are not a party to this order.")
@@ -298,7 +302,11 @@ def counter_offer(offer_id, actor, quantity, price, note="") -> Offer:
     if quantity <= 0 or price < 0:
         raise MarketRuleError("Quantity must be positive and price cannot be negative.")
     with transaction.atomic():
-        offer = Offer.objects.select_for_update().select_related("listing__farmer").get(pk=offer_id)
+        offer = (
+            Offer.objects.select_for_update(of=("self",))
+            .select_related("listing__farmer")
+            .get(pk=offer_id)
+        )
         side = _offer_party(offer, actor)
         if side is None:
             raise MarketForbidden("You are not a party to this offer.")
@@ -323,7 +331,11 @@ def counter_offer(offer_id, actor, quantity, price, note="") -> Offer:
 def accept_offer(offer_id, actor) -> Order:
     """Only the party who did NOT make the latest revision can accept. Creates a pending order."""
     with transaction.atomic():
-        offer = Offer.objects.select_for_update().select_related("listing__farmer").get(pk=offer_id)
+        offer = (
+            Offer.objects.select_for_update(of=("self",))
+            .select_related("listing__farmer")
+            .get(pk=offer_id)
+        )
         side = _offer_party(offer, actor)
         if side is None:
             raise MarketForbidden("You are not a party to this offer.")
@@ -349,7 +361,11 @@ def accept_offer(offer_id, actor) -> Order:
 def close_offer(offer_id, actor, outcome: str) -> Offer:
     """outcome: 'reject' (either party) or 'withdraw' (buyer only)."""
     with transaction.atomic():
-        offer = Offer.objects.select_for_update().select_related("listing__farmer").get(pk=offer_id)
+        offer = (
+            Offer.objects.select_for_update(of=("self",))
+            .select_related("listing__farmer")
+            .get(pk=offer_id)
+        )
         side = _offer_party(offer, actor)
         if side is None:
             raise MarketForbidden("You are not a party to this offer.")
@@ -379,12 +395,16 @@ def contribute_to_lot(lot_id, listing_id, quantity, actor) -> SaleLotContributio
     if quantity <= 0:
         raise MarketRuleError("Quantity must be greater than zero.")
     with transaction.atomic():
-        lot = SaleLot.objects.select_for_update().select_related("fpo").get(pk=lot_id)
+        lot = SaleLot.objects.select_for_update(of=("self",)).select_related("fpo").get(pk=lot_id)
         if lot.fpo.admin_id != actor.id:
             raise MarketForbidden("Only the FPO that owns this lot can add to it.")
         if lot.status != SaleLot.OPEN:
             raise MarketConflict("This lot is not open.")
-        listing = Listing.objects.select_for_update().select_related("farmer").get(pk=listing_id)
+        listing = (
+            Listing.objects.select_for_update(of=("self",))
+            .select_related("farmer")
+            .get(pk=listing_id)
+        )
         if not access.can_manage_farmer(actor, listing.farmer):
             raise MarketForbidden("The farmer has not given you consent to manage their listings.")
         if listing.crop_id != lot.crop_id or listing.unit_id != lot.unit_id:
@@ -411,7 +431,7 @@ def _end_lot(lot: SaleLot, status: str) -> None:
 
 def close_lot(lot_id, actor, cancel=False) -> SaleLot:
     with transaction.atomic():
-        lot = SaleLot.objects.select_for_update().select_related("fpo").get(pk=lot_id)
+        lot = SaleLot.objects.select_for_update(of=("self",)).select_related("fpo").get(pk=lot_id)
         if lot.fpo.admin_id != actor.id:
             raise MarketForbidden("Only the FPO that owns this lot can close it.")
         if lot.status != SaleLot.OPEN:
@@ -423,7 +443,7 @@ def close_lot(lot_id, actor, cancel=False) -> SaleLot:
 def buy_lot(lot_id, buyer) -> Order:
     """A buyer takes the whole lot at the lot price: one order, one line per contribution."""
     with transaction.atomic():
-        lot = SaleLot.objects.select_for_update().select_related("fpo").get(pk=lot_id)
+        lot = SaleLot.objects.select_for_update(of=("self",)).select_related("fpo").get(pk=lot_id)
         if lot.status != SaleLot.OPEN:
             raise MarketConflict("This lot is no longer available.")
         contributions = list(lot.contributions.select_related("listing"))
@@ -479,7 +499,9 @@ def declare_payment(order_id, actor, amount, method, upi_reference="") -> Paymen
 def acknowledge_payment(payment_id, actor) -> PaymentRecord:
     with transaction.atomic():
         payment = (
-            PaymentRecord.objects.select_for_update().select_related("order").get(pk=payment_id)
+            PaymentRecord.objects.select_for_update(of=("self",))
+            .select_related("order")
+            .get(pk=payment_id)
         )
         if SELLER not in party_of(payment.order, actor):
             raise MarketForbidden("Only the seller acknowledges a payment.")

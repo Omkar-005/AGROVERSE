@@ -12,7 +12,7 @@ Every test, where it ran, and the result. Nothing is listed as passing unless it
 
 The shim lives outside the repo (scratchpad) and is not part of the project.
 
-## Backend, shim run (121 passed, 1 failed)
+## Backend, shim run (138 passed, 1 failed, 1 skipped)
 
 | File | Passed | Failed | Notes |
 |---|---|---|---|
@@ -24,6 +24,7 @@ The shim lives outside the repo (scratchpad) and is not part of the project.
 | `tests/test_outbox.py` | 9 | 0 | idempotent drain, retry, max attempts, handler IntegrityError is a failure |
 | `tests/test_seed.py` | 1 | 0 | 100 farmers, 1 FPO, 3+2 buyers, all `is_demo_data`, idempotent, Nashik bounds |
 | `tests/test_roles_seed.py` | 2 | **1** | the failure is `test_postgis_and_btree_gist_created_by_migration`: expected under the shim, which skips extensions. Must pass under **real**. |
+| `tests/test_kisanmandi.py` | 17 | 0 | 1 skipped (needs PostGIS). Concurrent oversell (6 confirms of 4 units on a 10-unit listing: exactly 2 win, the rest 409), raw concurrent increments stopped by the CHECK alone, one open lot per listing under 4 concurrent contributions + direct unique-index violation, offer alternation (service and DB CHECK), named-action API, role/ownership rules |
 | `tests/test_boundaries.py` | 17 | 0 | import graph + string refs + self-tests that the checker detects violations |
 | `tests/test_geojson.py` | 23 | 0 | GeoJSON validation and phone normalisation |
 
@@ -41,4 +42,10 @@ Mutation check (shim): removing `consent_granted` from FPO access failed 4 tests
 ## Not run
 
 - Everything under **real** (PostGIS, extension migration, the spatial matching SQL, `make up`, `make test`).
-- Invariant tests for kisanmandi and khetisadhan: see below.
+- `test_kisanmandi.py::test_matches_are_ranked_and_explained_with_translatable_keys` (skipped: needs PostGIS spatial SQL).
+- khetisadhan invariant 2 (EXCLUDE) is Phase 3.
+
+## Bugs the Phase 2 tests found (fixed)
+
+- `OrderViewSet.dispatch` action shadowed Django's `View.dispatch`: every request to the order endpoints returned 500. Renamed the method, kept URL `/dispatch/`.
+- `select_for_update()` with `select_related` across a nullable FK is rejected by PostgreSQL; all such locks now use `of=("self",)`.

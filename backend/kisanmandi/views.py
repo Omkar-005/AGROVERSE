@@ -386,8 +386,8 @@ class OrderViewSet(
         return self._act(request, "confirm")
 
     @extend_schema(request=DispatchSerializer, responses=OrderSerializer)
-    @action(detail=True, methods=["post"])
-    def dispatch(self, request, pk=None):
+    @action(detail=True, methods=["post"], url_path="dispatch")
+    def dispatch_order(self, request, pk=None):
         s = DispatchSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         return self._act(request, "dispatch", **s.validated_data)
