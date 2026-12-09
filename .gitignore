@@ -11,3 +11,4 @@ backend/media/
 backend/staticfiles/
 *.log
 .vite/
+private_media/
