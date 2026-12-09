@@ -18,7 +18,7 @@ import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import type { Page } from '../../lib/types'
 import type { Offer, Order } from './types'
-import { cropName } from './units'
+import { cropName, unitName } from './units'
 
 function CounterSheet({ offer, onClose }: { offer: Offer; onClose: () => void }) {
   const { t } = useTranslation()
@@ -43,7 +43,7 @@ function CounterSheet({ offer, onClose }: { offer: Offer; onClose: () => void })
   return (
     <Sheet open title={t('offers.counter')} onClose={onClose}>
       <div className="space-y-4">
-        <Field label={t('listings.quantity')} htmlFor="c-qty">
+        <Field label={`${t('listings.quantity')} (${unitName(t, offer.unit)})`} htmlFor="c-qty">
           <input id="c-qty" className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
         </Field>
         <Field label={t('offers.yourPrice')} htmlFor="c-price">
@@ -111,7 +111,7 @@ function OfferCard({ offer }: { offer: Offer }) {
               {t('offers.round', { n: r.round })} · {t('offers.by.' + r.by)}
             </p>
             <p className="text-lg font-bold">
-              {r.quantity} × ₹{r.price_per_unit}
+              {r.quantity} {unitName(t, offer.unit)} × ₹{r.price_per_unit}/{unitName(t, offer.unit)}
             </p>
             {r.note && <p className="text-sm">{r.note}</p>}
           </li>

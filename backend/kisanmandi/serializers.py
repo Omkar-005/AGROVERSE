@@ -174,13 +174,14 @@ class OfferSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
     buyer_id = serializers.UUIDField(read_only=True)
     buyer_name = serializers.CharField(source="buyer.name", read_only=True)
     crop = serializers.CharField(source="listing.crop.code", read_only=True)
+    unit = serializers.CharField(source="listing.unit.code", read_only=True)
     whose_turn = serializers.SerializerMethodField()
     my_side = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
         fields = [
-            "id", "listing", "crop", "buyer_id", "buyer_name", "status", "quantity",
+            "id", "listing", "crop", "unit", "buyer_id", "buyer_name", "status", "quantity",
             "price_per_unit", "note", "revisions", "whose_turn", "my_side", "is_demo_data",
             "created_at",
         ]  # fmt: skip

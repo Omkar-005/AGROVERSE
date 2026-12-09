@@ -269,7 +269,9 @@ class OfferViewSet(
 
     def get_queryset(self):
         user = self.request.user
-        qs = Offer.objects.select_related("listing__farmer__user", "listing__crop", "buyer")
+        qs = Offer.objects.select_related(
+            "listing__farmer__user", "listing__crop", "listing__unit", "buyer"
+        )
         qs = qs.prefetch_related("revisions")
         role = user.role_code
         if role == ADMIN:

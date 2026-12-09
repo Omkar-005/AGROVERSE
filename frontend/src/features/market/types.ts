@@ -86,6 +86,7 @@ export interface Offer {
   id: string
   listing: string
   crop: string
+  unit: string
   buyer_name: string
   status: 'open' | 'accepted' | 'rejected' | 'withdrawn'
   revisions: OfferRevision[]

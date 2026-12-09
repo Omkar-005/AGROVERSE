@@ -347,3 +347,22 @@ def test_matches_are_ranked_and_explained_with_translatable_keys():
 
 def test_connection_is_postgres():
     assert connection.vendor == "postgresql"
+
+
+@pytest.mark.django_db
+def test_offer_api_returns_the_unit_with_quantity_and_price():
+    """A quantity without its unit is meaningless when buying grain by weight."""
+    listing = make_listing(quantity="10")
+    b = buyer()
+    r = client_for(b).post(
+        "/api/v1/market/offers/",
+        {"listing": str(listing.pk), "quantity": "5.500", "price_per_unit": "18.00"},
+        format="json",
+    )
+    assert r.status_code == 201, r.content
+    assert r.json()["unit"] == "quintal"
+    seller_view = client_for(listing.farmer.user).get("/api/v1/market/offers/").json()
+    row = seller_view["results"][0]
+    assert row["unit"] == "quintal"
+    assert row["revisions"][0]["quantity"] == "5.500"
+    assert row["revisions"][0]["price_per_unit"] == "18.00"
