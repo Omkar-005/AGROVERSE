@@ -19,4 +19,11 @@ void i18n
     detection: { order: ['localStorage', 'navigator'], caches: ['localStorage'] },
   })
 
+// Keep <html lang> in step with the UI language (screen readers, hyphenation, Devanagari font choice).
+const syncLang = (lng: string) => {
+  document.documentElement.lang = lng.split('-')[0]
+}
+i18n.on('languageChanged', syncLang)
+i18n.on('initialized', () => syncLang(i18n.language))
+
 export default i18n

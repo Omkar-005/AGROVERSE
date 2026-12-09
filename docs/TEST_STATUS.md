@@ -70,14 +70,16 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 ## Screens viewed (browser, 360px wide via same-origin iframe)
 | Screen / path | mr | hi | en | desktop |
 |---|---|---|---|---|
-| Register (2 steps) | viewed | - | viewed | - |
-| Home (farmer) | viewed | viewed | viewed (listings) | - |
-| Farms: empty, map pick, create sheet, saved | viewed | - | - | - |
+| Register (2 steps) | viewed; language kept after sign-up (re-tested on final build, server stores mr) | - | viewed | - |
+| Home (farmer), hero furrow | viewed (furrow faint, clear of text) | viewed | - | - |
+| Farms: empty, map pick, create sheet, saved | viewed | - | viewed | - |
 | Listing create sheet + publish, list | viewed | - | viewed | - |
-| Order sheet (buyer) + place | viewed | - | - | - |
-| Order detail + farmer confirm | viewed | viewed | - | - |
+| Order sheet (buyer) + place | viewed | - | viewed | - |
+| Order detail + farmer confirm | viewed | viewed | viewed | - |
 | Offers, Requirements, Sale lots, Payment | not yet | not yet | not yet | not yet |
 | Match results | UNRUN (needs PostGIS) | | | |
 | Keyboard / focus pass | not yet | | | |
 
 Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.
+
+Also fixed: `<html lang>` stayed `en` in mr/hi; now follows the UI language (src/lib/i18n.ts).
