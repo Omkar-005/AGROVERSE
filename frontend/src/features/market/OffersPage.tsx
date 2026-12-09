@@ -19,6 +19,7 @@ import { api } from '../../lib/api'
 import type { Page } from '../../lib/types'
 import type { Offer, Order } from './types'
 import { cropName, unitName } from './units'
+import { money, qty } from '../../lib/format'
 
 function CounterSheet({ offer, onClose }: { offer: Offer; onClose: () => void }) {
   const { t } = useTranslation()
@@ -111,7 +112,7 @@ function OfferCard({ offer }: { offer: Offer }) {
               {t('offers.round', { n: r.round })} · {t('offers.by.' + r.by)}
             </p>
             <p className="text-lg font-bold">
-              {r.quantity} {unitName(t, offer.unit)} × ₹{r.price_per_unit}/{unitName(t, offer.unit)}
+              {qty(r.quantity)} {unitName(t, offer.unit)} × ₹{money(r.price_per_unit)}/{unitName(t, offer.unit)}
             </p>
             {r.note && <p className="text-sm">{r.note}</p>}
           </li>

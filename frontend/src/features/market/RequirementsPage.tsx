@@ -23,6 +23,7 @@ import type { GeoPoint, Page, Unit } from '../../lib/types'
 import { OfferSheet, OrderSheet } from './TradeSheets'
 import type { Crop, Explanation, Listing, Match, Requirement } from './types'
 import { cropName, unitName } from './units'
+import { money, qty } from '../../lib/format'
 
 const GOOD = /\.(within|full|ontime|ok)$/
 const BAD = /\.(over|partial|late|below)$/
@@ -62,7 +63,7 @@ function Matches({ req }: { req: Requirement }) {
         <div key={m.listing.id} className="space-y-2 rounded-[var(--radius-control)] border-2 border-line p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-lg font-bold">
-              {cropName(t, m.listing.crop)} · ₹{m.listing.price_per_unit}/{unitName(t, m.listing.unit)}
+              {cropName(t, m.listing.crop)} · ₹{money(m.listing.price_per_unit)}/{unitName(t, m.listing.unit)}
             </p>
             <StatusPill tone={m.score >= 70 ? 'ok' : m.score >= 40 ? 'warn' : 'neutral'} icon="target">
               {t('requirements.score', { n: Math.round(m.score) })}
@@ -73,7 +74,7 @@ function Matches({ req }: { req: Requirement }) {
           </div>
           <p className="text-sm muted">
             {m.listing.farmer_name} ·{' '}
-            {t('listings.availableQty', { qty: m.listing.available_quantity, unit: unitName(t, m.listing.unit) })}
+            {t('listings.availableQty', { qty: qty(m.listing.available_quantity), unit: unitName(t, m.listing.unit) })}
           </p>
           <h3 className="text-base text-soil">{t('requirements.why')}</h3>
           <ul className="space-y-1">
@@ -252,7 +253,7 @@ export function RequirementsPage() {
           <Card as="li" key={r.id} className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="text-xl">
-                {cropName(t, r.crop)} · {r.quantity} {unitName(t, r.unit)}
+                {cropName(t, r.crop)} · {qty(r.quantity)} {unitName(t, r.unit)}
                 <DemoBadge show={r.is_demo_data} />
               </h2>
               <StatusPill tone={r.status === 'open' ? 'warn' : r.status === 'fulfilled' ? 'ok' : 'neutral'}>
@@ -261,7 +262,7 @@ export function RequirementsPage() {
             </div>
             <p className="muted">
               {t('requirements.summary', {
-                price: r.max_price_per_unit, grade: r.min_grade, date: r.needed_by, km: r.radius_km,
+                price: money(r.max_price_per_unit), grade: r.min_grade, date: r.needed_by, km: r.radius_km,
               })}
             </p>
             {r.status === 'open' && (

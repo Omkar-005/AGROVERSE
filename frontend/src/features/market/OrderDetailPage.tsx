@@ -18,16 +18,17 @@ import { useAuth } from '../../lib/auth'
 import { ORDER_TONE, OrderStatus } from './OrderCard'
 import type { Order, Payment, Transition } from './types'
 import { cropName, unitName } from './units'
+import { dateTime, money, qty } from '../../lib/format'
 
 /** Vertical timeline. Steps come from the server (`main_path`); times from the event log. */
 export function StateTimeline({ order }: { order: Order }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { main_path: path, status, events } = order
   const cancelled = status === 'cancelled'
   const at = path.indexOf(status)
   const when = (s: string) => {
     const e = [...events].reverse().find((x) => x.to_status === s)
-    return e ? new Date(e.created_at).toLocaleString() : null
+    return e ? dateTime(e.created_at, i18n.language) : null
   }
   const steps = cancelled ? [...path.slice(0, 1), 'cancelled'] : path
   return (
@@ -84,7 +85,7 @@ function PaymentSheet({ order, open, onClose }: { order: Order; open: boolean; o
     <Sheet open={open} title={t('payments.record')} onClose={onClose}>
       <div className="space-y-4">
         <p className="rounded-[var(--radius-control)] bg-tint-info p-3">{t('payments.manualNote')}</p>
-        <Field label={t('payments.amount')} hint={t('payments.remaining', { amount: remaining.toFixed(2) })} htmlFor="p-amt">
+        <Field label={t('payments.amount')} hint={t('payments.remaining', { amount: money(remaining.toFixed(2)) })} htmlFor="p-amt">
           <input id="p-amt" className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
         <Field label={t('payments.method')} htmlFor="p-method">
@@ -108,7 +109,7 @@ function PaymentSheet({ order, open, onClose }: { order: Order; open: boolean; o
 
 export function OrderDetailPage() {
   const { id } = useParams()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const qc = useQueryClient()
   const toast = useToast()
@@ -178,12 +179,12 @@ export function OrderDetailPage() {
           <div key={l.id} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line pb-2 last:border-0">
             <div>
               <p className="font-bold">{cropName(t, l.crop)}</p>
-              <p className="text-sm muted">{l.quantity} {unitName(t, l.unit)} × ₹{l.price_per_unit} · {l.farmer_name}</p>
+              <p className="text-sm muted">{qty(l.quantity)} {unitName(t, l.unit)} × ₹{money(l.price_per_unit)} · {l.farmer_name}</p>
             </div>
-            <p className="font-bold">₹{l.line_total}</p>
+            <p className="font-bold">₹{money(l.line_total)}</p>
           </div>
         ))}
-        <p className="flex justify-between pt-1 text-xl font-bold text-field"><span>{t('orders.total')}</span><span>₹{o.total_amount}</span></p>
+        <p className="flex justify-between pt-1 text-xl font-bold text-field"><span>{t('orders.total')}</span><span>₹{money(o.total_amount)}</span></p>
       </Card>
 
       <Card as="section" className="space-y-3">
@@ -197,7 +198,7 @@ export function OrderDetailPage() {
         {o.payments.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-cream p-3">
             <div>
-              <p className="font-bold">₹{p.amount} · {t('payments.methods.' + p.method)}</p>
+              <p className="font-bold">₹{money(p.amount)} · {t('payments.methods.' + p.method)}</p>
               {p.upi_reference && <p className="text-sm muted">{t('payments.upiRef')}: {p.upi_reference}</p>}
             </div>
             {p.acknowledged_at ? (
@@ -210,7 +211,7 @@ export function OrderDetailPage() {
           </div>
         ))}
         {o.payments.length > 0 && Number(o.amount_remaining) > 0 && (
-          <p className="font-semibold text-soil">{t('payments.remaining', { amount: o.amount_remaining })}</p>
+          <p className="font-semibold text-soil">{t('payments.remaining', { amount: money(o.amount_remaining) })}</p>
         )}
         <ErrorList error={ack.error} />
         {canPay && <Button variant="accent" icon="rupee" block onClick={() => setPaying(true)}>{t('payments.record')}</Button>}
@@ -228,7 +229,7 @@ export function OrderDetailPage() {
         <h2 className="text-xl text-soil">{t('orders.history')}</h2>
         {o.events.map((e, i) => (
           <p key={i} className="text-sm">
-            {new Date(e.created_at).toLocaleString()} · {t('orders.action.' + e.action)} · {e.actor_name}
+            {dateTime(e.created_at, i18n.language)} · {t('orders.action.' + e.action)} · {e.actor_name}
           </p>
         ))}
       </Card>

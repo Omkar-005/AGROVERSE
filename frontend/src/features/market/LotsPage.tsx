@@ -21,6 +21,7 @@ import { useAuth } from '../../lib/auth'
 import type { Page, Unit } from '../../lib/types'
 import type { Crop, Listing, Lot, Order } from './types'
 import { cropName, previewTotal, unitName } from './units'
+import { money, qty as qtyFmt } from '../../lib/format'
 
 function ContributeSheet({ lot, taken, onClose }: { lot: Lot; taken: Set<string>; onClose: () => void }) {
   const { t } = useTranslation()
@@ -69,7 +70,7 @@ function ContributeSheet({ lot, taken, onClose }: { lot: Lot; taken: Set<string>
                 {options.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.farmer_name} ·{' '}
-                    {t('listings.availableQty', { qty: l.available_quantity, unit: unitName(t, l.unit) })}
+                    {t('listings.availableQty', { qty: qtyFmt(l.available_quantity), unit: unitName(t, l.unit) })}
                   </option>
                 ))}
               </select>
@@ -181,11 +182,11 @@ function BuySheet({ lot, onClose }: { lot: Lot; onClose: () => void }) {
     <Sheet open title={t('lots.buy')} onClose={onClose}>
       <div className="space-y-4">
         <p>
-          {t('lots.buyNote', { qty: lot.total_quantity, unit: unitName(t, lot.unit), price: lot.price_per_unit })}
+          {t('lots.buyNote', { qty: qtyFmt(lot.total_quantity), unit: unitName(t, lot.unit), price: money(lot.price_per_unit) })}
         </p>
         <p className="flex justify-between rounded-[var(--radius-control)] bg-tint-warn p-3 text-lg font-bold text-soil">
           <span>{t('listings.estTotal')}</span>
-          <span>₹{previewTotal(lot.total_quantity, lot.price_per_unit)}</span>
+          <span>₹{money(previewTotal(lot.total_quantity, lot.price_per_unit))}</span>
         </p>
         <ErrorList error={buy.error} />
         <Button variant="accent" icon="check" block loading={buy.isPending} onClick={() => buy.mutate()}>
@@ -260,15 +261,15 @@ export function LotsPage() {
               {l.fpo_name} · {cropName(t, l.crop)}
             </p>
             <p className="text-2xl font-bold text-soil">
-              {t('listings.pricePer', { price: l.price_per_unit, unit: unitName(t, l.unit) })}
+              {t('listings.pricePer', { price: money(l.price_per_unit), unit: unitName(t, l.unit) })}
             </p>
-            <p className="font-semibold">{t('lots.total', { qty: l.total_quantity, unit: unitName(t, l.unit) })}</p>
+            <p className="font-semibold">{t('lots.total', { qty: qtyFmt(l.total_quantity), unit: unitName(t, l.unit) })}</p>
             <ul className="space-y-1">
               {l.contributions.map((c) => (
                 <li key={c.id} className="flex justify-between gap-2 rounded-[var(--radius-control)] bg-cream px-3 py-2">
                   <span>{c.farmer_name}</span>
                   <span className="font-semibold">
-                    {c.quantity} {unitName(t, l.unit)}
+                    {qtyFmt(c.quantity)} {unitName(t, l.unit)}
                   </span>
                 </li>
               ))}

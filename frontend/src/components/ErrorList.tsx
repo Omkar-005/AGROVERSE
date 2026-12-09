@@ -1,12 +1,16 @@
 import { useTranslation } from 'react-i18next'
-import { errorMessages } from '../lib/api'
+import { errorCode, errorMessages } from '../lib/api'
+import { money } from '../lib/format'
 import { Icon } from './ui/Icon'
 
-/** Server messages come from the API as-is; if there are none we show the generic key. */
+/** A coded business-rule error is shown in the UI language; anything else uses the server text, else a generic line. */
 export function ErrorList({ error }: { error: unknown }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   if (!error) return null
-  const msgs = errorMessages(error)
+  const coded = errorCode(error)
+  const key = coded ? `apiErrors.${coded.code}` : ''
+  const params = coded ? { ...coded.params, declared: money(coded.params.declared), remaining: money(coded.params.remaining) } : {}
+  const msgs = coded && i18n.exists(key) ? [t(key, params)] : errorMessages(error)
   return (
     <div role="alert" className="flex gap-2 rounded-[var(--radius-control)] bg-tint-err p-3 text-sm font-semibold text-chilli">
       <Icon name="alert" size={20} />

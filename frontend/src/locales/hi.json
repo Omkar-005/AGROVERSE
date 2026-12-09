@@ -439,5 +439,31 @@
       "ordered": "ऑर्डर हुआ",
       "cancelled": "रद्द"
     }
+  },
+  "apiErrors": {
+    "not_enough_quantity": "पर्याप्त मात्रा उपलब्ध नहीं है।",
+    "not_enough_quantity_to_confirm": "इस ऑर्डर की पुष्टि के लिए पर्याप्त मात्रा नहीं बची है।",
+    "offer_exceeds_available": "मात्रा उपलब्ध मात्रा से अधिक है।",
+    "listing_cannot_supply": "यह सूची अब इतनी मात्रा नहीं दे सकती।",
+    "contribution_exceeds_available": "यह सूची में उपलब्ध मात्रा से अधिक है।",
+    "duplicate_open_offer": "इस सूची पर आपका एक प्रस्ताव पहले से खुला है।",
+    "offer_closed": "यह प्रस्ताव बंद हो चुका है।",
+    "wait_for_other_party": "दूसरे पक्ष के जवाब का इंतज़ार करें।",
+    "round_limit": "बातचीत के राउंड की सीमा पूरी हो गई है।",
+    "cannot_accept_own": "आप अपना ही प्रस्ताव स्वीकार नहीं कर सकते।",
+    "listing_in_open_lot": "यह सूची पहले से एक खुले बिक्री लॉट में है।",
+    "lot_not_open": "यह लॉट खुला नहीं है।",
+    "lot_unavailable": "यह लॉट अब उपलब्ध नहीं है।",
+    "lot_empty": "इस लॉट में अभी कुछ नहीं जुड़ा है।",
+    "no_manage_consent": "इस किसान ने आपको अपनी सूचियाँ प्रबंधित करने की सहमति नहीं दी है।",
+    "payment_needs_confirmed": "ऑर्डर की पुष्टि होने के बाद भुगतान दर्ज किया जा सकता है।",
+    "upi_reference_required": "UPI भुगतान के लिए UPI संदर्भ भरें।",
+    "amount_positive": "राशि शून्य से अधिक होनी चाहिए।",
+    "already_acknowledged": "इसे पहले ही प्राप्त के रूप में दर्ज किया जा चुका है।",
+    "quantity_positive": "मात्रा शून्य से अधिक होनी चाहिए।",
+    "listing_no_longer_open": "इस ऑर्डर की एक सूची अब खुली नहीं है।",
+    "listing_not_open_orders": "यह सूची ऑर्डर के लिए खुली नहीं है।",
+    "listing_not_open_offers": "यह सूची प्रस्तावों के लिए खुली नहीं है।",
+    "payment_exceeds_total": "इससे आपके भुगतान ऑर्डर की कुल राशि से ऊपर चले जाएँगे। दर्ज: ₹{{declared}}। बाकी: ₹{{remaining}}।"
   }
 }

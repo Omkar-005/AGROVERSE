@@ -65,7 +65,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 ## Frontend toolchain
 - `frontend/` on Vite 6.4.6 + WASM overrides (see DECISIONS.md): `npm install` OK, `tsc --noEmit` exit 0, `vitest run` 4 files / 33 tests passed, `vite build` OK, all natively from `frontend/` on this machine.
 - TODO (once Docker / an unrestricted machine exists): one build with the `overrides` temporarily stripped; record pass/fail here. Not yet run.
-- Backend (Postgres shim, no PostGIS), re-run after the payment, seed_market and serializer changes: **142 passed, 1 expected failure** (`test_postgis_and_btree_gist_created_by_migration`, the shim skips extensions), **1 skipped** (PostGIS spatial matching). Run with `DJANGO_SETTINGS_MODULE=nogis_settings`; the e2e (console OTP) settings fail the OTP tests by design.
+- Backend (Postgres shim, no PostGIS), re-run after the payment, seed_market and serializer changes: **142 passed, 1 expected failure** (frontend vitest: 36 passed) (`test_postgis_and_btree_gist_created_by_migration`, the shim skips extensions), **1 skipped** (PostGIS spatial matching). Run with `DJANGO_SETTINGS_MODULE=nogis_settings`; the e2e (console OTP) settings fail the OTP tests by design.
 
 ## Screens viewed (browser, 360px wide via same-origin iframe)
 | Screen / path | mr | hi | en | desktop |
@@ -128,3 +128,15 @@ Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; th
 | 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |
 | 7 Integration | Nashik onion workflow across all five modules | not started |
 | 8 Hardening | clean clone runs documented steps and serves the demo | not started; never run on a clean clone |
+
+## Language / width pass, risk-first (360px unless noted)
+| Screen | mr | hi | en |
+|---|---|---|---|
+| Offers (buyer: two rounds, turn banner, accept -> order at agreed price, 2 x 1,700 = 3,400) | viewed earlier | viewed | viewed |
+| Payment: partial instalment (20,000 of 64,800), remaining balance line, button stays | - | viewed | - |
+| Payment: overpay -> 409 shown in the UI language with formatted amounts | verified (text) | verified (text) | verified (text) |
+| Payment: fully paid -> "Record payment" hidden | viewed | viewed | - |
+| Order dates (day first, Latin digits) | - | viewed | viewed |
+Number/currency findings fixed: money printed ungrouped (`₹64800.00`) -> Indian grouping, `.00` dropped (`lib/format.ts`, string-based, unit-tested); quantities printed as `10.000` -> trimmed; dates were US `12/9/2026, 8:32 PM` in every language -> `Intl` with the UI language, `-u-nu-latn`; server business-rule errors were English-only -> `{code, params}` from the API, translated via `apiErrors.*` (30 codes converted; uncoded errors still show the server's English text, so it is a fallback, not a gap-free guarantee).
+Still to do in this pass: requirements and lots in hi/en; desktop in a second language; tab order.
+Observation, not changed: a buyer on an open offer sees both "Withdraw offer" and "Decline".

@@ -11,6 +11,7 @@ import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import type { Listing, Offer, Order } from './types'
 import { cropName, previewTotal, unitName } from './units'
+import { money, qty as qtyFmt } from '../../lib/format'
 
 /** Quantity stepper + total preview + one clear confirm. The server recomputes the total. */
 export function OrderSheet({ listing, onClose }: { listing: Listing | null; onClose: () => void }) {
@@ -34,12 +35,12 @@ export function OrderSheet({ listing, onClose }: { listing: Listing | null; onCl
   return (
     <Sheet open title={t('listings.placeOrder')} onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-lg font-bold">{cropName(t, listing.crop)} · {t('listings.pricePer', { price: listing.price_per_unit, unit: unitName(t, listing.unit) })}</p>
-        <Field label={t('listings.orderQty')} hint={t('listings.availableQty', { qty: listing.available_quantity, unit: unitName(t, listing.unit) })} htmlFor="o-qty">
+        <p className="text-lg font-bold">{cropName(t, listing.crop)} · {t('listings.pricePer', { price: money(listing.price_per_unit), unit: unitName(t, listing.unit) })}</p>
+        <Field label={t('listings.orderQty')} hint={t('listings.availableQty', { qty: qtyFmt(listing.available_quantity), unit: unitName(t, listing.unit) })} htmlFor="o-qty">
           <Stepper id="o-qty" value={qty} onChange={setQty} max={max} unit={unitName(t, listing.unit)} />
         </Field>
         <p className="flex items-center justify-between rounded-[var(--radius-control)] bg-tint-warn p-3 text-lg font-bold text-soil">
-          <span>{t('listings.estTotal')}</span><span>₹{previewTotal(qty, listing.price_per_unit)}</span>
+          <span>{t('listings.estTotal')}</span><span>₹{money(previewTotal(qty, listing.price_per_unit))}</span>
         </p>
         <ErrorList error={order.error} />
         <Button variant="accent" icon="check" block disabled={!valid} loading={order.isPending} onClick={() => order.mutate()}>
@@ -74,7 +75,7 @@ export function OfferSheet({ listing, onClose }: { listing: Listing | null; onCl
   return (
     <Sheet open title={t('offers.make')} onClose={onClose}>
       <div className="space-y-4">
-        <p className="muted">{t('offers.askingPrice', { price: listing.price_per_unit, unit: unitName(t, listing.unit) })}</p>
+        <p className="muted">{t('offers.askingPrice', { price: money(listing.price_per_unit), unit: unitName(t, listing.unit) })}</p>
         <Field label={t('listings.orderQty')} htmlFor="of-qty">
           <Stepper id="of-qty" value={qty} onChange={setQty} max={Number(listing.available_quantity)} unit={unitName(t, listing.unit)} />
         </Field>

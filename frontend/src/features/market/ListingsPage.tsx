@@ -23,6 +23,7 @@ import { ListingForm } from './ListingForm'
 import { OfferSheet, OrderSheet } from './TradeSheets'
 import type { Crop, Listing } from './types'
 import { cropName, unitName } from './units'
+import { money, qty } from '../../lib/format'
 
 function Availability({ l }: { l: Listing }) {
   const { t } = useTranslation()
@@ -30,11 +31,11 @@ function Availability({ l }: { l: Listing }) {
   const pct = total > 0 ? Math.round((Number(l.available_quantity) / total) * 100) : 0
   return (
     <div className="space-y-1">
-      <p className="font-semibold">{t('listings.availableQty', { qty: l.available_quantity, unit: unitName(t, l.unit) })}</p>
+      <p className="font-semibold">{t('listings.availableQty', { qty: qty(l.available_quantity), unit: unitName(t, l.unit) })}</p>
       <div className="h-2.5 overflow-hidden rounded-full bg-[#EFE9D8]" aria-hidden="true">
         <div className="h-full rounded-full bg-field" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-sm muted">{t('listings.ofTotal', { total: l.quantity, unit: unitName(t, l.unit) })}</p>
+      <p className="text-sm muted">{t('listings.ofTotal', { total: qty(l.quantity), unit: unitName(t, l.unit) })}</p>
     </div>
   )
 }
@@ -116,7 +117,7 @@ export function ListingsPage() {
           zoom={8}
           points={rows.map((l) => {
             const [lat, lng] = toLatLng(l.location)
-            return { id: l.id, lat, lng, label: `${cropName(t, l.crop)} · ₹${l.price_per_unit}` }
+            return { id: l.id, lat, lng, label: `${cropName(t, l.crop)} · ₹${money(l.price_per_unit)}` }
           })}
         />
       )}
@@ -129,7 +130,7 @@ export function ListingsPage() {
                 <h2 className="text-xl">{cropName(t, l.crop)}<DemoBadge show={l.is_demo_data} /></h2>
                 <StatusPill tone={l.status === 'open' ? 'ok' : l.status === 'draft' ? 'warn' : 'neutral'}>{t('listings.status.' + l.status)}</StatusPill>
               </div>
-              <p className="text-2xl font-bold text-soil">{t('listings.pricePer', { price: l.price_per_unit, unit: unitName(t, l.unit) })}</p>
+              <p className="text-2xl font-bold text-soil">{t('listings.pricePer', { price: money(l.price_per_unit), unit: unitName(t, l.unit) })}</p>
               <Availability l={l} />
               <div className="flex flex-wrap gap-2">
                 <StatusPill tone="neutral" icon="leaf">{t('listings.gradeN', { g: l.grade })}</StatusPill>

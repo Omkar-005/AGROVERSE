@@ -439,5 +439,31 @@
       "ordered": "ऑर्डर झाला",
       "cancelled": "रद्द"
     }
+  },
+  "apiErrors": {
+    "not_enough_quantity": "पुरेसे प्रमाण उपलब्ध नाही.",
+    "not_enough_quantity_to_confirm": "या ऑर्डरची पुष्टी करण्यासाठी पुरेसे प्रमाण शिल्लक नाही.",
+    "offer_exceeds_available": "प्रमाण उपलब्ध प्रमाणापेक्षा जास्त आहे.",
+    "listing_cannot_supply": "ही नोंद आता एवढे प्रमाण देऊ शकत नाही.",
+    "contribution_exceeds_available": "ही नोंदीतील उपलब्ध प्रमाणापेक्षा जास्त आहे.",
+    "duplicate_open_offer": "या नोंदीवर तुमचा एक प्रस्ताव आधीच खुला आहे.",
+    "offer_closed": "हा प्रस्ताव बंद झाला आहे.",
+    "wait_for_other_party": "दुसऱ्या बाजूच्या उत्तराची वाट पाहा.",
+    "round_limit": "वाटाघाटीच्या फेऱ्यांची मर्यादा संपली आहे.",
+    "cannot_accept_own": "तुम्ही स्वतःचा प्रस्ताव स्वीकारू शकत नाही.",
+    "listing_in_open_lot": "ही नोंद आधीच एका खुल्या विक्री लॉटमध्ये आहे.",
+    "lot_not_open": "हा लॉट खुला नाही.",
+    "lot_unavailable": "हा लॉट आता उपलब्ध नाही.",
+    "lot_empty": "या लॉटमध्ये अजून काही जोडलेले नाही.",
+    "no_manage_consent": "या शेतकऱ्याने तुम्हाला त्यांच्या नोंदी व्यवस्थापित करण्याची संमती दिलेली नाही.",
+    "payment_needs_confirmed": "ऑर्डरची पुष्टी झाल्यावर पेमेंट नोंदवता येते.",
+    "upi_reference_required": "UPI पेमेंटसाठी UPI संदर्भ भरा.",
+    "amount_positive": "रक्कम शून्यापेक्षा जास्त हवी.",
+    "already_acknowledged": "हे आधीच मिळाले म्हणून नोंदवले आहे.",
+    "quantity_positive": "प्रमाण शून्यापेक्षा जास्त हवे.",
+    "listing_no_longer_open": "या ऑर्डरमधील एक नोंद आता खुली नाही.",
+    "listing_not_open_orders": "ही नोंद ऑर्डरसाठी खुली नाही.",
+    "listing_not_open_offers": "ही नोंद प्रस्तावांसाठी खुली नाही.",
+    "payment_exceeds_total": "यामुळे तुमची पेमेंट ऑर्डरच्या एकूण रकमेपेक्षा जास्त होतील. नोंदवलेले: ₹{{declared}}. बाकी: ₹{{remaining}}."
   }
 }

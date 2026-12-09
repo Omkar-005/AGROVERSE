@@ -439,5 +439,31 @@
       "ordered": "Ordered",
       "cancelled": "Cancelled"
     }
+  },
+  "apiErrors": {
+    "not_enough_quantity": "Not enough quantity available.",
+    "not_enough_quantity_to_confirm": "Not enough quantity is left to confirm this order.",
+    "offer_exceeds_available": "The quantity is more than what is available.",
+    "listing_cannot_supply": "This listing can no longer supply that quantity.",
+    "contribution_exceeds_available": "That is more than the listing has available.",
+    "duplicate_open_offer": "You already have an open offer on this listing.",
+    "offer_closed": "This offer is closed.",
+    "wait_for_other_party": "Wait for the other side to respond.",
+    "round_limit": "The limit of negotiation rounds has been reached.",
+    "cannot_accept_own": "You cannot accept your own proposal.",
+    "listing_in_open_lot": "This listing is already in an open sale lot.",
+    "lot_not_open": "This lot is not open.",
+    "lot_unavailable": "This lot is no longer available.",
+    "lot_empty": "This lot has nothing in it yet.",
+    "no_manage_consent": "This farmer has not given you consent to manage their listings.",
+    "payment_needs_confirmed": "Payments can be recorded once the order is confirmed.",
+    "upi_reference_required": "Enter the UPI reference for a UPI payment.",
+    "amount_positive": "The amount must be more than zero.",
+    "already_acknowledged": "This is already marked as received.",
+    "quantity_positive": "The quantity must be more than zero.",
+    "listing_no_longer_open": "A listing in this order is no longer open.",
+    "listing_not_open_orders": "This listing is not open for orders.",
+    "listing_not_open_offers": "This listing is not open for offers.",
+    "payment_exceeds_total": "This would take your payments above the order total. Recorded: ₹{{declared}}. Still open: ₹{{remaining}}."
   }
 }

@@ -397,6 +397,9 @@ def test_instalments_are_accepted_until_the_total_then_refused_with_409():
     r = pay("0.01")
     assert r.status_code == 409, r.content
     assert "remaining: 0.00" in r.json()["detail"]
+    body = r.json()  # machine-readable, so the UI can translate it
+    assert body["code"] == "payment_exceeds_total"
+    assert body["params"] == {"declared": "100.00", "remaining": "0.00"}
     assert len(bc.get(f"/api/v1/market/orders/{oid}/").json()["payments"]) == 2
 
 

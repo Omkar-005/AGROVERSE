@@ -57,12 +57,17 @@ class ServiceErrorsMixin:
     """Business-rule errors from services.py become 409 / 400 / 403 responses."""
 
     def handle_exception(self, exc):
-        if isinstance(exc, services.MarketConflict):
-            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
-        if isinstance(exc, services.MarketRuleError):
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        if isinstance(exc, services.MarketForbidden):
-            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        codes = {
+            services.MarketConflict: status.HTTP_409_CONFLICT,
+            services.MarketRuleError: status.HTTP_400_BAD_REQUEST,
+            services.MarketForbidden: status.HTTP_403_FORBIDDEN,
+        }
+        for cls, code in codes.items():
+            if isinstance(exc, cls):
+                body = {"detail": str(exc)}
+                if exc.code:
+                    body.update(code=exc.code, params=exc.params)
+                return Response(body, status=code)
         return super().handle_exception(exc)
 
 

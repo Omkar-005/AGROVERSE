@@ -29,6 +29,14 @@ export class ApiError extends Error {
   }
 }
 
+/** The machine-readable `{code, params}` the market services attach to business-rule errors. */
+export function errorCode(err: unknown): { code: string; params: Record<string, string> } | null {
+  if (!(err instanceof ApiError) || typeof err.data !== 'object' || err.data === null) return null
+  const d = err.data as { code?: unknown; params?: unknown }
+  if (typeof d.code !== 'string') return null
+  return { code: d.code, params: (d.params as Record<string, string>) ?? {} }
+}
+
 /** Flatten a DRF error body into displayable strings. */
 export function errorMessages(err: unknown): string[] {
   if (!(err instanceof ApiError)) return []

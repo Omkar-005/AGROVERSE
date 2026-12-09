@@ -5,6 +5,7 @@ import { Card } from '../../components/ui/Card'
 import type { IconName } from '../../components/ui/Icon'
 import { StatusPill, type Tone } from '../../components/ui/StatusPill'
 import type { Order } from './types'
+import { money } from '../../lib/format'
 
 export const ORDER_TONE: Record<string, { tone: Tone; icon: IconName }> = {
   pending: { tone: 'warn', icon: 'clock' },
@@ -33,7 +34,7 @@ export function OrderCard({ order: o }: { order: Order }) {
         <OrderStatus status={o.status} />
       </div>
       <p className="muted">{t('orders.buyer')}: {o.buyer_name}</p>
-      <p className="text-xl font-bold text-soil">₹{o.total_amount}</p>
+      <p className="text-xl font-bold text-soil">₹{money(o.total_amount)}</p>
       <LinkButton variant="secondary" to={`/orders/${o.id}`} icon="chevron" block>{t('orders.view')}</LinkButton>
     </Card>
   )
