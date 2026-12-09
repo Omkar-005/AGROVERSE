@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
 
@@ -11,7 +12,8 @@ export function Sheet({
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus()
+    const root = ref.current
+    ;(root?.querySelector<HTMLElement>('input,select,textarea') ?? root?.querySelector<HTMLElement>('button'))?.focus()
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
@@ -22,7 +24,9 @@ export function Sheet({
     }
   }, [open, onClose])
   if (!open) return null
-  return (
+  // Portal to <body>: a transformed/animated ancestor (e.g. a Card) would otherwise become the
+  // containing block for `fixed` and trap the sheet inside it.
+  return createPortal(
     <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/40 md:items-center" onMouseDown={onClose}>
       <div
         ref={ref} role="dialog" aria-modal="true" aria-label={title}
@@ -38,6 +42,7 @@ export function Sheet({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -75,11 +75,15 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Farms: empty, map pick, create sheet, saved | viewed | - | viewed | - |
 | Listing create sheet + publish, list | viewed | - | viewed | - |
 | Order sheet (buyer) + place | viewed | - | viewed | - |
-| Order detail + farmer confirm | viewed | viewed | viewed | - |
-| Offers, Requirements, Sale lots, Payment | not yet | not yet | not yet | not yet |
+| Order detail + farmer confirm | viewed | viewed | viewed | viewed |
+| Home / Farms / Listings (farmer) | - | - | - | viewed (mr) |
+| Offers: buyer send sheet, farmer view + counter sheet, turn alternation | counter + farmer view viewed | - | buyer send viewed | - |
+| Requirements, Sale lots, Payment | not yet | not yet | not yet | not yet |
 | Match results | UNRUN (needs PostGIS) | | | |
 | Keyboard / focus pass | not yet | | | |
 
 Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.
 
 Also fixed: `<html lang>` stayed `en` in mr/hi; now follows the UI language (src/lib/i18n.ts).
+
+Found + fixed on the Offers screen: (1) the counter Sheet rendered inside its animated Card (fixed positioning trapped by the ancestor); Sheet now portals to <body>. (2) Sheet focus went to the Close button; now the first field. (3) `unitName` tolerates a missing unit. A stale Django process (started before the serializer change) was what made the unit show as `units.undefined`; after restart the API returns it.
