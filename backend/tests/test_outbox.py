@@ -111,3 +111,19 @@ def test_service_registry_roundtrip():
         registry.register("testmod", "double", lambda x: x)
     with pytest.raises(registry.ServiceNotRegistered):
         registry.get("testmod", "missing")
+
+
+def test_handler_integrity_error_is_a_failure_not_a_duplicate():
+    """A handler's own IntegrityError must not be mistaken for 'already delivered'."""
+    from django.db import IntegrityError
+
+    def boom(e):
+        raise IntegrityError("handler bug")
+
+    dispatcher.register_handler("t", "h", boom)
+    ev = emit("t", "kisanmandi")
+    drain_outbox()
+    ev.refresh_from_db()
+    assert ev.processed_at is None
+    assert ev.attempts == 1
+    assert "handler bug" in ev.last_error
