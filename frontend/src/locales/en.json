@@ -1,0 +1,149 @@
+{
+  "app": {
+    "name": "AGROVERSE",
+    "tagline": "One platform for farmers, buyers and service providers"
+  },
+  "demo": {
+    "label": "Demo",
+    "notice": "This account contains demo data, not real records."
+  },
+  "language": {
+    "label": "Language",
+    "mr": "मराठी",
+    "hi": "हिन्दी",
+    "en": "English"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "retry": "Try again",
+    "optional": "optional",
+    "signOut": "Sign out",
+    "none": "—",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {{n}}"
+  },
+  "nav": {
+    "profile": "My profile",
+    "farms": "My farms",
+    "memberships": "FPO invitations",
+    "fpo": "My FPO",
+    "memberFarms": "Member farms",
+    "allFarms": "All farms"
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "registerTitle": "Create your account",
+    "phone": "Mobile number",
+    "phoneHint": "10 digit Indian mobile number",
+    "sendCode": "Send code",
+    "code": "6 digit code",
+    "codeSent": "Code sent to {{phone}}.",
+    "verifyLogin": "Sign in",
+    "verifyRegister": "Create account",
+    "name": "Your name",
+    "role": "I am a",
+    "noAccount": "New here?",
+    "haveAccount": "Already registered?",
+    "goRegister": "Create an account",
+    "goLogin": "Sign in",
+    "devOtpHint": "Development: the code is printed in the backend console.",
+    "changeNumber": "Use a different number"
+  },
+  "roles": {
+    "farmer": "Farmer",
+    "fpo": "Farmer Producer Organisation",
+    "agri_buyer": "Agricultural buyer",
+    "industrial_buyer": "Industrial buyer",
+    "machinery_provider": "Machinery provider",
+    "labour_provider": "Labour provider",
+    "scheme_admin": "Scheme administrator",
+    "platform_admin": "Platform administrator"
+  },
+  "validation": {
+    "phone": "Enter a valid 10 digit mobile number",
+    "code": "Enter the 6 digit code",
+    "name": "Enter your name",
+    "role": "Choose a role",
+    "required": "This field is required",
+    "positive": "Enter a number greater than zero",
+    "areaUnit": "Choose a unit for the area"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "forbidden": "You do not have access to this."
+  },
+  "welcome": {
+    "title": "Welcome, {{name}}",
+    "body": "Your account is ready. Tools for your role arrive as each AGROVERSE module goes live."
+  },
+  "profile": {
+    "title": "My profile",
+    "name": "Name",
+    "village": "Village",
+    "district": "District",
+    "landArea": "Total land area",
+    "unit": "Unit",
+    "saved": "Profile saved."
+  },
+  "farms": {
+    "title": "Farms",
+    "empty": "No farms to show yet.",
+    "add": "Add a farm",
+    "edit": "Edit farm",
+    "name": "Farm name",
+    "area": "Area",
+    "unit": "Unit",
+    "irrigation": "Irrigation",
+    "irrigationNone": "Not specified",
+    "irrigationOptions": {
+      "drip": "Drip",
+      "canal": "Canal",
+      "well": "Well",
+      "borewell": "Borewell",
+      "rainfed": "Rainfed"
+    },
+    "location": "Location",
+    "mapHint": "Tap the map to place the farm.",
+    "pointMissing": "Place the farm on the map.",
+    "pointSet": "Location set: {{point}}",
+    "created": "Farm saved.",
+    "updated": "Farm updated.",
+    "deleted": "Farm deleted.",
+    "confirmDelete": "Delete this farm?",
+    "owner": "Farmer",
+    "memberNote": "You see only farms of farmers who have given consent."
+  },
+  "fpo": {
+    "title": "My FPO",
+    "registerTitle": "Register your FPO",
+    "fpoName": "FPO name",
+    "regNo": "Registration number",
+    "register": "Register FPO",
+    "members": "Members",
+    "noMembers": "No farmers invited yet.",
+    "invitePhone": "Farmer's mobile number",
+    "invite": "Invite farmer",
+    "invited": "Invitation sent."
+  },
+  "memberships": {
+    "title": "FPO invitations",
+    "empty": "No invitations.",
+    "grant": "Give consent",
+    "revoke": "Withdraw consent",
+    "scope": "Access",
+    "granted": "Consent given",
+    "pending": "Waiting for your consent",
+    "revoked": "Consent withdrawn",
+    "scopeLabel": {
+      "read": "Can view my farms",
+      "manage": "Can view and edit my farms"
+    },
+    "explain": "An FPO sees nothing of yours until you give consent. You can withdraw it at any time."
+  }
+}

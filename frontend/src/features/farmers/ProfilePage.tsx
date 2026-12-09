@@ -1,0 +1,111 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import { DemoBadge } from '../../components/DemoBadge'
+import { ErrorList } from '../../components/ErrorList'
+import { Field } from '../../components/Field'
+import { api } from '../../lib/api'
+import type { FarmerProfile, Unit } from '../../lib/types'
+
+const schema = z
+  .object({
+    name: z.string().trim().min(1, 'validation.name'),
+    village: z.string().trim(),
+    district: z.string().trim(),
+    land_area: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || Number(v) > 0, 'validation.positive'),
+    land_area_unit: z.string(),
+  })
+  .refine((v) => v.land_area === '' || v.land_area_unit !== '', {
+    path: ['land_area_unit'],
+    message: 'validation.areaUnit',
+  })
+type Form = z.infer<typeof schema>
+
+export function ProfilePage() {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const profile = useQuery({ queryKey: ['farmer-me'], queryFn: () => api<FarmerProfile>('/farmers/me/') })
+  const units = useQuery({ queryKey: ['units'], queryFn: () => api<Unit[]>('/units/'), staleTime: Infinity })
+  const form = useForm<Form>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '', village: '', district: '', land_area: '', land_area_unit: '' },
+  })
+
+  useEffect(() => {
+    const p = profile.data
+    if (p)
+      form.reset({
+        name: p.name,
+        village: p.village,
+        district: p.district,
+        land_area: p.land_area ?? '',
+        land_area_unit: p.land_area_unit ?? '',
+      })
+  }, [profile.data, form])
+
+  const save = useMutation({
+    mutationFn: (v: Form) =>
+      api<FarmerProfile>('/farmers/me/', {
+        method: 'PATCH',
+        body: {
+          name: v.name,
+          village: v.village,
+          district: v.district,
+          land_area: v.land_area === '' ? null : v.land_area,
+          land_area_unit: v.land_area === '' ? null : v.land_area_unit,
+        },
+      }),
+    onSuccess: (p) => {
+      qc.setQueryData(['farmer-me'], p)
+      void qc.invalidateQueries({ queryKey: ['me'] })
+    },
+  })
+  const { errors } = form.formState
+
+  if (profile.isLoading) return <p>{t('common.loading')}</p>
+  if (profile.isError) return <ErrorList error={profile.error} />
+
+  return (
+    <section className="card max-w-xl space-y-4">
+      <h2 className="text-xl font-semibold">
+        {t('profile.title')}
+        <DemoBadge show={!!profile.data?.is_demo_data} />
+      </h2>
+      <form className="space-y-4" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+        <Field label={t('profile.name')} error={errors.name?.message} htmlFor="p-name">
+          <input id="p-name" className="input" {...form.register('name')} />
+        </Field>
+        <Field label={t('profile.village')} htmlFor="p-village">
+          <input id="p-village" className="input" {...form.register('village')} />
+        </Field>
+        <Field label={t('profile.district')} htmlFor="p-district">
+          <input id="p-district" className="input" {...form.register('district')} />
+        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={t('profile.landArea')} error={errors.land_area?.message} htmlFor="p-area">
+            <input id="p-area" className="input" inputMode="decimal" {...form.register('land_area')} />
+          </Field>
+          <Field label={t('profile.unit')} error={errors.land_area_unit?.message} htmlFor="p-unit">
+            <select id="p-unit" className="input" {...form.register('land_area_unit')}>
+              <option value="">{t('common.none')}</option>
+              {(units.data ?? []).filter((u) => u.dimension === 'area').map((u) => (
+                <option key={u.code} value={u.code}>{u.name}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <button className="btn bg-kisanmandi" disabled={save.isPending}>
+          {save.isPending ? t('common.saving') : t('common.save')}
+        </button>
+        {save.isSuccess && <p role="status" className="text-sm text-kisanmandi">{t('profile.saved')}</p>}
+        <ErrorList error={save.error} />
+      </form>
+    </section>
+  )
+}

@@ -1,0 +1,98 @@
+import type { Tokens } from './types'
+
+const KEY = 'agroverse.tokens'
+
+export const tokenStore = {
+  get(): Tokens | null {
+    try {
+      const raw = localStorage.getItem(KEY)
+      return raw ? (JSON.parse(raw) as Tokens) : null
+    } catch {
+      return null
+    }
+  },
+  set(t: Tokens) {
+    localStorage.setItem(KEY, JSON.stringify(t))
+  },
+  clear() {
+    localStorage.removeItem(KEY)
+  },
+}
+
+export class ApiError extends Error {
+  status: number
+  data: unknown
+  constructor(status: number, data: unknown) {
+    super(`HTTP ${status}`)
+    this.status = status
+    this.data = data
+  }
+}
+
+/** Flatten a DRF error body into displayable strings. */
+export function errorMessages(err: unknown): string[] {
+  if (!(err instanceof ApiError)) return []
+  const out: string[] = []
+  const walk = (v: unknown, key?: string) => {
+    if (typeof v === 'string') out.push(key && key !== 'detail' ? `${key}: ${v}` : v)
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, key))
+    else if (v && typeof v === 'object')
+      Object.entries(v).forEach(([k, x]) => walk(x, k))
+  }
+  walk(err.data)
+  return out
+}
+
+let refreshing: Promise<boolean> | null = null
+
+async function refreshAccess(): Promise<boolean> {
+  const t = tokenStore.get()
+  if (!t) return false
+  refreshing ??= fetch('/api/v1/auth/token/refresh/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh: t.refresh }),
+  })
+    .then(async (r) => {
+      if (!r.ok) return false
+      const data = (await r.json()) as { access: string; refresh?: string }
+      tokenStore.set({ access: data.access, refresh: data.refresh ?? t.refresh })
+      return true
+    })
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
+interface Options {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+  body?: unknown
+  auth?: boolean
+  language?: string
+}
+
+export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
+  const { method = 'GET', body, auth = true } = opts
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const tokens = tokenStore.get()
+  if (auth && tokens) headers.Authorization = `Bearer ${tokens.access}`
+  const res = await fetch(`/api/v1${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 401 && auth && !retried && (await refreshAccess())) {
+    return api<T>(path, opts, true)
+  }
+  if (res.status === 204) return undefined as T
+  const text = await res.text()
+  const data = text ? JSON.parse(text) : null
+  if (!res.ok) {
+    if (res.status === 401 && auth) tokenStore.clear()
+    throw new ApiError(res.status, data)
+  }
+  return data as T
+}
