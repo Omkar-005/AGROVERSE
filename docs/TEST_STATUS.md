@@ -65,7 +65,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 ## Frontend toolchain
 - `frontend/` on Vite 6.4.6 + WASM overrides (see DECISIONS.md): `npm install` OK, `tsc --noEmit` exit 0, `vitest run` 4 files / 33 tests passed, `vite build` OK, all natively from `frontend/` on this machine.
 - TODO (once Docker / an unrestricted machine exists): one build with the `overrides` temporarily stripped; record pass/fail here. Not yet run.
-- Backend (Postgres shim, no PostGIS), re-run after the payment, seed_market and serializer changes: **142 passed, 1 expected failure** (frontend vitest: 36 passed) (`test_postgis_and_btree_gist_created_by_migration`, the shim skips extensions), **1 skipped** (PostGIS spatial matching). Run with `DJANGO_SETTINGS_MODULE=nogis_settings`; the e2e (console OTP) settings fail the OTP tests by design.
+- Backend (Postgres shim, no PostGIS), re-run after the payment, seed_market and serializer changes: **144 passed, 1 expected failure** (frontend vitest: 36 passed) (`test_postgis_and_btree_gist_created_by_migration`, the shim skips extensions), **1 skipped** (PostGIS spatial matching). Run with `DJANGO_SETTINGS_MODULE=nogis_settings`; the e2e (console OTP) settings fail the OTP tests by design.
 
 ## Screens viewed (browser, 360px wide via same-origin iframe)
 | Screen / path | mr | hi | en | desktop |
@@ -141,5 +141,6 @@ Number/currency findings fixed: money printed ungrouped (`₹64800.00`) -> India
 | Requirements (list, summary line with money + date) | viewed | viewed | viewed |
 | Sale lots, buyer view with items (4 farmers) / empty state | - | empty state viewed | with items viewed; empty state viewed |
 Also fixed: requirement needed-by printed raw ISO -> `dateOnly`; buyers saw empty open lots -> server hides lots with no contributions (test); `seed_market` crashed on re-run after an order committed stock -> shares capped at unsold quantity (regression test fails without the fix).
-Still to do in this pass: desktop in a second language; tab order.
+Desktop in a second language: Lots (buyer, with items) and Order detail (partial payment, remaining balance) viewed in **Hindi** at 1536px; no horizontal overflow (scroll width differs from viewport only by the 15px scrollbar).
+Tab order: walked with real Tab presses on **one** screen (order detail, desktop, Hindi): skip link, sidebar nav, sign-out, language switch, then page actions, in visual order, no traps. The two extra stops seen belong to a browser extension (`MERLIN-FLOATING-CTA`), not the app. Other screens' tab order: not walked.
 Observation, not changed: a buyer on an open offer sees both "Withdraw offer" and "Decline".
