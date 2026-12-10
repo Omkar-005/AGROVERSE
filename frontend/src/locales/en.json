@@ -489,7 +489,7 @@
     "not_harvest_work": "Storage does not depend on a harvest date."
   },
   "equipment": {
-    "title": "Equipment & storage",
+    "title": "Work",
     "tabs": {
       "find": "Find",
       "bookings": "Bookings",

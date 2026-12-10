@@ -28,7 +28,7 @@ export function LanguageSwitcher() {
         return (
           <button
             key={l} type="button" role="radio" aria-checked={on} lang={l} onClick={() => void choose(l)}
-            className={`rounded-[10px] px-2.5 text-[15px] font-semibold sm:px-3.5 ${on ? 'bg-field text-white' : 'text-ink'}`}
+            className={`min-w-[44px] shrink-0 whitespace-nowrap rounded-[10px] px-2 text-[15px] font-semibold sm:px-3.5 ${on ? 'bg-field text-white' : 'text-ink'}`}
           >
             {SHORT[l]}
           </button>
