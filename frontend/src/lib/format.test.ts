@@ -23,3 +23,15 @@ describe('qty', () => {
     expect(qty('100')).toBe('100')
   })
 })
+
+import { dateOnly } from './format'
+describe('dateOnly', () => {
+  it('formats a calendar date without shifting the day, Latin digits', () => {
+    expect(dateOnly('2027-01-08', 'en')).toMatch(/^8 Jan 2027$/)
+    expect(dateOnly('2027-01-08', 'mr')).toMatch(/^8 .+ 2027$/)
+    expect(dateOnly('2027-01-01', 'hi')).toMatch(/^1 .+ 2027$/)
+  })
+  it('passes through anything that is not a date', () => {
+    expect(dateOnly('soon', 'en')).toBe('soon')
+  })
+})

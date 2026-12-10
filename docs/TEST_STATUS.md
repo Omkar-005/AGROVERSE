@@ -138,5 +138,8 @@ Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; th
 | Payment: fully paid -> "Record payment" hidden | viewed | viewed | - |
 | Order dates (day first, Latin digits) | - | viewed | viewed |
 Number/currency findings fixed: money printed ungrouped (`₹64800.00`) -> Indian grouping, `.00` dropped (`lib/format.ts`, string-based, unit-tested); quantities printed as `10.000` -> trimmed; dates were US `12/9/2026, 8:32 PM` in every language -> `Intl` with the UI language, `-u-nu-latn`; server business-rule errors were English-only -> `{code, params}` from the API, translated via `apiErrors.*` (30 codes converted; uncoded errors still show the server's English text, so it is a fallback, not a gap-free guarantee).
-Still to do in this pass: requirements and lots in hi/en; desktop in a second language; tab order.
+| Requirements (list, summary line with money + date) | viewed | viewed | viewed |
+| Sale lots, buyer view with items (4 farmers) / empty state | - | empty state viewed | with items viewed; empty state viewed |
+Also fixed: requirement needed-by printed raw ISO -> `dateOnly`; buyers saw empty open lots -> server hides lots with no contributions (test); `seed_market` crashed on re-run after an order committed stock -> shares capped at unsold quantity (regression test fails without the fix).
+Still to do in this pass: desktop in a second language; tab order.
 Observation, not changed: a buyer on an open offer sees both "Withdraw offer" and "Decline".

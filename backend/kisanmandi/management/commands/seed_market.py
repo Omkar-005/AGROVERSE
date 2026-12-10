@@ -57,7 +57,11 @@ class Command(BaseCommand):
             lot.is_demo_data = True
             lot.save(update_fields=["is_demo_data", "updated_at"])
             for listing, share in zip(listings, LOT_SHARES):
-                services.contribute_to_lot(lot.pk, listing.pk, share, fpo.admin)
+                # Cap at what is still unsold, so re-running after orders were placed still works.
+                listing.refresh_from_db()
+                share = min(Decimal(share), listing.quantity - listing.committed_quantity)
+                if share > 0:
+                    services.contribute_to_lot(lot.pk, listing.pk, share, fpo.admin)
 
         buyer = User.objects.filter(role__code="agri_buyer").order_by("phone").first()
         if buyer and not ProcurementRequirement.objects.filter(buyer=buyer, is_demo_data=True).exists():

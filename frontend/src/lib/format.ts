@@ -29,3 +29,12 @@ export function dateTime(iso: string, lng: string): string {
   const base = ['mr', 'hi', 'en'].includes(lng) ? lng : 'en'
   return new Intl.DateTimeFormat(`${base}-IN-u-nu-latn`, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
+
+/** A calendar date ("2027-01-08", no time zone) in the UI language: "8 Jan 2027". */
+export function dateOnly(isoDate: string, lng: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  if (!y || !m || !d) return isoDate
+  const base = ['mr', 'hi', 'en'].includes(lng) ? lng : 'en'
+  // Build in UTC and format in UTC so the day never shifts with the viewer's time zone.
+  return new Intl.DateTimeFormat(`${base}-IN-u-nu-latn`, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+}

@@ -487,7 +487,8 @@ class SaleLotViewSet(
         elif role == FPO_ROLE:
             qs = qs.filter(fpo__admin=user)
         elif role == BUYER:
-            qs = qs.filter(status=SaleLot.OPEN)
+            # Only lots that can actually be bought: open and with something in them.
+            qs = qs.filter(status=SaleLot.OPEN, contributions__lot_open=True).distinct()
         elif role == FARMER:
             qs = qs.filter(contributions__listing__farmer__user=user).distinct()
         else:

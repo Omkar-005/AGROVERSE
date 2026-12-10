@@ -415,3 +415,15 @@ def test_concurrent_declarations_cannot_overshoot_the_total():
     assert len(ok) == 1, results  # 70 + 70 > 100, so only one can ever land
     assert all(isinstance(r[1], services.MarketConflict) for r in results if r[0] == "err")
     assert services.declared_total(order) == Decimal("70.00")
+
+
+@TXN
+def test_buyers_only_see_open_lots_that_have_contributions():
+    listing = make_listing(quantity="10")
+    fpo = _fpo_with_manage(listing.farmer)
+    empty = services.create_lot(fpo, listing.crop, listing.unit, "Empty", "20.00")
+    full = services.create_lot(fpo, listing.crop, listing.unit, "Full", "20.00")
+    services.contribute_to_lot(full.pk, listing.pk, "4", fpo.admin)
+    r = client_for(buyer()).get("/api/v1/market/lots/")
+    ids = [row["id"] for row in r.json()["results"]]
+    assert str(full.pk) in ids and str(empty.pk) not in ids

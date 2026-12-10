@@ -23,7 +23,7 @@ import type { GeoPoint, Page, Unit } from '../../lib/types'
 import { OfferSheet, OrderSheet } from './TradeSheets'
 import type { Crop, Explanation, Listing, Match, Requirement } from './types'
 import { cropName, unitName } from './units'
-import { money, qty } from '../../lib/format'
+import { dateOnly, money, qty } from '../../lib/format'
 
 const GOOD = /\.(within|full|ontime|ok)$/
 const BAD = /\.(over|partial|late|below)$/
@@ -208,7 +208,7 @@ function RequirementForm({ onDone }: { onDone: () => void }) {
 }
 
 export function RequirementsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const toast = useToast()
   const [page] = useState(1)
@@ -262,7 +262,7 @@ export function RequirementsPage() {
             </div>
             <p className="muted">
               {t('requirements.summary', {
-                price: money(r.max_price_per_unit), grade: r.min_grade, date: r.needed_by, km: r.radius_km,
+                price: money(r.max_price_per_unit), grade: r.min_grade, date: dateOnly(r.needed_by, i18n.language), km: r.radius_km,
               })}
             </p>
             {r.status === 'open' && (
