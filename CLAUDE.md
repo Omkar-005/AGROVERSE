@@ -34,6 +34,20 @@ Each has a test that attempts the violation concurrently and expects `IntegrityE
 - Farmer-facing screens: 44px minimum touch targets, 16px base font, single column under 640px.
 - No UI control without a working backend. No hardcoded dashboard numbers; every figure comes from a query.
 
+## Mobile is the primary target, not a breakpoint (standing rule, applies from Phase 3)
+Farmers, labour providers and most machinery providers use AGROVERSE on a mid-range Android phone over mobile data, often outdoors. Desktop is the adaptation, not the baseline. Build order for every screen: 360px, then 768, then desktop. A screen is not done until it has been viewed at 360px; never design at desktop width and shrink.
+- Touch targets 44px minimum, including icon buttons, chips, table row actions and map pins. No hover-only affordance: every hover state has a tap equivalent.
+- Primary actions sit in thumb reach (bottom third), not a top-right corner. Destructive actions sit further away than confirming ones.
+- Forms: numeric fields set `inputmode="numeric"` or `"decimal"`; quantity, price and phone fields never open a QWERTY keyboard. Long forms split into steps.
+- Sheets over modals. A sheet is dismissible by swipe and by the hardware back button, not only a Close button.
+- No data table at 360px: below 640px a table becomes a stacked card list, one record per card, label and value paired. No horizontal scrolling of page content, ever.
+- Maps are one-thumb usable: pins at least 44px, pinch-zoom works, and every map view has a list fallback (GPS and tiles fail in the field).
+- Photo upload captures from the camera directly and compresses client-side before upload, target under 300KB per image.
+- Payload budget: no screen's initial load exceeds 300KB transferred. Check the bundle after each phase and record it in `docs/TEST_STATUS.md`. If a library pushes past that, do not add it.
+- Every mutation is retry-safe with an idempotency key, and every form keeps a local draft, because connections drop mid-submit in the field.
+- Marathi and Hindi strings run longer than English: test at 360px in Marathi, not English.
+- Verification: the screens x width x language table in `docs/TEST_STATUS.md` is the record. A phase gate is not passed until that phase's screens are viewed at 360px in Marathi. Desktop verification may lag; 360px may not.
+
 ## Dependencies
 Free and open source, pinned. Nothing needing a vendor account, API key or paid tier — write an interface plus a logging implementation and note it in README. Valkey, not Redis. No MinIO/S3 in dev.
 
