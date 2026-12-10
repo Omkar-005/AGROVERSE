@@ -49,6 +49,13 @@ class ResourceSerializer(serializers.ModelSerializer):
         category = attrs.get("category") or getattr(self.instance, "category", None)
         qty = attrs.get("capacity_quantity", getattr(self.instance, "capacity_quantity", None))
         unit = attrs.get("capacity_unit", getattr(self.instance, "capacity_unit", None))
+        request = self.context.get("request")
+        if category and request and "category" in attrs:
+            labour_role = request.user.role_code == "labour_provider"
+            if labour_role != (category.kind == ResourceCategory.LABOUR):
+                raise serializers.ValidationError(
+                    {"category": "This kind of resource does not match your provider role."}
+                )
         storage = category and category.kind == ResourceCategory.STORAGE
         if storage and (qty is None or unit is None):
             raise serializers.ValidationError(
@@ -83,11 +90,12 @@ class BookingSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
         fields = [
             "id", "resource", "resource_name", "category", "owner_name", "requester_name",
             "starts_at", "ends_at", "quantity", "unit", "status", "note", "total_price",
-            "decided_at", "decision_note", "transitions", "is_demo_data", "created_at",
+            "decided_at", "decision_note", "needs_reconfirmation", "reconfirmation_reason",
+            "transitions", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = [
-            "id", "status", "total_price", "decided_at", "decision_note",
-            "is_demo_data", "created_at",
+            "id", "status", "total_price", "decided_at", "decision_note", "needs_reconfirmation",
+            "reconfirmation_reason", "is_demo_data", "created_at",
         ]  # fmt: skip
 
     def get_transitions(self, booking) -> list[str]:

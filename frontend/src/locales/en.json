@@ -477,14 +477,21 @@
     "in_the_past": "That period is already over.",
     "own_resource": "You cannot book your own resource.",
     "resource_inactive": "This resource is not available.",
-    "quantity_required": "Enter how much you want to store."
+    "quantity_required": "Enter how much you want to store.",
+    "booking_needs_reconfirmation": "Reconfirm this booking first: the harvest date it was made for has changed.",
+    "booking_not_flagged": "This booking is not waiting for reconfirmation.",
+    "not_your_booking": "That is not your booking.",
+    "booking_not_found": "No such booking.",
+    "booking_attached": "That booking is already attached to a plan.",
+    "not_harvest_work": "Storage does not depend on a harvest date."
   },
   "equipment": {
     "title": "Equipment & storage",
     "tabs": {
       "find": "Find",
       "bookings": "Bookings",
-      "mine": "My resources"
+      "mine": "My resources",
+      "plans": "Crop plans"
     },
     "category": "Type",
     "all": "All",
@@ -558,7 +565,9 @@
     "availability": "Availability",
     "availabilityHint": "Add the periods it can be booked. With none added it is bookable at any time.",
     "addWindow": "Add period",
-    "remove": "Remove"
+    "remove": "Remove",
+    "reconfirm": "Reconfirm",
+    "needsReconfirm": "Harvest date changed: reconfirm"
   },
   "resourceCategories": {
     "tractor": "Tractor",
@@ -568,6 +577,35 @@
     "thresher": "Thresher",
     "drone": "Spraying drone",
     "cold_storage": "Cold storage",
-    "warehouse": "Warehouse"
+    "warehouse": "Warehouse",
+    "harvest_labour": "Harvest labour crew"
+  },
+  "plans": {
+    "new": "New crop plan",
+    "created": "Plan saved",
+    "crop": "Crop",
+    "name": "Plan name (optional)",
+    "harvestDate": "Harvest date",
+    "save": "Save plan",
+    "empty": "No crop plans yet",
+    "emptyHint": "A plan ties your harvest date to the machinery, labour and sales that depend on it.",
+    "flagged": "{{count}} to reconfirm",
+    "harvestOn": "Harvest: {{date}}",
+    "noDate": "Date not set",
+    "counts": "{{bookings}} bookings · {{orders}} orders",
+    "open": "Open plan",
+    "changeDate": "Change harvest date",
+    "changeWarning": "{{count}} machinery or labour bookings depend on this date. They are not moved. Each provider is asked to reconfirm.",
+    "reason": "Why is it changing? (optional)",
+    "confirmChange": "Change date and ask providers",
+    "dateChanged": "Date changed. {{count}} bookings need reconfirmation.",
+    "attach": "Attach a booking",
+    "attachThis": "Attach to this plan",
+    "nothingToAttach": "You have no open bookings to attach. Book machinery or labour first.",
+    "bookings": "Bookings that depend on this date",
+    "noBookings": "No bookings attached yet.",
+    "needsReconfirm": "Waiting for the provider to reconfirm",
+    "suggested": "Free harvest machinery near you",
+    "committed": "Promised to a buyer: {{qty}} {{unit}}"
   }
 }

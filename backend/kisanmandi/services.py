@@ -680,3 +680,34 @@ def match_requirements(listing: Listing, limit: int = 20) -> list[dict]:
 
 def is_buyer(user) -> bool:
     return user.role_code == RoleCode.AGRI_BUYER
+
+
+# ---- cross-module reads (fasalmitra uses these; it never imports kisanmandi models) -------------
+
+
+def order_supply(order_id) -> list[dict]:
+    """What a confirmed order obliges each farmer to deliver: a row per farmer, farm, crop, unit."""
+    rows: dict[tuple, dict] = {}
+    lines = OrderLine.objects.filter(order_id=order_id).select_related(
+        "listing__crop", "listing__farmer", "unit"
+    )
+    for line in lines:
+        listing = line.listing
+        key = (listing.farmer_id, listing.farm_id, listing.crop.code, line.unit.code)
+        row = rows.setdefault(
+            key,
+            {
+                "farmer_id": str(listing.farmer_id),
+                "farm_id": str(listing.farm_id) if listing.farm_id else None,
+                "crop_code": listing.crop.code,
+                "unit_code": line.unit.code,
+                "quantity": Decimal("0"),
+                "harvest_date": listing.harvest_date,
+            },
+        )
+        row["quantity"] += line.quantity
+        if listing.harvest_date and (
+            row["harvest_date"] is None or listing.harvest_date < row["harvest_date"]
+        ):
+            row["harvest_date"] = listing.harvest_date  # plan for the earliest harvest
+    return list(rows.values())

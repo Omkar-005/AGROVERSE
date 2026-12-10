@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/v1/", include("core.urls")),
     path("api/v1/market/", include("kisanmandi.urls")),
     path("api/v1/equipment/", include("khetisadhan.urls")),
+    path("api/v1/plans/", include("fasalmitra.urls")),
 ]

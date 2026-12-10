@@ -12,6 +12,10 @@ Every test, where it ran, and the result. Nothing is listed as passing unless it
 
 The shim lives outside the repo (scratchpad) and is not part of the project.
 
+## Phase 4 run (shim): 164 passed, 1 expected failure (extensions), 3 skipped; `ruff check .` clean
+`tests/test_fasalmitra.py` (4 tests, all pass). The gate test attaches a confirmed harvester, a confirmed labour crew, a pending tractor and a cancelled sprayer to a plan, changes the harvest date, and asserts: the three live bookings are flagged (`needs_reconfirmation`, reason `harvest_date_changed`), the cancelled one is not, and **every booking's status, start and end are unchanged**; `harvest.date_changed` and three `booking.needs_reconfirmation` events are on the outbox; the provider sees `reconfirm` in `transitions`, `complete` is refused 409 `booking_needs_reconfirmation` until the provider reconfirms; the farmer's plan view shows live state. Other tests: an unchanged date flags nothing and PATCH cannot move the date; another farmer gets 404, a buyer 403, and a farmer cannot attach someone else's booking or attach one twice; `order.confirmed` is drained from the outbox, creates the plan and commitment (replay changes nothing) and the machinery suggestions come from `khetisadhan.services`. **Mutation check:** replacing the `flag_for_reconfirmation` call with `[]` failed the gate test (restored). `test_boundaries.py` still passes: fasalmitra imports only `khetisadhan.services` and `kisanmandi.services`.
+Not provable on the shim: distance-ordered machinery suggestions (PostGIS); the plan suggestions fall back to name order there.
+
 ## Phase 3 run (shim): 158 passed, 1 expected failure, 3 skipped; `ruff check .` clean
 
 `pytest -rs` skips, all for the same stated reason (need real PostGIS / btree_gist, i.e. Docker): `test_database_refuses_two_confirmed_bookings_over_one_interval` (**the DB-level half of the Phase 3 gate**), `test_geographic_search_orders_by_distance_and_applies_the_radius`, `test_matches_are_ranked_and_explained_with_translatable_keys`. The one failure is still the extensions test. `tests/test_khetisadhan.py`: 16 tests, 14 pass, 2 skip. Passing on the shim: API 409 naming the conflicting window (`code: booking_conflict`, params resource/starts_at/ends_at), 3 concurrent approvals over overlapping windows confirm exactly one, storage capacity (peak overlap, 409 with `free`), 4 concurrent storage approvals never exceed capacity, availability windows, ownership/role rules, status not writable, non-geo search with free-window filter, idempotent create (retry replays; 3 concurrent retries create one; errors not stored).
@@ -92,6 +96,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
 | Sale lots with items: FPO view (5 farmers, 36 quintal), add-listing picker, buyer view, buy whole lot, order with per-farmer lines (sums checked: 64800.00) | viewed | - | - | - |
 | Match results | UNRUN (needs PostGIS) | | | |
+| **Phase 4** Crop plans list (Marathi plan cards, new-plan sheet), plan detail (date, attached booking, free machinery from khetisadhan), change-harvest-date sheet with the warning, flagged booking card (red border + pill, times unchanged); provider "for my resources" card showing Reconfirm, which clears the flag | viewed | - | - | - |
 | **Phase 3** Equipment find (chips, list/map toggle, near me, cards) | viewed | - | - | - |
 | Phase 3 request-booking sheet (step 1 dates, step 2 review, send) -> bookings card | viewed | - | - | - |
 | Phase 3 bookings: provider "for my resources" card (approve / decline), 409 conflict message naming the window | viewed (message in Marathi with localised dates) | - | viewed (empty state, tabs) | viewed (empty state; English provider profile pref also seen) |
@@ -145,7 +150,7 @@ Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipmen
 | 1 Foundation | register, login, farm with map point, persists; other farmer blocked; FPO consent/revocation; test_boundaries | passes on shim (browser run + tests); real: unrun |
 | 2 kisanmandi | no overselling under concurrent confirmation | passes on shim; matching + real run: unrun |
 | 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | **PASSED EXCEPT DATABASE** (accepted by the user): API 409 naming the window, concurrent approvals and capacity pass on the shim; 360px Marathi pass done; the constraint is in the migration but the raw-insert refusal is UNPROVEN until `docs/VERIFY_ON_DOCKER.md` step 3 |
-| 4 fasalmitra | harvest date change flags bookings for re-confirmation | not started |
+| 4 fasalmitra | harvest date change flags bookings for re-confirmation | passes on shim (backend gate test + mutation check) and viewed at 360px in Marathi end to end (plan, change date, provider reconfirm); real: unrun |
 | 5 avsheshsetu | residue batch traces to harvest operation and farms | not started |
 | 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |
 | 7 Integration | Nashik onion workflow across all five modules | not started |

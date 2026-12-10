@@ -1,0 +1,115 @@
+"""fasalmitra business rules. Reads other modules only through their `services`."""
+
+from datetime import UTC, datetime, time, timedelta
+
+from django.contrib.gis.geos import Point
+from django.db import transaction
+
+from coordination.outbox import emit
+from core.models import Farm, Unit
+from khetisadhan import services as equipment
+from kisanmandi import services as market
+
+from .models import CropPlan, HarvestDateChange, PlanBooking, SaleCommitment
+
+REASON = "harvest_date_changed"
+HARVEST_MACHINERY = ["harvester", "thresher"]
+
+
+class PlanError(Exception):
+    def __init__(self, message, code=None, **params):
+        super().__init__(message)
+        self.code = code
+        self.params = params
+
+
+class PlanConflict(PlanError):
+    """HTTP 409."""
+
+
+class PlanRuleError(PlanError):
+    """HTTP 400."""
+
+
+def attach_booking(plan: CropPlan, user, booking_id, purpose="") -> PlanBooking:
+    summary = equipment.booking_summary_for_requester(booking_id, user)  # raises if not theirs
+    if summary["kind"] == "storage":
+        raise PlanRuleError("Storage does not depend on a harvest date.", code="not_harvest_work")
+    if PlanBooking.objects.filter(booking_id=booking_id).exists():
+        raise PlanConflict("That booking is already attached to a plan.", code="booking_attached")
+    return PlanBooking.objects.create(plan=plan, booking_id=booking_id, purpose=purpose)
+
+
+def change_harvest_date(plan_id, actor, new_date, reason="") -> tuple[CropPlan, list[dict]]:
+    """Move the harvest date and flag every dependent booking for re-confirmation.
+
+    Nothing is rescheduled: khetisadhan keeps each booking's times and status and marks it; the
+    provider reconfirms or either side cancels."""
+    with transaction.atomic():
+        plan = CropPlan.objects.select_for_update().get(pk=plan_id)
+        if plan.farmer.user_id != actor.id:
+            raise PlanRuleError("Only the farmer who owns this plan changes its dates.")
+        old = plan.harvest_date
+        if old == new_date:
+            return plan, []
+        plan.harvest_date = new_date
+        plan.save(update_fields=["harvest_date", "updated_at"])
+        ids = list(plan.plan_bookings.values_list("booking_id", flat=True))
+        flagged = equipment.flag_for_reconfirmation(ids, actor, REASON) if ids else []
+        HarvestDateChange.objects.create(
+            plan=plan, old_date=old, new_date=new_date, reason=reason, changed_by=actor,
+            flagged_count=len(flagged),
+        )  # fmt: skip
+        emit(
+            "harvest.date_changed", "fasalmitra",
+            {"plan_id": str(plan.pk), "old": old.isoformat() if old else None,
+             "new": new_date.isoformat(), "flagged": len(flagged)},
+            aggregate_type="CropPlan", aggregate_id=plan.pk,
+        )  # fmt: skip
+    return plan, flagged
+
+
+def refresh_suggestions(plan: CropPlan) -> None:
+    """Free harvest machinery near the farm in the days around the harvest date (khetisadhan)."""
+    if plan.harvest_date is None:
+        plan.suggested_machinery = []
+    else:
+        start = datetime.combine(plan.harvest_date, time(0), UTC)
+        near = plan.farm.location if plan.farm_id else None
+        plan.suggested_machinery = equipment.available_machinery(
+            HARVEST_MACHINERY,
+            start,
+            start + timedelta(days=1),
+            near=near if isinstance(near, Point) else None,
+        )
+    plan.save(update_fields=["suggested_machinery", "updated_at"])
+
+
+def record_confirmed_order(order_id) -> int:
+    """order.confirmed: note the commitment on the farmer's plan (creating one if none exists).
+    Idempotent: replaying an order changes nothing. Returns the number of plans touched."""
+    touched = 0
+    for row in market.order_supply(order_id):
+        farm = Farm.objects.filter(pk=row["farm_id"]).first() if row["farm_id"] else None
+        plan = (
+            CropPlan.objects.filter(
+                farmer_id=row["farmer_id"], crop_code=row["crop_code"], status=CropPlan.ACTIVE
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        created = plan is None
+        if created:
+            plan = CropPlan.objects.create(
+                farmer_id=row["farmer_id"], farm=farm, crop_code=row["crop_code"],
+                harvest_date=row["harvest_date"], source=CropPlan.ORDER,
+                name=row["crop_code"],
+            )  # fmt: skip
+        SaleCommitment.objects.update_or_create(
+            plan=plan, order_id=order_id,
+            defaults={"quantity": row["quantity"], "unit": Unit.objects.get(code=row["unit_code"])},
+        )  # fmt: skip
+        if created or not plan.suggested_machinery:
+            refresh_suggestions(plan)
+        touched += 1
+    return touched

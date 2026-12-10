@@ -3,7 +3,7 @@ import type { GeoPoint } from '../../lib/types'
 export interface Category {
   code: string
   name: string
-  kind: 'machinery' | 'storage'
+  kind: 'machinery' | 'storage' | 'labour'
 }
 
 export interface Resource {
@@ -40,7 +40,8 @@ export interface Booking {
   note: string
   total_price: string | null
   decision_note: string
-  transitions: ('approve' | 'reject' | 'cancel' | 'complete')[]
+  needs_reconfirmation: boolean
+  transitions: ('approve' | 'reject' | 'cancel' | 'complete' | 'reconfirm')[]
   is_demo_data: boolean
 }
 

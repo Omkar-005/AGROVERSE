@@ -1,12 +1,11 @@
 """Phase 4 gate: a harvest date change flags every dependent machinery and labour booking for
-re-confirmation instead of silently rescheduling it. fasalmitra learns about confirmed orders from the
+re-confirmation instead of silently rescheduling it. fasalmitra learns of confirmed orders from the
 outbox (`order.confirmed`) and reaches khetisadhan only through `khetisadhan.services`.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-import pytest
 from django.contrib.gis.geos import Point
 
 from coordination import dispatcher
@@ -26,7 +25,7 @@ NEW_HARVEST = HARVEST + timedelta(days=9)
 
 
 def at(days, hour=6):
-    base = datetime.now(timezone.utc) + timedelta(days=days)
+    base = datetime.now(UTC) + timedelta(days=days)
     return base.replace(hour=hour, minute=0, second=0, microsecond=0)
 
 
@@ -82,7 +81,9 @@ def test_harvest_date_change_flags_dependent_bookings_and_never_reschedules_them
     cancelled = booking_for(resource_of("sprayer"), farmer.user, Booking.CANCELLED)
     for b in (harvester, crew, pending, cancelled):
         attach(fc, plan["id"], b)
-    before = {b.pk: (b.status, b.starts_at, b.ends_at) for b in (harvester, crew, pending, cancelled)}
+    before = {
+        b.pk: (b.status, b.starts_at, b.ends_at) for b in (harvester, crew, pending, cancelled)
+    }
 
     res = fc.post(
         f"{PLANS}{plan['id']}/change-harvest-date/",
@@ -92,7 +93,11 @@ def test_harvest_date_change_flags_dependent_bookings_and_never_reschedules_them
     assert res.status_code == 200, res.content
     body = res.json()
     assert body["harvest_date"] == NEW_HARVEST.isoformat()
-    assert {x["booking_id"] for x in body["flagged"]} == {str(harvester.pk), str(crew.pk), str(pending.pk)}
+    assert {x["booking_id"] for x in body["flagged"]} == {
+        str(harvester.pk),
+        str(crew.pk),
+        str(pending.pk),
+    }
 
     for b in (harvester, crew, pending, cancelled):
         b.refresh_from_db()
@@ -124,11 +129,17 @@ def test_an_unchanged_date_flags_nothing_and_harvest_date_is_only_changed_by_the
     plan = make_plan(farmer)
     b = booking_for(resource_of("harvester"), farmer.user)
     attach(fc, plan["id"], b)
-    same = fc.post(f"{PLANS}{plan['id']}/change-harvest-date/", {"harvest_date": HARVEST.isoformat()}, format="json")
+    same = fc.post(
+        f"{PLANS}{plan['id']}/change-harvest-date/",
+        {"harvest_date": HARVEST.isoformat()},
+        format="json",
+    )
     assert same.status_code == 200 and same.json()["flagged"] == []
     b.refresh_from_db()
     assert b.needs_reconfirmation is False
-    patch = fc.patch(f"{PLANS}{plan['id']}/", {"harvest_date": NEW_HARVEST.isoformat()}, format="json")
+    patch = fc.patch(
+        f"{PLANS}{plan['id']}/", {"harvest_date": NEW_HARVEST.isoformat()}, format="json"
+    )
     assert patch.status_code in (200, 400)
     assert fc.get(f"{PLANS}{plan['id']}/").json()["harvest_date"] == HARVEST.isoformat()
 
@@ -140,26 +151,42 @@ def test_only_the_plan_owner_can_attach_their_own_bookings_and_change_dates():
     theirs = booking_for(resource_of("harvester"), other.user)
     mine = booking_for(resource_of("harvester"), farmer.user)
     fc, oc = client_for(farmer.user), client_for(other.user)
-    refused = fc.post(f"{PLANS}{plan['id']}/bookings/", {"booking_id": str(theirs.pk)}, format="json")
+    refused = fc.post(
+        f"{PLANS}{plan['id']}/bookings/", {"booking_id": str(theirs.pk)}, format="json"
+    )
     assert refused.status_code in (400, 403, 404)
     assert oc.get(f"{PLANS}{plan['id']}/").status_code == 404
-    assert oc.post(f"{PLANS}{plan['id']}/change-harvest-date/", {"harvest_date": NEW_HARVEST.isoformat()}, format="json").status_code == 404
+    assert (
+        oc.post(
+            f"{PLANS}{plan['id']}/change-harvest-date/",
+            {"harvest_date": NEW_HARVEST.isoformat()},
+            format="json",
+        ).status_code
+        == 404
+    )
     assert client_for(UserFactory(role_code="agri_buyer")).get(PLANS).status_code == 403
     attach(fc, plan["id"], mine)
-    assert fc.post(f"{PLANS}{plan['id']}/bookings/", {"booking_id": str(mine.pk)}, format="json").status_code == 409  # already attached
+    assert (
+        fc.post(
+            f"{PLANS}{plan['id']}/bookings/", {"booking_id": str(mine.pk)}, format="json"
+        ).status_code
+        == 409
+    )  # already attached
 
 
 # ---- consuming order.confirmed -----------------------------------------------------------------
 
 
 @TXN
-def test_confirmed_order_reaches_fasalmitra_through_the_outbox_and_machinery_comes_from_khetisadhan():
+def test_confirmed_order_reaches_fasalmitra_by_outbox_and_machinery_comes_from_khetisadhan():
     from fasalmitra import handlers
 
     dispatcher.clear_handlers()
     handlers.register()
     farmer = FarmerProfileFactory()
-    farm = Farm.objects.create(owner=farmer, name="North plot", location=Point(73.79, 19.99, srid=4326))
+    farm = Farm.objects.create(
+        owner=farmer, name="North plot", location=Point(73.79, 19.99, srid=4326)
+    )
     listing = make_listing(farmer, quantity="100", crop="onion")
     listing.farm, listing.harvest_date = farm, HARVEST
     listing.save()
@@ -173,7 +200,10 @@ def test_confirmed_order_reaches_fasalmitra_through_the_outbox_and_machinery_com
     assert len(plans) == 1 and plans[0]["harvest_date"] == HARVEST.isoformat()
     plan = client_for(farmer.user).get(f"{PLANS}{plans[0]['id']}/").json()
     assert plan["commitments"][0]["order_id"] == str(order.pk)
-    assert plan["commitments"][0]["quantity"] == "40.000" and plan["commitments"][0]["unit"] == "quintal"
+    assert (
+        plan["commitments"][0]["quantity"] == "40.000"
+        and plan["commitments"][0]["unit"] == "quintal"
+    )
     assert [m["category"] for m in plan["suggested_machinery"]] == ["harvester"]
     drain_outbox()  # replaying changes nothing
     assert len(client_for(farmer.user).get(PLANS).json()["results"]) == 1

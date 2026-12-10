@@ -44,3 +44,11 @@ Every resource carries `is_demo_data`. Writing a `status` field is rejected (`40
 | `POST bookings/{id}/approve/` `reject/` `complete/` | provider (owner) | **approve returns 409 `booking_conflict` with `{resource, starts_at, ends_at}` of the conflicting window**, or 409 `storage_capacity_exceeded` with `{free}` |
 | `POST bookings/{id}/cancel/` | requester or provider | |
 Errors: `{detail, code, params}`; `status` is never writable. Emits `booking.confirmed` / `booking.cancelled` on the outbox.
+
+## Crop plans (`/api/v1/plans/`, fasalmitra; farmers only, owner-only)
+| Method + path | Notes |
+|---|---|
+| `GET/POST plans/`, `GET plans/{id}/` | create needs `crop`, `harvest_date`; detail carries `commitments` (from `order.confirmed`), `suggested_machinery` (from khetisadhan) and `bookings` (live state from khetisadhan) |
+| `POST plans/{id}/change-harvest-date/` `{harvest_date, reason?}` | the only way to move the date (PATCH ignores it). Returns the plan plus `flagged`: every live dependent booking, each marked `needs_reconfirmation`; times and status untouched. Emits `harvest.date_changed` |
+| `POST plans/{id}/bookings/` `{booking_id, purpose?}` | attach one of your own machinery/labour bookings (403 if not yours, 409 if already attached) |
+| `POST equipment/bookings/{id}/reconfirm/` | provider clears the flag (409 `booking_not_flagged` otherwise); `complete` is refused 409 `booking_needs_reconfirmation` while flagged |

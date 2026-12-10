@@ -16,7 +16,7 @@ const MARKET: NavItem = {
   match: ['/listings', '/offers', '/requirements', '/lots'],
 }
 const EQUIPMENT: NavItem = {
-  key: 'equipment', to: '/equipment', labelKey: 'nav.equipment', icon: 'sprout', match: ['/equipment'],
+  key: 'equipment', to: '/equipment', labelKey: 'nav.equipment', icon: 'sprout', match: ['/equipment', '/plans'],
 }
 const ORDERS: NavItem = { key: 'orders', to: '/orders', labelKey: 'nav.orders', icon: 'receipt', match: ['/orders'] }
 const FARMS: NavItem = { key: 'farms', to: '/farms', labelKey: 'nav.farms', icon: 'sprout', match: ['/farms'] }
@@ -36,7 +36,7 @@ const NAV: Record<RoleCode, NavItem[]> = {
   agri_buyer: [HOME, MARKET, ORDERS],
   industrial_buyer: [],
   machinery_provider: [EQUIPMENT],
-  labour_provider: [],
+  labour_provider: [EQUIPMENT],
   scheme_admin: [],
   platform_admin: [HOME, MARKET, ORDERS, FARMS],
 }

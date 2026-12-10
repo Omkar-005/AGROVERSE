@@ -12,6 +12,7 @@ import { SkeletonCards } from '../../components/ui/Skeleton'
 import { EmptyState, ErrorState } from '../../components/ui/States'
 import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
 import { useDraft } from '../../lib/draft'
 import { dateTime, fromLocalInput, money } from '../../lib/format'
 import { toGeoPoint, toLatLng } from '../../lib/geo'
@@ -24,6 +25,7 @@ const EMPTY = { category: 'tractor', name: '', rate: '', rate_unit: 'hour', capa
 /** Add-resource sheet in three short steps: what, price, where (tap the map; coordinates are not typed). */
 function ResourceSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const qc = useQueryClient()
   const toast = useToast()
   const [step, setStep] = useState(1)
@@ -57,7 +59,7 @@ function ResourceSheet({ onClose }: { onClose: () => void }) {
           <>
             <Field label={t('equipment.category')} htmlFor="r-cat">
               <select id="r-cat" className="input" value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}>
-                {(cats.data ?? []).map((c) => <option key={c.code} value={c.code}>{t('resourceCategories.' + c.code)}</option>)}
+                {(cats.data ?? []).filter((c) => (c.kind === 'labour') === (user?.role === 'labour_provider')).map((c) => <option key={c.code} value={c.code}>{t('resourceCategories.' + c.code)}</option>)}
               </select>
             </Field>
             <Field label={t('equipment.name')} htmlFor="r-name"><input id="r-name" className="input" maxLength={120} value={d.name} onChange={text('name')} /></Field>

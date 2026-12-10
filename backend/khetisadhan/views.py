@@ -23,9 +23,15 @@ from .serializers import (
     WindowSerializer,
 )
 
-PROVIDER = RoleCode.MACHINERY_PROVIDER
+PROVIDERS = (RoleCode.MACHINERY_PROVIDER, RoleCode.LABOUR_PROVIDER)
 REQUESTERS = (RoleCode.FARMER, RoleCode.FPO)
-VIEWERS = (RoleCode.FARMER, RoleCode.FPO, RoleCode.MACHINERY_PROVIDER, RoleCode.PLATFORM_ADMIN)
+VIEWERS = (
+    RoleCode.FARMER,
+    RoleCode.FPO,
+    RoleCode.MACHINERY_PROVIDER,
+    RoleCode.LABOUR_PROVIDER,
+    RoleCode.PLATFORM_ADMIN,
+)
 
 
 class ServiceErrorsMixin:
@@ -69,7 +75,7 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
     def get_permissions(self):
         is_window_post = self.action == "availability" and self.request.method == "POST"
         if self.action in self.WRITE or is_window_post:
-            return [IsAuthenticated(), roles_required(PROVIDER)()]
+            return [IsAuthenticated(), roles_required(*PROVIDERS)()]
         return [IsAuthenticated(), roles_required(*VIEWERS)()]
 
     def get_queryset(self):
@@ -78,7 +84,7 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
         window_post = self.action == "availability" and self.request.method == "POST"
         if self.action in self.WRITE or window_post or self.request.query_params.get("mine"):
             qs = qs.filter(owner=user)
-        elif user.role_code == PROVIDER:
+        elif user.role_code in PROVIDERS:
             qs = qs.filter(Q(is_active=True) | Q(owner=user))
         else:
             qs = qs.filter(is_active=True)
@@ -140,7 +146,7 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
 
 
 class WindowViewSet(mixins.DestroyModelMixin, viewsets.GenericViewSet):
-    permission_classes = [IsAuthenticated, roles_required(PROVIDER)]
+    permission_classes = [IsAuthenticated, roles_required(*PROVIDERS)]
     serializer_class = WindowSerializer
 
     def get_queryset(self):
@@ -156,7 +162,7 @@ class BookingViewSet(
     def get_permissions(self):
         if self.action == "create":
             return [IsAuthenticated(), roles_required(*REQUESTERS)()]
-        return [IsAuthenticated(), roles_required(*REQUESTERS, PROVIDER)()]
+        return [IsAuthenticated(), roles_required(*REQUESTERS, *PROVIDERS)()]
 
     def get_queryset(self):
         user = self.request.user
@@ -211,6 +217,11 @@ class BookingViewSet(
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         return self._act(request, services.cancel_booking)
+
+    @extend_schema(request=None, responses=BookingSerializer)
+    @action(detail=True, methods=["post"])
+    def reconfirm(self, request, pk=None):
+        return self._act(request, services.reconfirm_booking)
 
     @extend_schema(request=None, responses=BookingSerializer)
     @action(detail=True, methods=["post"])

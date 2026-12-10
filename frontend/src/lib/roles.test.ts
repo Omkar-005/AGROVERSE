@@ -41,7 +41,7 @@ describe('role-resolved navigation', () => {
     expect(isActive(market, '/orders')).toBe(false)
   })
   it('roles with no shipped screens go to the welcome page and see no nav', () => {
-    for (const r of ['industrial_buyer', 'labour_provider', 'scheme_admin'] as const) {
+    for (const r of ['industrial_buyer', 'scheme_admin'] as const) {
       expect(navFor(r)).toEqual([])
       expect(homeFor(r)).toBe('/welcome')
       expect(canAccess(r, '/farms')).toBe(false)

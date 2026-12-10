@@ -24,8 +24,8 @@ class TsTzRange(Func):
 
 
 class ResourceCategory(BaseModel):
-    MACHINERY, STORAGE = "machinery", "storage"
-    KINDS = [(MACHINERY, "Machinery"), (STORAGE, "Storage")]
+    MACHINERY, STORAGE, LABOUR = "machinery", "storage", "labour"
+    KINDS = [(MACHINERY, "Machinery"), (STORAGE, "Storage"), (LABOUR, "Labour")]
 
     code = models.CharField(max_length=40, unique=True)
     name = models.CharField(max_length=80)
@@ -105,6 +105,11 @@ class Booking(BaseModel):
     total_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.CharField(max_length=300, blank=True)
+    # Set by another module (via services.flag_for_reconfirmation) when what this booking was made
+    # for has moved, e.g. a harvest date. The times and status are never changed by that: the
+    # provider reconfirms, or either side cancels.
+    needs_reconfirmation = models.BooleanField(default=False)
+    reconfirmation_reason = models.CharField(max_length=60, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["resource", "status", "starts_at"])]

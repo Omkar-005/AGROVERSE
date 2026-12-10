@@ -69,6 +69,12 @@ pass/fail there.
 provider (`9400000000`), open Equipment > Bookings > For my resources, approve; then request an overlapping window
 as the farmer and approve it as the provider: expect the 409 message naming the first window.
 
+## 7b. Phase 4 gate (harvest date change flags bookings)
+```
+docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test backend   pytest -q -rs tests/test_fasalmitra.py
+```
+Expect: 4 passed. Browser: as the demo farmer open Equipment > Crop plans, create a plan, attach a confirmed booking, change the harvest date; as the provider the booking shows Reconfirm. Distance-ordered machinery suggestions (nearest first) only appear with real PostGIS.
+
 ## 8. Native frontend build without the WASM overrides
 ```
 cd frontend

@@ -9,7 +9,8 @@ export function EquipmentTabs() {
   const tabs = [
     { to: '/equipment', label: 'equipment.tabs.find', end: true },
     { to: '/equipment/bookings', label: 'equipment.tabs.bookings', end: false },
-    ...(user?.role === 'machinery_provider' ? [{ to: '/equipment/mine', label: 'equipment.tabs.mine', end: false }] : []),
+    ...(user?.role === 'farmer' ? [{ to: '/plans', label: 'equipment.tabs.plans', end: false }] : []),
+    ...(user?.role === 'machinery_provider' || user?.role === 'labour_provider' ? [{ to: '/equipment/mine', label: 'equipment.tabs.mine', end: false }] : []),
   ]
   return (
     <nav aria-label={t('nav.equipment')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
