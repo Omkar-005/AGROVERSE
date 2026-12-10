@@ -33,7 +33,7 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
           resource: resource!.id,
           starts_at: fromLocalInput(draft.start),
           ends_at: fromLocalInput(draft.end),
-          ...(resource!.category_kind === 'storage' ? { quantity: draft.quantity } : {}),
+          ...(resource!.category_kind !== 'machinery' ? { quantity: draft.quantity } : {}),
           note: draft.note,
         },
       }),

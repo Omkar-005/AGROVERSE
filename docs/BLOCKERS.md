@@ -32,3 +32,5 @@
 
 - (2026-12-10) eparlib.sansad.in refuses connections (ECONNREFUSED 164.100.166.186:443) from this environment, so the Lok Sabha size-class PDFs and any Parliament answers for PM-KISAN / PM-KUSUM could not be read. Size classes recorded as user-supplied. PIB (pib.gov.in) not yet tried.
 - The SMAM/PDMC "small and marginal" blocker above is resolved by the user-supplied size classes (see DECISIONS.md), with the owned-vs-operational-area limitation.
+
+- (2026-12-10) RESOLVED: size classes now cited to PIB PRID=2085181 (read in a browser; the fetch layer's 403 from pib.gov.in does not apply to a browser). eparlib.sansad.in still unreachable from this machine. PIB works for PM-KISAN / PM-KUSUM parameters via a browser read.

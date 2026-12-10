@@ -98,3 +98,6 @@ docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test
 Do not kill it blind. Run it with `pytest --timeout=300` (or `py-spy dump --pid <pytest pid>`), copy the traceback
 into `docs/TEST_STATUS.md` under "Stalled run", then kill. The earlier stall is unreproduced; the suspicion is
 row-lock tests contending under the shim.
+
+## 10. Phase 5: automatic outbox drain (UNRUN)
+Batch creation after `harvest.completed`, with Celery beat draining the outbox on its 10 s interval, no manual drain: complete a harvest through `POST /api/v1/plans/{id}/complete-harvest/` and expect a residue batch within about 10 s with no `drain_outbox()` call. Status wording until this is run: "batch creation verified with a manual drain; automatic drain unverified."
