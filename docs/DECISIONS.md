@@ -53,3 +53,16 @@ One line each: what was chosen and why.
 - **No invented residue ratio**: the farmer declares the residue quantity.
 - **Nav**: farmer bottom nav is Home, Market, Work (equipment, labour, crop plans), Residue; Schemes joins in Phase 6 (no control without a backend). Orders moved under Market; Farms/Profile reached from Home and a header profile button. Labels: Work = en "Work", mr "शेतकाम", hi "खेती-काम" (needs native-speaker review).
 - Leaflet pins are a 44x44 divIcon.
+
+## Phase 6 spec: scheme recommendations (user directive, binding)
+- The screen shows EVERY scheme in the registry whose rules the profile satisfies. No top-N cap, no ranking cutoff, no "best match".
+- Three groups, in this order:
+  1. **Potentially eligible**: every testable rule passes. Show benefit, deadline (if published), required documents, official application link, source URL, verification date. Heading carries the count ("You may be eligible for N schemes").
+  2. **More information required**: passes what it can, a field is missing. Name the missing field in plain language and deep-link to the profile field that fills it; show what the scheme is worth.
+  3. **Not eligible**: collapsed by default. Show the failed rule and the numeric gap ("landholding 2.4 ha, scheme limit 2 ha").
+- Sort inside each group by published benefit value, then deadline. Never an opaque score.
+- Recompute on profile change; notify when an edit opens new schemes ("Adding your irrigation details made you eligible for 2 more schemes").
+- Coverage line under the list: "N schemes covered, Maharashtra and central, last updated <date>", linking to myscheme.gov.in. Never imply full India coverage.
+- Unverified and stale schemes never appear in any group.
+- Constraint from CLAUDE.md still applies: scheme data is never invented. The registry needs real, sourced records (source URL + verification date); where I cannot source one it goes in docs/BLOCKERS.md and the scheme is not seeded.
+- Rule evaluation must be tri-state (pass / fail / unknown) so "missing field" is distinct from "fails".
