@@ -27,7 +27,9 @@ BATCHES = "/api/v1/residue/batches/"
 def setup_farmer(farm_names=("North plot", "River plot")):
     farmer = FarmerProfileFactory()
     farms = [
-        Farm.objects.create(owner=farmer, name=n, location=Point(73.79 + i * 0.01, 19.99, srid=4326))
+        Farm.objects.create(
+            owner=farmer, name=n, location=Point(73.79 + i * 0.01, 19.99, srid=4326)
+        )
         for i, n in enumerate(farm_names)
     ]
     return farmer, farms
@@ -36,7 +38,11 @@ def setup_farmer(farm_names=("North plot", "River plot")):
 def make_plan(client, crop="wheat"):
     res = client.post(
         PLANS,
-        {"crop": crop, "harvest_date": (date.today() + timedelta(days=5)).isoformat(), "name": "Rabi"},
+        {
+            "crop": crop,
+            "harvest_date": (date.today() + timedelta(days=5)).isoformat(),
+            "name": "Rabi",
+        },
         format="json",
     )
     assert res.status_code == 201, res.content
@@ -145,10 +151,27 @@ def test_only_the_owner_sees_a_batch_and_the_quantity_is_declared_by_an_action()
     assert oc.get(f"{BATCHES}{batch['id']}/trace/").status_code == 404
     assert client_for(UserFactory(role_code="agri_buyer")).get(BATCHES).status_code == 403
     # no invented residue ratio: the farmer declares the quantity
-    res = fc.post(f"{BATCHES}{batch['id']}/declare-quantity/", {"quantity": "2.5", "unit": "tonne"}, format="json")
-    assert res.status_code == 200 and res.json()["quantity"] == "2.500" and res.json()["unit"] == "tonne"
-    assert oc.post(f"{BATCHES}{batch['id']}/declare-quantity/", {"quantity": "1", "unit": "tonne"}, format="json").status_code == 404
-    patched = fc.patch(f"{BATCHES}{batch['id']}/", {"status": "collected", "quantity": "99"}, format="json")
+    res = fc.post(
+        f"{BATCHES}{batch['id']}/declare-quantity/",
+        {"quantity": "2.5", "unit": "tonne"},
+        format="json",
+    )
+    assert (
+        res.status_code == 200
+        and res.json()["quantity"] == "2.500"
+        and res.json()["unit"] == "tonne"
+    )
+    assert (
+        oc.post(
+            f"{BATCHES}{batch['id']}/declare-quantity/",
+            {"quantity": "1", "unit": "tonne"},
+            format="json",
+        ).status_code
+        == 404
+    )
+    patched = fc.patch(
+        f"{BATCHES}{batch['id']}/", {"status": "collected", "quantity": "99"}, format="json"
+    )
     assert patched.status_code in (400, 405)
     assert fc.get(f"{BATCHES}{batch['id']}/").json()["status"] == "new"
 

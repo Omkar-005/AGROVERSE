@@ -9,6 +9,16 @@ export interface PlanBooking {
   needs_reconfirmation: boolean
   reconfirmation_reason: string
   purpose: string
+  heads_booked: string | null
+  person_days: number | null
+}
+
+export interface Attendance {
+  id: string
+  booking_id: string
+  work_date: string
+  workers_present: number
+  note: string
 }
 
 export interface Plan {

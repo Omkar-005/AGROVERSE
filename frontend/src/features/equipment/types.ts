@@ -11,13 +11,13 @@ export interface Resource {
   owner_id: string
   owner_name: string
   category: string
-  category_kind: 'machinery' | 'storage'
+  category_kind: 'machinery' | 'storage' | 'labour'
   name: string
   description: string
   location: GeoPoint
   district: string
   rate: string
-  rate_unit: 'hour' | 'day'
+  rate_unit: 'hour' | 'day' | 'head_day'
   capacity_quantity: string | null
   capacity_unit: string | null
   is_active: boolean

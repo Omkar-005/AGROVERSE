@@ -16,6 +16,8 @@ from .serializers import (
     AttendanceInputSerializer,
     AttendanceSerializer,
     ChangeDateSerializer,
+    CompleteHarvestSerializer,
+    HarvestOperationSerializer,
     PlanSerializer,
 )
 
@@ -125,3 +127,15 @@ class PlanViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
             AttendanceSerializer(record).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+    @extend_schema(request=CompleteHarvestSerializer, responses=HarvestOperationSerializer)
+    @action(detail=True, methods=["post"], url_path="complete-harvest")
+    @idempotent
+    def complete_harvest(self, request, pk=None):
+        plan = self.get_object()
+        s = CompleteHarvestSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        op = services.complete_harvest(
+            plan.pk, request.user, s.validated_data["completed_on"], s.validated_data["farms"]
+        )
+        return Response(HarvestOperationSerializer(op).data, status=status.HTTP_201_CREATED)

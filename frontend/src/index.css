@@ -75,3 +75,5 @@
 
 /* Standing rule: map controls are touch targets too (Leaflet's default is 30px). */
 .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
+
+.agro-pin { background: none; border: 0; }

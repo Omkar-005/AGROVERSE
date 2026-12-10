@@ -43,7 +43,9 @@
     "market": "बाज़ार",
     "main": "मुख्य मेनू",
     "skip": "सामग्री पर जाएँ",
-    "equipment": "उपकरण"
+    "equipment": "उपकरण",
+    "work": "खेती-काम",
+    "residue": "अवशेष"
   },
   "auth": {
     "loginTitle": "साइन इन",
@@ -301,7 +303,8 @@
       "listings": "उपज",
       "offers": "प्रस्ताव",
       "requirements": "मेरी ज़रूरतें",
-      "lots": "बिक्री लॉट"
+      "lots": "बिक्री लॉट",
+      "orders": "ऑर्डर"
     }
   },
   "payments": {
@@ -506,7 +509,8 @@
     "capacity": "क्षमता {{cap}} {{unit}}",
     "unit": {
       "hour": "घंटा",
-      "day": "दिन"
+      "day": "दिन",
+      "head_day": "मज़दूर प्रति दिन"
     },
     "requestBooking": "बुकिंग का अनुरोध करें",
     "from": "से",
@@ -567,7 +571,13 @@
     "addWindow": "अवधि जोड़ें",
     "remove": "हटाएँ",
     "reconfirm": "दोबारा पुष्टि करें",
-    "needsReconfirm": "कटाई की तारीख बदली: दोबारा पुष्टि"
+    "needsReconfirm": "कटाई की तारीख बदली: दोबारा पुष्टि",
+    "crewOf": "{{n}} मज़दूरों का दल",
+    "howManyHeads": "कितने मज़दूर",
+    "crewHint": "दल में {{n}} मज़दूर हैं",
+    "heads": "{{n}} मज़दूर",
+    "crewSize": "दल का आकार (मज़दूर)",
+    "perHeadPerDay": "प्रति मज़दूर प्रति दिन की दर"
   },
   "resourceCategories": {
     "tractor": "ट्रैक्टर",
@@ -606,6 +616,38 @@
     "noBookings": "अभी कोई बुकिंग नहीं जुड़ी।",
     "needsReconfirm": "प्रदाता की दोबारा पुष्टि का इंतज़ार",
     "suggested": "आपके पास खाली कटाई मशीनें",
-    "committed": "खरीदार से वादा: {{qty}} {{unit}}"
+    "committed": "खरीदार से वादा: {{qty}} {{unit}}",
+    "attendance": "हाज़िरी",
+    "attendanceSaved": "हाज़िरी सहेजी गई",
+    "headsBooked": "बुक: {{n}} मज़दूर",
+    "workDate": "काम की तारीख",
+    "workersPresent": "उपस्थित मज़दूर",
+    "saveAttendance": "हाज़िरी सहेजें",
+    "crewProgress": "{{heads}} मज़दूर बुक · {{days}} व्यक्ति-दिन दर्ज",
+    "harvestDone": "कटाई पूरी हुई",
+    "harvestRecorded": "कटाई दर्ज हुई। अवशेष की खेप तैयार हो रही है।",
+    "completedOn": "कटाई पूरी होने की तारीख",
+    "unit": "इकाई",
+    "harvestedFrom": "हर खेत से कितना निकला",
+    "recordHarvest": "कटाई दर्ज करें"
+  },
+  "residue": {
+    "title": "फसल अवशेष",
+    "empty": "अभी कोई अवशेष खेप नहीं",
+    "emptyHint": "जब आप पूरी हुई कटाई दर्ज करेंगे, यहाँ आपके खेतों से जुड़ी अवशेष की खेप दिखेगी।",
+    "declared": "मात्रा बताई गई",
+    "toDeclare": "मात्रा बताई नहीं गई",
+    "harvestedOn": "कटाई: {{date}}",
+    "fromFarms": "{{count}} खेतों से",
+    "open": "खेप खोलें",
+    "cameFrom": "यह कहाँ से आई",
+    "harvestOperation": "कटाई",
+    "openPlan": "फसल योजना खोलें",
+    "vehicles": "खेत के पास खाली ढुलाई वाहन",
+    "declare": "मात्रा बताएँ",
+    "declareHint": "बताइए कितना अवशेष है। यह आपके लिए अंदाज़े से नहीं भरा जाता।",
+    "quantity": "मात्रा",
+    "save": "मात्रा सहेजें",
+    "saved": "मात्रा सहेजी गई"
   }
 }

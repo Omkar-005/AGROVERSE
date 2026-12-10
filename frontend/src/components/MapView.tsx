@@ -1,15 +1,17 @@
 import L from 'leaflet'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { MapContainer, Marker, Popup, TileLayer, useMapEvents } from 'react-leaflet'
 import { NASHIK } from '../lib/geo'
 
-// Bundlers break Leaflet's default icon URL detection; set it explicitly.
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
+/**
+ * Pins are a 44 x 44 px touch target (standing mobile rule); Leaflet's default icon is 25 x 41.
+ * The drawn pin is centred in the target and its tip sits on the coordinate (anchor bottom-centre).
+ */
+const PIN = L.divIcon({
+  className: 'agro-pin',
+  html: '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 41s10-8.6 10-16a10 10 0 1 0-20 0c0 7.4 10 16 10 16Z" fill="#2A6F97" stroke="#fff" stroke-width="2"/><circle cx="22" cy="25" r="4" fill="#fff"/></svg>',
+  iconSize: [44, 44],
+  iconAnchor: [22, 41],
+  popupAnchor: [0, -38],
 })
 
 export interface MapPoint {
@@ -48,7 +50,7 @@ export function MapView({ points, onPick, center, zoom = 10, heightClass = 'h-72
       />
       {onPick && <ClickToPick onPick={onPick} />}
       {points.map((p) => (
-        <Marker key={p.id} position={[p.lat, p.lng]}>
+        <Marker key={p.id} position={[p.lat, p.lng]} icon={PIN}>
           {p.label && <Popup>{p.label}</Popup>}
         </Marker>
       ))}

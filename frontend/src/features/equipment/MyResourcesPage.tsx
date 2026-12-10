@@ -14,7 +14,7 @@ import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useDraft } from '../../lib/draft'
-import { dateTime, fromLocalInput, money } from '../../lib/format'
+import { dateTime, fromLocalInput, money, qty } from '../../lib/format'
 import { toGeoPoint, toLatLng } from '../../lib/geo'
 import type { GeoPoint, Page } from '../../lib/types'
 import { EquipmentTabs } from './EquipmentTabs'
@@ -32,15 +32,18 @@ function ResourceSheet({ onClose }: { onClose: () => void }) {
   const [d, setD, clear] = useDraft('resource.new', EMPTY)
   const key = useRef(crypto.randomUUID())
   const cats = useQuery({ queryKey: ['resource-categories'], queryFn: () => api<Category[]>('/equipment/categories/'), staleTime: Infinity })
-  const storage = cats.data?.find((c) => c.code === d.category)?.kind === 'storage'
+  const kind = cats.data?.find((c) => c.code === d.category)?.kind
+  const storage = kind === 'storage' || kind === 'labour' // both have a capacity
+  const crew = kind === 'labour'
   const point: GeoPoint | null = d.lat && d.lng ? toGeoPoint(Number(d.lat), Number(d.lng)) : null
   const create = useMutation({
     mutationFn: () =>
       api<Resource>('/equipment/resources/', {
         method: 'POST', idempotencyKey: key.current,
         body: {
-          category: d.category, name: d.name, rate: d.rate, rate_unit: d.rate_unit, location: point,
-          ...(storage ? { capacity_quantity: d.capacity, capacity_unit: 'tonne' } : {}),
+          category: d.category, name: d.name, rate: d.rate, location: point,
+          rate_unit: crew ? 'head_day' : d.rate_unit,
+          ...(storage ? { capacity_quantity: d.capacity, capacity_unit: crew ? 'head' : 'tonne' } : {}),
         },
       }),
     onSuccess: () => {
@@ -64,8 +67,8 @@ function ResourceSheet({ onClose }: { onClose: () => void }) {
             </Field>
             <Field label={t('equipment.name')} htmlFor="r-name"><input id="r-name" className="input" maxLength={120} value={d.name} onChange={text('name')} /></Field>
             {storage && (
-              <Field label={t('equipment.capacityTonne')} htmlFor="r-cap">
-                <input id="r-cap" className="input" inputMode="decimal" value={d.capacity} onChange={text('capacity')} />
+              <Field label={crew ? t('equipment.crewSize') : t('equipment.capacityTonne')} htmlFor="r-cap">
+                <input id="r-cap" className="input" inputMode={crew ? 'numeric' : 'decimal'} value={d.capacity} onChange={text('capacity')} />
               </Field>
             )}
           </>
@@ -73,12 +76,16 @@ function ResourceSheet({ onClose }: { onClose: () => void }) {
         {step === 2 && (
           <>
             <Field label={t('equipment.rateLabel')} htmlFor="r-rate"><input id="r-rate" className="input" inputMode="decimal" value={d.rate} onChange={text('rate')} /></Field>
-            <Field label={t('equipment.ratePer')} htmlFor="r-unit">
-              <select id="r-unit" className="input" value={d.rate_unit} onChange={(e) => setD({ ...d, rate_unit: e.target.value })}>
-                <option value="hour">{t('equipment.unit.hour')}</option>
-                <option value="day">{t('equipment.unit.day')}</option>
-              </select>
-            </Field>
+            {crew ? (
+              <p className="font-semibold">{t('equipment.perHeadPerDay')}</p>
+            ) : (
+              <Field label={t('equipment.ratePer')} htmlFor="r-unit">
+                <select id="r-unit" className="input" value={d.rate_unit} onChange={(e) => setD({ ...d, rate_unit: e.target.value })}>
+                  <option value="hour">{t('equipment.unit.hour')}</option>
+                  <option value="day">{t('equipment.unit.day')}</option>
+                </select>
+              </Field>
+            )}
           </>
         )}
         {step === 3 && (
@@ -163,6 +170,7 @@ export function MyResourcesPage() {
           <Card as="li" key={r.id} className="space-y-3">
             <h2 className="text-xl">{r.name}</h2>
             <p className="muted">{t('resourceCategories.' + r.category)} · ₹{money(r.rate)} / {t('equipment.unit.' + r.rate_unit)}</p>
+            {r.category_kind === 'labour' && r.capacity_quantity && <p className="font-semibold">{t('equipment.crewOf', { n: qty(r.capacity_quantity) })}</p>}
             <Button variant="secondary" icon="calendar" block onClick={() => setWindows(r)}>{t('equipment.availability')}</Button>
           </Card>
         ))}

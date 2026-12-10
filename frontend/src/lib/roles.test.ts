@@ -5,6 +5,13 @@ describe('role-resolved navigation', () => {
   it('every role with screens lands on /home', () => {
     for (const r of ['farmer', 'fpo', 'agri_buyer', 'platform_admin'] as const) expect(homeFor(r)).toBe('/home')
   })
+  it('a farmer has five tabs at most and orders live under Market', () => {
+    expect(navFor('farmer').length).toBeLessThanOrEqual(5)
+    expect(navFor('farmer').map((n) => n.key)).toEqual(['home', 'market', 'work', 'residue'])
+    expect(marketTabsFor('farmer').some((t) => t.to === '/orders')).toBe(true)
+    expect(canAccess('farmer', '/residue/abc')).toBe(true)
+    expect(canAccess('agri_buyer', '/residue')).toBe(false)
+  })
   it('machinery providers land on equipment, and farmers can reach it too', () => {
     expect(homeFor('machinery_provider')).toBe('/equipment')
     expect(canAccess('machinery_provider', '/equipment/mine')).toBe(true)
@@ -38,7 +45,8 @@ describe('role-resolved navigation', () => {
   it('the Market tab stays highlighted on its sub-sections', () => {
     const market = navFor('agri_buyer').find((n) => n.key === 'market')!
     expect(isActive(market, '/requirements')).toBe(true)
-    expect(isActive(market, '/orders')).toBe(false)
+    expect(isActive(market, '/orders')).toBe(true) // Orders moved under Market (five-tab nav)
+    expect(isActive(market, '/equipment')).toBe(false)
   })
   it('roles with no shipped screens go to the welcome page and see no nav', () => {
     for (const r of ['industrial_buyer', 'scheme_admin'] as const) {

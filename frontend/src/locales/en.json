@@ -43,7 +43,9 @@
     "market": "Market",
     "main": "Main menu",
     "skip": "Skip to content",
-    "equipment": "Equipment"
+    "equipment": "Equipment",
+    "work": "Work",
+    "residue": "Residue"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -301,7 +303,8 @@
       "listings": "Produce",
       "offers": "Offers",
       "requirements": "My needs",
-      "lots": "Sale lots"
+      "lots": "Sale lots",
+      "orders": "Orders"
     }
   },
   "payments": {
@@ -506,7 +509,8 @@
     "capacity": "Capacity {{cap}} {{unit}}",
     "unit": {
       "hour": "hour",
-      "day": "day"
+      "day": "day",
+      "head_day": "worker per day"
     },
     "requestBooking": "Request booking",
     "from": "From",
@@ -567,7 +571,13 @@
     "addWindow": "Add period",
     "remove": "Remove",
     "reconfirm": "Reconfirm",
-    "needsReconfirm": "Harvest date changed: reconfirm"
+    "needsReconfirm": "Harvest date changed: reconfirm",
+    "crewOf": "Crew of {{n}}",
+    "howManyHeads": "How many workers",
+    "crewHint": "The crew has {{n}} workers",
+    "heads": "{{n}} workers",
+    "crewSize": "Crew size (workers)",
+    "perHeadPerDay": "Priced per worker per day"
   },
   "resourceCategories": {
     "tractor": "Tractor",
@@ -606,6 +616,38 @@
     "noBookings": "No bookings attached yet.",
     "needsReconfirm": "Waiting for the provider to reconfirm",
     "suggested": "Free harvest machinery near you",
-    "committed": "Promised to a buyer: {{qty}} {{unit}}"
+    "committed": "Promised to a buyer: {{qty}} {{unit}}",
+    "attendance": "Attendance",
+    "attendanceSaved": "Attendance saved",
+    "headsBooked": "Booked: {{n}} workers",
+    "workDate": "Work date",
+    "workersPresent": "Workers present",
+    "saveAttendance": "Save attendance",
+    "crewProgress": "{{heads}} workers booked · {{days}} person-days recorded",
+    "harvestDone": "Harvest done",
+    "harvestRecorded": "Harvest recorded. Residue batch is being prepared.",
+    "completedOn": "Harvest finished on",
+    "unit": "Unit",
+    "harvestedFrom": "How much came off each farm",
+    "recordHarvest": "Record harvest"
+  },
+  "residue": {
+    "title": "Crop residue",
+    "empty": "No residue batches yet",
+    "emptyHint": "When you record a finished harvest, a residue batch appears here, traced to your farms.",
+    "declared": "Quantity declared",
+    "toDeclare": "Quantity not declared",
+    "harvestedOn": "Harvested on {{date}}",
+    "fromFarms": "From {{count}} farms",
+    "open": "Open batch",
+    "cameFrom": "Where it came from",
+    "harvestOperation": "Harvest",
+    "openPlan": "Open crop plan",
+    "vehicles": "Free collection vehicles near the farm",
+    "declare": "Declare quantity",
+    "declareHint": "Enter how much residue you have. It is not estimated for you.",
+    "quantity": "Quantity",
+    "save": "Save quantity",
+    "saved": "Quantity saved"
   }
 }

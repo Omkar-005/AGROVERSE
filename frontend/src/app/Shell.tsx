@@ -6,7 +6,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Icon } from '../components/ui/Icon'
 import { SkeletonCards } from '../components/ui/Skeleton'
 import { useAuth } from '../lib/auth'
-import { isActive, navFor } from '../lib/roles'
+import { canAccess, isActive, navFor } from '../lib/roles'
 
 /** Role-resolved shell: bottom tabs on phones, left sidebar on desktop. */
 export function Shell() {
@@ -63,6 +63,11 @@ export function Shell() {
           <span className="hidden text-sm muted md:block">{t('app.tagline')}</span>
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
+            {canAccess(user.role, '/profile') && (
+              <NavLink to="/profile" className="btn btn-outline !px-0 md:hidden" aria-label={t('nav.profile')}>
+                <Icon name="user" />
+              </NavLink>
+            )}
             <button type="button" className="btn btn-outline md:hidden !px-0" onClick={signOut} aria-label={t('common.signOut')}>
               <Icon name="logout" />
             </button>

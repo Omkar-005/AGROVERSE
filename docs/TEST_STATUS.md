@@ -171,3 +171,10 @@ Also fixed: requirement needed-by printed raw ISO -> `dateOnly`; buyers saw empt
 Desktop in a second language: Lots (buyer, with items) and Order detail (partial payment, remaining balance) viewed in **Hindi** at 1536px; no horizontal overflow (scroll width differs from viewport only by the 15px scrollbar).
 Tab order: walked with real Tab presses on **one** screen (order detail, desktop, Hindi): skip link, sidebar nav, sign-out, language switch, then page actions, in visual order, no traps. The two extra stops seen belong to a browser extension (`MERLIN-FLOATING-CTA`), not the app. Other screens' tab order: not walked.
 Observation, not changed: a buyer on an open offer sees both "Withdraw offer" and "Decline".
+
+## Phase 5 run (shim PG16, no PostGIS)
+- Backend: 173 passed, 3 skipped (PostGIS/btree_gist), 1 failed: `test_roles_seed` extensions check (expected: shim skips postgis/btree_gist). ruff clean. Boundaries test passes.
+- Phase 5 gate (`tests/test_avsheshsetu.py`, 4 tests) passes. Mutation check (record only the first farm) made 2 of the 4 fail, as intended.
+- Frontend: tsc clean, vitest 41 passed, vite build ok.
+- Viewed at 360px Marathi: labour provider "My resources" (crew card: "15 मजुरांचा गट", "₹400 / मजूर प्रति दिवस"). NOT yet viewed: residue list/trace, attendance sheet, harvest sheet, booking sheet heads field, new five-tab farmer nav. Phase 5 screens gate is therefore open.
+- One earlier full run of test_avsheshsetu under mutation took 884 s; two reproductions took 23 s and 36 s. Not reproduced; cause unknown.

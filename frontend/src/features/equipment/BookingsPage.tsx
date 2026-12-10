@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '../../components/ui/States'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
-import { dateTime, money } from '../../lib/format'
+import { dateTime, money, qty } from '../../lib/format'
 import type { Page } from '../../lib/types'
 import { EquipmentTabs } from './EquipmentTabs'
 import type { Booking } from './types'
@@ -68,7 +68,7 @@ export function BookingsPage() {
             <dl className="space-y-1.5">
               <Pair k={t('equipment.from')} v={dateTime(b.starts_at, i18n.language)} />
               <Pair k={t('equipment.to')} v={dateTime(b.ends_at, i18n.language)} />
-              {b.quantity && <Pair k={t('equipment.quantity')} v={`${money(b.quantity)} ${b.unit ?? ''}`} />}
+              {b.quantity && <Pair k={t('equipment.quantity')} v={b.unit === 'head' ? t('equipment.heads', { n: qty(b.quantity) }) : `${money(b.quantity)} ${b.unit ?? ''}`} />}
               {b.total_price && <Pair k={t('equipment.total')} v={`₹${money(b.total_price)}`} />}
               <Pair k={scope === 'incoming' ? t('equipment.requester') : t('equipment.provider')} v={scope === 'incoming' ? b.requester_name : b.owner_name} />
             </dl>

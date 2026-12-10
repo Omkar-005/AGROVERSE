@@ -14,7 +14,7 @@ import { EmptyState, ErrorState } from '../../components/ui/States'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { money } from '../../lib/format'
+import { money, qty } from '../../lib/format'
 import { toLatLng } from '../../lib/geo'
 import type { Page } from '../../lib/types'
 import { BookingSheet } from './BookingSheet'
@@ -92,7 +92,13 @@ export function EquipmentPage() {
               <StatusPill tone="info">{t('resourceCategories.' + r.category)}</StatusPill>
             </div>
             <p className="text-2xl font-bold text-soil">₹{money(r.rate)} <span className="text-base font-semibold muted">/ {t('equipment.unit.' + r.rate_unit)}</span></p>
-            {r.capacity_quantity && <p className="font-semibold">{t('equipment.capacity', { cap: money(r.capacity_quantity), unit: r.capacity_unit })}</p>}
+            {r.capacity_quantity && (
+              <p className="font-semibold">
+                {r.category_kind === 'labour'
+                  ? t('equipment.crewOf', { n: qty(r.capacity_quantity) })
+                  : t('equipment.capacity', { cap: money(r.capacity_quantity), unit: r.capacity_unit })}
+              </p>
+            )}
             <p className="flex items-center gap-1.5 text-sm muted">
               <Icon name="pin" size={18} />
               {[r.district, r.distance_km !== null ? t('equipment.kmAway', { km: r.distance_km }) : null].filter(Boolean).join(' · ') || r.owner_name}

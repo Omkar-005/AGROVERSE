@@ -93,3 +93,28 @@ class AttendanceRecord(BaseModel):
                 fields=["booking_id", "work_date"], name="attendance_one_per_booking_date"
             ),
         ]
+
+
+class HarvestOperation(BaseModel):
+    """A harvest that has been carried out: when, and how much came off which farms."""
+
+    plan = models.ForeignKey(CropPlan, on_delete=models.CASCADE, related_name="harvests")
+    completed_on = models.DateField()
+    recorded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-completed_on", "-created_at"]
+
+
+class HarvestOperationFarm(BaseModel):
+    operation = models.ForeignKey(HarvestOperation, on_delete=models.CASCADE, related_name="farms")
+    farm = models.ForeignKey(Farm, on_delete=models.PROTECT, related_name="+")
+    farm_name = models.CharField(max_length=120)  # as it was at harvest time
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    unit = models.ForeignKey(Unit, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["operation", "farm"], name="harvest_one_row_per_farm"),
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="harvest_quantity_positive"),
+        ]

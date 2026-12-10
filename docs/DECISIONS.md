@@ -45,3 +45,11 @@ One line each: what was chosen and why.
 - **Phase 3: Sheet back button and swipe.** A sheet pushes a history entry so the hardware Back closes it; a drag handle (touch, 44px) dismisses by swiping down 90 px. Applies to every sheet in the app. Not yet exercised on a real touch device: only built and typechecked.
 - **Phase 3: geographic search needs PostGIS.** `lat`/`lng`/`radius_km` use `coordination.geo.within_km` (ST_DWithin, distance annotated). Without a location the list is name-ordered and everything else works.
 - **`seed_market` lives in kisanmandi, not `seed_demo`:** `core` must not import a module app, and the lot/listing models are kisanmandi's.
+
+## Phase 5 prerequisites and gate
+- **Labour crews** reuse the storage capacity path: capacity = crew size (unit `head`), booking asks for N heads, non-exclusive, row-locked. Rate unit `head_day` (per worker per day); harvesters stay per hour.
+- **Attendance** lives in fasalmitra (`AttendanceRecord`, keyed by khetisadhan booking id); recorded by the farmer or an FPO with MANAGE consent; shown as person-days on the plan.
+- **Harvest operation** lives in fasalmitra (`HarvestOperation` + per-farm rows) and emits `harvest.completed`. avsheshsetu consumes it, snapshots farms (id + name at harvest) and never imports fasalmitra models; only `fasalmitra.services.operation_summary` and `khetisadhan.services.available_machinery` are called.
+- **No invented residue ratio**: the farmer declares the residue quantity.
+- **Nav**: farmer bottom nav is Home, Market, Work (equipment, labour, crop plans), Residue; Schemes joins in Phase 6 (no control without a backend). Orders moved under Market; Farms/Profile reached from Home and a header profile button. Labels: Work = en "Work", mr "शेतकाम", hi "खेती-काम" (needs native-speaker review).
+- Leaflet pins are a 44x44 divIcon.

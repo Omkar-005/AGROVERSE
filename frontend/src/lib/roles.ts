@@ -11,58 +11,68 @@ export interface NavItem {
 }
 
 const HOME: NavItem = { key: 'home', to: '/home', labelKey: 'nav.home', icon: 'home', match: ['/home'] }
+/** For a farmer, Home also holds "my farms" and the profile: they are reached from Home and the header. */
+const HOME_FARMER: NavItem = {
+  ...HOME, match: ['/home', '/farms', '/profile', '/memberships'],
+}
 const MARKET: NavItem = {
   key: 'market', to: '/listings', labelKey: 'nav.market', icon: 'store',
-  match: ['/listings', '/offers', '/requirements', '/lots'],
+  match: ['/listings', '/offers', '/requirements', '/lots', '/orders'],
 }
-const EQUIPMENT: NavItem = {
-  key: 'equipment', to: '/equipment', labelKey: 'nav.equipment', icon: 'sprout', match: ['/equipment', '/plans'],
+/** Everything about getting the crop off the field: machinery, labour crews, storage, crop plans. */
+const WORK: NavItem = {
+  key: 'work', to: '/equipment', labelKey: 'nav.work', icon: 'truck', match: ['/equipment', '/plans'],
 }
-const ORDERS: NavItem = { key: 'orders', to: '/orders', labelKey: 'nav.orders', icon: 'receipt', match: ['/orders'] }
+const RESIDUE: NavItem = {
+  key: 'residue', to: '/residue', labelKey: 'nav.residue', icon: 'layers', match: ['/residue'],
+}
 const FARMS: NavItem = { key: 'farms', to: '/farms', labelKey: 'nav.farms', icon: 'sprout', match: ['/farms'] }
-const PROFILE: NavItem = {
-  key: 'profile', to: '/profile', labelKey: 'nav.profile', icon: 'user', match: ['/profile', '/memberships'],
-}
 const FPO: NavItem = { key: 'fpo', to: '/fpo', labelKey: 'nav.fpo', icon: 'users', match: ['/fpo'] }
 
 /**
- * The shell is resolved from the role. Only screens that have a working backend are listed.
- * Industrial buyers, labour providers and scheme admins have no module screens yet:
+ * The shell is resolved from the role; at most five bottom tabs. Only screens that have a working
+ * backend are listed: Schemes joins the farmer's five when yojanamitra ships (Phase 6).
+ * Industrial buyers, labour providers' sibling roles and scheme admins have no module screens yet:
  * the market API is agri-buyer only (BUYER = agri_buyer), so showing them a market would 403.
  */
 const NAV: Record<RoleCode, NavItem[]> = {
-  farmer: [HOME, MARKET, EQUIPMENT, ORDERS, FARMS, PROFILE],
-  fpo: [HOME, MARKET, EQUIPMENT, ORDERS, FARMS, FPO],
-  agri_buyer: [HOME, MARKET, ORDERS],
+  farmer: [HOME_FARMER, MARKET, WORK, RESIDUE],
+  fpo: [HOME, MARKET, WORK, FARMS, FPO],
+  agri_buyer: [HOME, MARKET],
   industrial_buyer: [],
-  machinery_provider: [EQUIPMENT],
-  labour_provider: [EQUIPMENT],
+  machinery_provider: [WORK],
+  labour_provider: [WORK],
   scheme_admin: [],
-  platform_admin: [HOME, MARKET, ORDERS, FARMS],
+  platform_admin: [HOME, MARKET, FARMS],
 }
 
 /** Sections inside the Market tab, by what each role's API allows. */
+const ORDERS_TAB = { to: '/orders', labelKey: 'market.tabs.orders' }
 const MARKET_TABS: Record<RoleCode, { to: string; labelKey: string }[]> = {
   farmer: [
     { to: '/listings', labelKey: 'market.tabs.listings' },
     { to: '/offers', labelKey: 'market.tabs.offers' },
     { to: '/lots', labelKey: 'market.tabs.lots' },
+    ORDERS_TAB,
   ],
   fpo: [
     { to: '/listings', labelKey: 'market.tabs.listings' },
     { to: '/lots', labelKey: 'market.tabs.lots' },
+    ORDERS_TAB,
   ],
   agri_buyer: [
     { to: '/listings', labelKey: 'market.tabs.listings' },
     { to: '/offers', labelKey: 'market.tabs.offers' },
     { to: '/requirements', labelKey: 'market.tabs.requirements' },
     { to: '/lots', labelKey: 'market.tabs.lots' },
+    ORDERS_TAB,
   ],
   platform_admin: [
     { to: '/listings', labelKey: 'market.tabs.listings' },
     { to: '/offers', labelKey: 'market.tabs.offers' },
     { to: '/requirements', labelKey: 'market.tabs.requirements' },
     { to: '/lots', labelKey: 'market.tabs.lots' },
+    ORDERS_TAB,
   ],
   industrial_buyer: [],
   machinery_provider: [],

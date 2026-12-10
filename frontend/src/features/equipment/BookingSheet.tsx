@@ -9,7 +9,7 @@ import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import { useDraft } from '../../lib/draft'
-import { dateTime, fromLocalInput, money } from '../../lib/format'
+import { dateTime, fromLocalInput, money, qty } from '../../lib/format'
 import type { Booking, Resource } from './types'
 
 const EMPTY = { start: '', end: '', quantity: '', note: '' }
@@ -47,7 +47,8 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
     },
   })
   if (!resource) return null
-  const storage = resource.category_kind === 'storage'
+  const storage = resource.category_kind !== 'machinery' // storage and crews both book a quantity
+  const crew = resource.category_kind === 'labour'
   const timesOk = draft.start !== '' && draft.end !== '' && new Date(draft.end) > new Date(draft.start)
   const qtyOk = !storage || Number(draft.quantity) > 0
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, [k]: e.target.value })
@@ -66,8 +67,11 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
               <input id="b-to" type="datetime-local" className="input" value={draft.end} onChange={set('end')} />
             </Field>
             {storage && (
-              <Field label={t('equipment.howMuch', { unit })} htmlFor="b-qty" hint={t('equipment.capacityHint', { cap: resource.capacity_quantity, unit })}>
-                <input id="b-qty" className="input" inputMode="decimal" value={draft.quantity} onChange={set('quantity')} />
+              <Field
+                label={crew ? t('equipment.howManyHeads') : t('equipment.howMuch', { unit })} htmlFor="b-qty"
+                hint={crew ? t('equipment.crewHint', { n: qty(resource.capacity_quantity ?? '0') }) : t('equipment.capacityHint', { cap: resource.capacity_quantity, unit })}
+              >
+                <input id="b-qty" className="input" inputMode={crew ? 'numeric' : 'decimal'} value={draft.quantity} onChange={set('quantity')} />
               </Field>
             )}
             <Button variant="accent" icon="chevron" block onClick={() => (timesOk && qtyOk ? setStep(2) : setTouched(true))}>
@@ -79,7 +83,7 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
             <dl className="space-y-2 rounded-[var(--radius-control)] bg-tint-warn p-3">
               <Row k={t('equipment.from')} v={dateTime(fromLocalInput(draft.start), i18n.language)} />
               <Row k={t('equipment.to')} v={dateTime(fromLocalInput(draft.end), i18n.language)} />
-              {storage && <Row k={t('equipment.quantity')} v={`${draft.quantity} ${unit}`} />}
+              {storage && <Row k={t('equipment.quantity')} v={crew ? t('equipment.heads', { n: draft.quantity }) : `${draft.quantity} ${unit}`} />}
               <Row k={t('equipment.rate')} v={`₹${money(resource.rate)} / ${t('equipment.unit.' + resource.rate_unit)}`} />
             </dl>
             <Field label={t('equipment.note')} htmlFor="b-note">

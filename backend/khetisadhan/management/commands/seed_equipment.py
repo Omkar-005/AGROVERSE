@@ -25,8 +25,11 @@ CATALOGUE = [
     ("sprayer", "Boom sprayer 600 L", "350.00", "hour", None),
     ("drone", "Spraying drone 10 L", "900.00", "hour", None),
     ("thresher", "Multi-crop thresher", "500.00", "hour", None),
+    ("transport_vehicle", "Pickup truck (1.5 t)", "900.00", "day", None),
     ("cold_storage", "Cold room, Nashik MIDC", "40.00", "day", "120"),
     ("warehouse", "Dry warehouse, Sinnar", "25.00", "day", "300"),
+    # A crew of 15: capacity is the crew size, priced per worker per day, owned by labour.
+    ("harvest_labour", "Harvest crew of 15", "400.00", "head_day", "15"),
 ]
 
 
@@ -36,13 +39,15 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **opts):
         providers = list(User.objects.filter(role__code="machinery_provider").order_by("phone"))
-        if not providers:
+        crews = list(User.objects.filter(role__code="labour_provider").order_by("phone"))
+        if not providers or not crews:
             raise CommandError("Run `manage.py seed_demo` first.")
-        tonne = Unit.objects.get(code="tonne")
+        tonne, head = Unit.objects.get(code="tonne"), Unit.objects.get(code="head")
         talukas = list(TALUKAS.values())
         made = 0
         for i, (cat, name, rate, rate_unit, cap) in enumerate(CATALOGUE):
-            owner = providers[i % len(providers)]
+            labour = cat == "harvest_labour"
+            owner = crews[i % len(crews)] if labour else providers[i % len(providers)]
             lng, lat = talukas[i % len(talukas)]
             resource, created = Resource.objects.get_or_create(
                 owner=owner,
@@ -54,7 +59,7 @@ class Command(BaseCommand):
                     rate=Decimal(rate),
                     rate_unit=rate_unit,
                     capacity_quantity=Decimal(cap) if cap else None,
-                    capacity_unit=tonne if cap else None,
+                    capacity_unit=(head if labour else tonne) if cap else None,
                     description="Demo resource. Not a real listing.",
                     is_demo_data=True,
                 ),

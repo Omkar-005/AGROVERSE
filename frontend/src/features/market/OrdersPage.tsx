@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MarketTabs } from '../../components/MarketTabs'
 import { PageHeader } from '../../components/PageHeader'
 import { Pager } from '../../components/Pager'
 import { SkeletonCards } from '../../components/ui/Skeleton'
@@ -22,6 +23,7 @@ export function OrdersPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={t('orders.title')} />
+      <MarketTabs />
       {orders.isLoading && <SkeletonCards />}
       {orders.isError && <ErrorState error={orders.error} onRetry={() => void orders.refetch()} />}
       {orders.isSuccess && rows.length === 0 && <EmptyState title={t('orders.empty')} hint={t('orders.emptyHint')} />}

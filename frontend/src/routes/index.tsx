@@ -21,6 +21,8 @@ const BookingsPage = lazy(() => import('../features/equipment/BookingsPage').the
 const MyResourcesPage = lazy(() => import('../features/equipment/MyResourcesPage').then((m) => ({ default: m.MyResourcesPage })))
 const PlansPage = lazy(() => import('../features/plans/PlansPage').then((m) => ({ default: m.PlansPage })))
 const PlanDetailPage = lazy(() => import('../features/plans/PlanDetailPage').then((m) => ({ default: m.PlanDetailPage })))
+const ResiduePage = lazy(() => import('../features/residue/ResiduePage').then((m) => ({ default: m.ResiduePage })))
+const ResidueDetailPage = lazy(() => import('../features/residue/ResidueDetailPage').then((m) => ({ default: m.ResidueDetailPage })))
 const HomePage = lazy(() => import('../features/home/HomePage').then((m) => ({ default: m.HomePage })))
 
 function PublicOnly() {
@@ -88,6 +90,8 @@ export const router = createBrowserRouter([
       { path: '/equipment/mine', element: <RoleGate><MyResourcesPage /></RoleGate> },
       { path: '/plans', element: <RoleGate><PlansPage /></RoleGate> },
       { path: '/plans/:id', element: <RoleGate><PlanDetailPage /></RoleGate> },
+      { path: '/residue', element: <RoleGate><ResiduePage /></RoleGate> },
+      { path: '/residue/:id', element: <RoleGate><ResidueDetailPage /></RoleGate> },
       { path: '/orders', element: <RoleGate><OrdersPage /></RoleGate> },
       { path: '/orders/:id', element: <RoleGate><OrderDetailPage /></RoleGate> },
     ],

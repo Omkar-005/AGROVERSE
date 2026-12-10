@@ -16,6 +16,8 @@ from .models import (
     AttendanceRecord,
     CropPlan,
     HarvestDateChange,
+    HarvestOperation,
+    HarvestOperationFarm,
     PlanBooking,
     SaleCommitment,
 )
@@ -178,3 +180,60 @@ def person_days(booking_id) -> int:
         ]
         or 0
     )
+
+
+# ---- harvest completion ------------------------------------------------------------------------
+
+
+def complete_harvest(plan_id, actor, completed_on: date, farm_rows: list[dict]) -> HarvestOperation:
+    """Record a finished harvest and announce it (`harvest.completed`) for other modules."""
+    if not farm_rows:
+        raise PlanRuleError("Say which farms were harvested.", code="no_farms")
+    with transaction.atomic():
+        plan = CropPlan.objects.select_for_update().get(pk=plan_id)
+        if plan.farmer.user_id != actor.id:
+            raise PlanRuleError("Only the farmer who owns this plan records its harvest.")
+        op = HarvestOperation.objects.create(
+            plan=plan, completed_on=completed_on, recorded_by=actor
+        )
+        seen = set()
+        for row in farm_rows:
+            farm = row["farm"]
+            if farm.owner_id != plan.farmer_id:
+                raise PlanRuleError("That is not your farm.", code="not_your_farm")
+            if farm.pk in seen:
+                raise PlanRuleError("List each farm once.", code="duplicate_farm")
+            seen.add(farm.pk)
+            HarvestOperationFarm.objects.create(
+                operation=op, farm=farm, farm_name=farm.name,
+                quantity=row["quantity"], unit=row["unit"],
+            )  # fmt: skip
+        emit(
+            "harvest.completed", "fasalmitra",
+            {
+                "operation_id": str(op.pk), "plan_id": str(plan.pk),
+                "farmer_id": str(plan.farmer_id), "crop_code": plan.crop_code,
+                "completed_on": completed_on.isoformat(),
+                "farms": [
+                    {"farm_id": str(f.farm_id), "name": f.farm_name,
+                     "quantity": str(f.quantity), "unit": f.unit.code}
+                    for f in op.farms.select_related("unit")
+                ],
+            },
+            aggregate_type="HarvestOperation", aggregate_id=op.pk,
+        )  # fmt: skip
+    return op
+
+
+def operation_summary(operation_id) -> dict | None:
+    """Cross-module read for the residue trace."""
+    op = HarvestOperation.objects.select_related("plan").filter(pk=operation_id).first()
+    if op is None:
+        return None
+    return {
+        "id": str(op.pk),
+        "plan_id": str(op.plan_id),
+        "plan_name": op.plan.name,
+        "crop": op.plan.crop_code,
+        "completed_on": op.completed_on.isoformat(),
+    }

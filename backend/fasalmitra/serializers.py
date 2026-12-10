@@ -1,11 +1,13 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
-from core.models import Farm
+from core.models import Farm, Unit
 from core.serializers import RejectStatusWritesMixin
 from khetisadhan import services as equipment
 
 from . import services
-from .models import AttendanceRecord, CropPlan, SaleCommitment
+from .models import AttendanceRecord, CropPlan, HarvestOperation, SaleCommitment
 
 
 class CommitmentSerializer(serializers.ModelSerializer):
@@ -95,3 +97,33 @@ class AttendanceInputSerializer(serializers.Serializer):
     work_date = serializers.DateField()
     workers_present = serializers.IntegerField(min_value=0, max_value=1000)
     note = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+
+class HarvestFarmInputSerializer(serializers.Serializer):
+    farm = serializers.PrimaryKeyRelatedField(queryset=Farm.objects.all())
+    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
+    unit = serializers.SlugRelatedField(slug_field="code", queryset=Unit.objects.all())
+
+
+class CompleteHarvestSerializer(serializers.Serializer):
+    completed_on = serializers.DateField()
+    farms = HarvestFarmInputSerializer(many=True, allow_empty=False)
+
+
+class HarvestOperationSerializer(serializers.ModelSerializer):
+    farms = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HarvestOperation
+        fields = ["id", "plan", "completed_on", "farms"]
+
+    def get_farms(self, op) -> list[dict]:
+        return [
+            {
+                "farm_id": str(f.farm_id),
+                "name": f.farm_name,
+                "quantity": str(f.quantity),
+                "unit": f.unit.code,
+            }
+            for f in op.farms.select_related("unit")
+        ]
