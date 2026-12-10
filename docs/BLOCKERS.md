@@ -29,3 +29,6 @@
 - **PoCRA (Nanaji Deshmukh Krishi Sanjivani)**: MahaDBT notice says new applications moved to https://dbt-ndksp.mahapocra.gov.in (not read). Not seeded.
 - **Not attempted yet**: KCC, Soil Health Card, MIDH, AIF, FPO scheme, PKVY, Namo Shetkari, Saur Krishi Pump, Vyaj Savlat, Falbag Lagvad, Apghat Suraksha.
 - Tooling limit: official sites often return empty/JS pages or block the fetch layer; a human browser read may be faster for PM-KISAN, PMFBY and PM-KUSUM.
+
+- (2026-12-10) eparlib.sansad.in refuses connections (ECONNREFUSED 164.100.166.186:443) from this environment, so the Lok Sabha size-class PDFs and any Parliament answers for PM-KISAN / PM-KUSUM could not be read. Size classes recorded as user-supplied. PIB (pib.gov.in) not yet tried.
+- The SMAM/PDMC "small and marginal" blocker above is resolved by the user-supplied size classes (see DECISIONS.md), with the owned-vs-operational-area limitation.
