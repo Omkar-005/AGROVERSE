@@ -38,3 +38,15 @@ export function dateOnly(isoDate: string, lng: string): string {
   // Build in UTC and format in UTC so the day never shifts with the viewer's time zone.
   return new Intl.DateTimeFormat(`${base}-IN-u-nu-latn`, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
 }
+
+/** ISO instant -> value for <input type="datetime-local"> in the device's time zone. */
+export function toLocalInput(iso: string): string {
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** <input type="datetime-local"> value (device time zone) -> ISO instant the API wants. */
+export function fromLocalInput(v: string): string {
+  return new Date(v).toISOString()
+}

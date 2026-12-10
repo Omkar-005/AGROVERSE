@@ -16,6 +16,9 @@ const OrdersPage = lazy(() => import('../features/market/OrdersPage').then((m) =
 const OffersPage = lazy(() => import('../features/market/OffersPage').then((m) => ({ default: m.OffersPage })))
 const RequirementsPage = lazy(() => import('../features/market/RequirementsPage').then((m) => ({ default: m.RequirementsPage })))
 const LotsPage = lazy(() => import('../features/market/LotsPage').then((m) => ({ default: m.LotsPage })))
+const EquipmentPage = lazy(() => import('../features/equipment/EquipmentPage').then((m) => ({ default: m.EquipmentPage })))
+const BookingsPage = lazy(() => import('../features/equipment/BookingsPage').then((m) => ({ default: m.BookingsPage })))
+const MyResourcesPage = lazy(() => import('../features/equipment/MyResourcesPage').then((m) => ({ default: m.MyResourcesPage })))
 const HomePage = lazy(() => import('../features/home/HomePage').then((m) => ({ default: m.HomePage })))
 
 function PublicOnly() {
@@ -78,6 +81,9 @@ export const router = createBrowserRouter([
       { path: '/memberships', element: <RoleGate><MembershipsPage /></RoleGate> },
       { path: '/fpo', element: <RoleGate><FpoPage /></RoleGate> },
       { path: '/listings', element: <RoleGate><ListingsPage /></RoleGate> },
+      { path: '/equipment', element: <RoleGate><EquipmentPage /></RoleGate> },
+      { path: '/equipment/bookings', element: <RoleGate><BookingsPage /></RoleGate> },
+      { path: '/equipment/mine', element: <RoleGate><MyResourcesPage /></RoleGate> },
       { path: '/orders', element: <RoleGate><OrdersPage /></RoleGate> },
       { path: '/orders/:id', element: <RoleGate><OrderDetailPage /></RoleGate> },
     ],

@@ -1,0 +1,51 @@
+import type { GeoPoint } from '../../lib/types'
+
+export interface Category {
+  code: string
+  name: string
+  kind: 'machinery' | 'storage'
+}
+
+export interface Resource {
+  id: string
+  owner_id: string
+  owner_name: string
+  category: string
+  category_kind: 'machinery' | 'storage'
+  name: string
+  description: string
+  location: GeoPoint
+  district: string
+  rate: string
+  rate_unit: 'hour' | 'day'
+  capacity_quantity: string | null
+  capacity_unit: string | null
+  is_active: boolean
+  is_demo_data: boolean
+  distance_km: number | null
+}
+
+export interface Booking {
+  id: string
+  resource: string
+  resource_name: string
+  category: string
+  owner_name: string
+  requester_name: string
+  starts_at: string
+  ends_at: string
+  quantity: string | null
+  unit: string | null
+  status: 'requested' | 'confirmed' | 'rejected' | 'cancelled' | 'completed'
+  note: string
+  total_price: string | null
+  decision_note: string
+  transitions: ('approve' | 'reject' | 'cancel' | 'complete')[]
+  is_demo_data: boolean
+}
+
+export interface Window {
+  id: string
+  starts_at: string
+  ends_at: string
+}

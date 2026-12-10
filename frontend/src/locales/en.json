@@ -27,7 +27,8 @@
     "prev": "Previous",
     "next": "Next",
     "page": "Page {{n}}",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back"
   },
   "nav": {
     "profile": "Profile",
@@ -41,7 +42,8 @@
     "home": "Home",
     "market": "Market",
     "main": "Main menu",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "equipment": "Equipment"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -464,6 +466,108 @@
     "listing_no_longer_open": "A listing in this order is no longer open.",
     "listing_not_open_orders": "This listing is not open for orders.",
     "listing_not_open_offers": "This listing is not open for offers.",
-    "payment_exceeds_total": "This would take your payments above the order total. Recorded: ₹{{declared}}. Still open: ₹{{remaining}}."
+    "payment_exceeds_total": "This would take your payments above the order total. Recorded: ₹{{declared}}. Still open: ₹{{remaining}}.",
+    "booking_conflict": "{{resource}} is already booked from {{starts_at}} to {{ends_at}}. Pick another time.",
+    "outside_availability": "The provider has not made it available in that period.",
+    "storage_capacity_exceeded": "Not enough storage is free in that period. Free: {{free}}.",
+    "booking_not_pending": "This request has already been decided.",
+    "booking_not_cancellable": "This booking can no longer be cancelled.",
+    "booking_not_confirmed": "Only a confirmed booking can be marked done.",
+    "end_after_start": "The end must be after the start.",
+    "in_the_past": "That period is already over.",
+    "own_resource": "You cannot book your own resource.",
+    "resource_inactive": "This resource is not available.",
+    "quantity_required": "Enter how much you want to store."
+  },
+  "equipment": {
+    "title": "Equipment & storage",
+    "tabs": {
+      "find": "Find",
+      "bookings": "Bookings",
+      "mine": "My resources"
+    },
+    "category": "Type",
+    "all": "All",
+    "nearMe": "Near me",
+    "clearNear": "Show all",
+    "noGps": "Could not get your location. The list still works without it.",
+    "empty": "Nothing found",
+    "emptyHint": "Try another type or clear the location filter.",
+    "mapFallback": "Map not loading? Use the list below.",
+    "kmAway": "{{km}} km away",
+    "by": "Provided by {{name}}",
+    "capacity": "Capacity {{cap}} {{unit}}",
+    "unit": {
+      "hour": "hour",
+      "day": "day"
+    },
+    "requestBooking": "Request booking",
+    "from": "From",
+    "to": "To",
+    "quantity": "Quantity",
+    "howMuch": "How much to store ({{unit}})",
+    "capacityHint": "Room capacity: {{cap}} {{unit}}",
+    "review": "Review",
+    "rate": "Rate",
+    "note": "Note for the provider (optional)",
+    "priceNote": "The provider confirms the booking. You pay the provider directly.",
+    "sendRequest": "Send request",
+    "needTime": "Choose a start time",
+    "endAfterStart": "The end must be after the start",
+    "requested": "Request sent",
+    "scope": "Show",
+    "scopes": {
+      "mine": "My requests",
+      "incoming": "For my resources"
+    },
+    "noBookings": "No bookings yet",
+    "noBookingsHint": "Requests you send or receive appear here.",
+    "status": {
+      "requested": "Waiting",
+      "confirmed": "Confirmed",
+      "rejected": "Declined",
+      "cancelled": "Cancelled",
+      "completed": "Done"
+    },
+    "total": "Estimated total",
+    "requester": "Requested by",
+    "provider": "Provider",
+    "approve": "Approve",
+    "reject": "Decline",
+    "cancel": "Cancel booking",
+    "complete": "Mark done",
+    "done": {
+      "approve": "Booking approved",
+      "reject": "Booking declined",
+      "cancel": "Booking cancelled",
+      "complete": "Booking marked done"
+    },
+    "addResource": "Add a resource",
+    "step": "Step {{n}} of {{total}}",
+    "name": "Name",
+    "capacityTonne": "Capacity (tonne)",
+    "rateLabel": "Rate (₹)",
+    "ratePer": "Charged per",
+    "pinHint": "Tap the map where it is kept.",
+    "pinSet": "Location set",
+    "pinMissing": "No location yet",
+    "save": "Save resource",
+    "resourceAdded": "Resource added",
+    "noneMine": "You have no resources yet",
+    "noneMineHint": "Add a tractor, harvester or storage room so farmers can find it.",
+    "availability": "Availability",
+    "availabilityHint": "Add the periods it can be booked. With none added it is bookable at any time.",
+    "addWindow": "Add period",
+    "remove": "Remove"
+  },
+  "resourceCategories": {
+    "tractor": "Tractor",
+    "harvester": "Combine harvester",
+    "rotavator": "Rotavator",
+    "sprayer": "Sprayer",
+    "thresher": "Thresher",
+    "drone": "Spraying drone",
+    "cold_storage": "Cold storage",
+    "warehouse": "Warehouse"
   }
 }

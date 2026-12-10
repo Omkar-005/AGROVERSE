@@ -31,3 +31,16 @@ Errors: 400 validation, 401 unauthenticated, 403 wrong role (or visible-but-read
 | POST | `notifications/{id}/mark-read/` | owner | |
 
 Every resource carries `is_demo_data`. Writing a `status` field is rejected (`400`); state changes are named action endpoints.
+
+## Equipment and storage (`/api/v1/equipment/`, khetisadhan)
+| Method + path | Who | Notes |
+|---|---|---|
+| `GET categories/` | any signed-in | reference data |
+| `GET resources/` | farmer, FPO, provider, admin | filters: `category`, `kind`, `lat`+`lng`+`radius_km` (PostGIS), `free_from`+`free_to` (ISO 8601 with zone), `mine=1`. Active resources only (a provider also sees their own). |
+| `POST resources/`, `PATCH/DELETE resources/{id}/` | machinery provider, owner only | storage categories need `capacity_quantity` + `capacity_unit` |
+| `GET/POST resources/{id}/availability/`, `DELETE availability/{id}/` | owner writes | no windows = always bookable |
+| `GET bookings/?scope=mine\|incoming` | farmer, FPO, provider | each booking carries `transitions`: the actions the caller may take now |
+| `POST bookings/` | farmer, FPO | `Idempotency-Key` header makes it retry-safe. Machinery: refused 409 up front if a confirmed booking overlaps. Storage: `quantity` required. |
+| `POST bookings/{id}/approve/` `reject/` `complete/` | provider (owner) | **approve returns 409 `booking_conflict` with `{resource, starts_at, ends_at}` of the conflicting window**, or 409 `storage_capacity_exceeded` with `{free}` |
+| `POST bookings/{id}/cancel/` | requester or provider | |
+Errors: `{detail, code, params}`; `status` is never writable. Emits `booking.confirmed` / `booking.cancelled` on the outbox.

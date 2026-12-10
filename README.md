@@ -7,7 +7,7 @@ One platform, five modules, one coordination layer, one database (Django 5 + Rea
 | Module | Purpose | Status |
 |---|---|---|
 | kisanmandi | farmer-buyer marketplace | Phase 2 (built; verified on a Postgres shim, not yet under Docker) |
-| khetisadhan | shared machinery and infrastructure | Phase 3 (not started) |
+| khetisadhan | shared machinery and storage: catalogue, availability, geographic search, bookings with provider approval, storage capacity | Phase 3 (built; DB-level exclusion proof pending Docker, see docs/VERIFY_ON_DOCKER.md) |
 | fasalmitra | labour and harvest coordination | Phase 4 (not started) |
 | avsheshsetu | agricultural residue to industry | Phase 5 (not started) |
 | yojanamitra | government scheme discovery | Phase 6 (not started) |

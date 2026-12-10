@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
@@ -9,6 +9,26 @@ export function Sheet({
 }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
+  const [drag, setDrag] = useState(0)
+  const startY = useRef<number | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  // Hardware back button: opening a sheet pushes a history entry; Back pops it and closes the sheet.
+  // Closing by any other means removes the entry again so history does not fill with dead sheets.
+  useEffect(() => {
+    if (!open) return
+    const marker = { sheet: Math.random() }
+    history.pushState(marker, '')
+    let closedByBack = false
+    const onPop = () => { closedByBack = true; onCloseRef.current() }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      if (!closedByBack && history.state && history.state.sheet === marker.sheet) history.back()
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
@@ -45,9 +65,18 @@ export function Sheet({
       <div
         ref={ref} role="dialog" aria-modal="true" aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-[24px] bg-paper p-5 shadow-[var(--shadow-raised)] md:max-w-lg md:rounded-[var(--radius-card)]"
-        style={{ animation: 'sheet-in 0.22s ease-out both' }}
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-[24px] bg-paper px-5 pb-5 shadow-[var(--shadow-raised)] md:max-w-lg md:rounded-[var(--radius-card)]"
+        style={drag ? { transform: `translateY(${drag}px)` } : { animation: 'sheet-in 0.22s ease-out both' }}
       >
+        {/* Swipe-down handle (touch only): drag 90px or more to dismiss. */}
+        <div
+          className="flex h-11 touch-none items-center justify-center md:hidden" aria-hidden="true"
+          onTouchStart={(e) => { startY.current = e.touches[0].clientY }}
+          onTouchMove={(e) => { if (startY.current !== null) setDrag(Math.max(0, e.touches[0].clientY - startY.current)) }}
+          onTouchEnd={() => { const far = drag > 90; startY.current = null; setDrag(0); if (far) onClose() }}
+        >
+          <span className="h-1.5 w-12 rounded-full bg-line" />
+        </div>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-xl text-field">{title}</h2>
           <button type="button" className="btn btn-ghost !px-2" onClick={onClose} aria-label={t('common.close')}>

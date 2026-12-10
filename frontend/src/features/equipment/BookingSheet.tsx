@@ -1,0 +1,109 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+import { ErrorList } from '../../components/ErrorList'
+import { Field } from '../../components/Field'
+import { Button } from '../../components/ui/Button'
+import { Sheet } from '../../components/ui/Sheet'
+import { useToast } from '../../components/ui/Toast'
+import { api } from '../../lib/api'
+import { useDraft } from '../../lib/draft'
+import { fromLocalInput, money } from '../../lib/format'
+import type { Booking, Resource } from './types'
+
+const EMPTY = { start: '', end: '', quantity: '', note: '' }
+
+/** Two steps on a phone: when (and how much), then review and send. One thumb, one action each. */
+export function BookingSheet({ resource, onClose }: { resource: Resource | null; onClose: () => void }) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const [step, setStep] = useState<1 | 2>(1)
+  const [draft, setDraft, clearDraft] = useDraft(`booking.${resource?.id ?? 'none'}`, EMPTY)
+  const key = useRef(crypto.randomUUID())
+  const [touched, setTouched] = useState(false)
+  const send = useMutation({
+    mutationFn: () =>
+      api<Booking>('/equipment/bookings/', {
+        method: 'POST',
+        idempotencyKey: key.current, // a dropped connection can resend this safely
+        body: {
+          resource: resource!.id,
+          starts_at: fromLocalInput(draft.start),
+          ends_at: fromLocalInput(draft.end),
+          ...(resource!.category_kind === 'storage' ? { quantity: draft.quantity } : {}),
+          note: draft.note,
+        },
+      }),
+    onSuccess: () => {
+      clearDraft()
+      key.current = crypto.randomUUID()
+      void qc.invalidateQueries({ queryKey: ['bookings'] })
+      toast(t('equipment.requested'))
+      onClose()
+      navigate('/equipment/bookings')
+    },
+  })
+  if (!resource) return null
+  const storage = resource.category_kind === 'storage'
+  const timesOk = draft.start !== '' && draft.end !== '' && new Date(draft.end) > new Date(draft.start)
+  const qtyOk = !storage || Number(draft.quantity) > 0
+  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, [k]: e.target.value })
+  const unit = resource.capacity_unit ?? ''
+
+  return (
+    <Sheet open title={t('equipment.requestBooking')} onClose={onClose}>
+      <div className="space-y-4">
+        <p className="text-lg font-bold">{resource.name}</p>
+        {step === 1 ? (
+          <>
+            <Field label={t('equipment.from')} htmlFor="b-from" error={touched && !draft.start ? 'equipment.needTime' : undefined}>
+              <input id="b-from" type="datetime-local" className="input" value={draft.start} onChange={set('start')} />
+            </Field>
+            <Field label={t('equipment.to')} htmlFor="b-to" error={touched && draft.start && !timesOk ? 'equipment.endAfterStart' : undefined}>
+              <input id="b-to" type="datetime-local" className="input" value={draft.end} onChange={set('end')} />
+            </Field>
+            {storage && (
+              <Field label={t('equipment.howMuch', { unit })} htmlFor="b-qty" hint={t('equipment.capacityHint', { cap: resource.capacity_quantity, unit })}>
+                <input id="b-qty" className="input" inputMode="decimal" value={draft.quantity} onChange={set('quantity')} />
+              </Field>
+            )}
+            <Button variant="accent" icon="chevron" block onClick={() => (timesOk && qtyOk ? setStep(2) : setTouched(true))}>
+              {t('equipment.review')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <dl className="space-y-2 rounded-[var(--radius-control)] bg-tint-warn p-3">
+              <Row k={t('equipment.from')} v={new Date(draft.start).toLocaleString()} />
+              <Row k={t('equipment.to')} v={new Date(draft.end).toLocaleString()} />
+              {storage && <Row k={t('equipment.quantity')} v={`${draft.quantity} ${unit}`} />}
+              <Row k={t('equipment.rate')} v={`₹${money(resource.rate)} / ${t('equipment.unit.' + resource.rate_unit)}`} />
+            </dl>
+            <Field label={t('equipment.note')} htmlFor="b-note">
+              <input id="b-note" className="input" maxLength={300} value={draft.note} onChange={set('note')} />
+            </Field>
+            <p className="text-sm muted">{t('equipment.priceNote')}</p>
+            <ErrorList error={send.error} />
+            {/* Confirm sits at the bottom, in thumb reach; Back is the quieter action above it. */}
+            <Button variant="secondary" onClick={() => setStep(1)}>{t('common.back')}</Button>
+            <Button variant="accent" icon="check" block loading={send.isPending} onClick={() => send.mutate()}>
+              {t('equipment.sendRequest')}
+            </Button>
+          </>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="muted">{k}</dt>
+      <dd className="text-right font-semibold">{v}</dd>
+    </div>
+  )
+}

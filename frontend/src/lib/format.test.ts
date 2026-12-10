@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { money, qty } from './format'
+import { fromLocalInput, money, qty, toLocalInput } from './format'
 
 describe('money', () => {
   it('groups the Indian way and drops .00', () => {
@@ -33,5 +33,12 @@ describe('dateOnly', () => {
   })
   it('passes through anything that is not a date', () => {
     expect(dateOnly('soon', 'en')).toBe('soon')
+  })
+})
+
+describe('datetime-local helpers', () => {
+  it('round-trips through the device time zone', () => {
+    const iso = '2026-12-20T06:30:00.000Z'
+    expect(fromLocalInput(toLocalInput(iso))).toBe(iso)
   })
 })

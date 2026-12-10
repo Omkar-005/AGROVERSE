@@ -15,6 +15,9 @@ const MARKET: NavItem = {
   key: 'market', to: '/listings', labelKey: 'nav.market', icon: 'store',
   match: ['/listings', '/offers', '/requirements', '/lots'],
 }
+const EQUIPMENT: NavItem = {
+  key: 'equipment', to: '/equipment', labelKey: 'nav.equipment', icon: 'sprout', match: ['/equipment'],
+}
 const ORDERS: NavItem = { key: 'orders', to: '/orders', labelKey: 'nav.orders', icon: 'receipt', match: ['/orders'] }
 const FARMS: NavItem = { key: 'farms', to: '/farms', labelKey: 'nav.farms', icon: 'sprout', match: ['/farms'] }
 const PROFILE: NavItem = {
@@ -24,15 +27,15 @@ const FPO: NavItem = { key: 'fpo', to: '/fpo', labelKey: 'nav.fpo', icon: 'users
 
 /**
  * The shell is resolved from the role. Only screens that have a working backend are listed.
- * Industrial buyers, machinery/labour providers and scheme admins have no module screens yet:
+ * Industrial buyers, labour providers and scheme admins have no module screens yet:
  * the market API is agri-buyer only (BUYER = agri_buyer), so showing them a market would 403.
  */
 const NAV: Record<RoleCode, NavItem[]> = {
-  farmer: [HOME, MARKET, ORDERS, FARMS, PROFILE],
-  fpo: [HOME, MARKET, ORDERS, FARMS, FPO],
+  farmer: [HOME, MARKET, EQUIPMENT, ORDERS, FARMS, PROFILE],
+  fpo: [HOME, MARKET, EQUIPMENT, ORDERS, FARMS, FPO],
   agri_buyer: [HOME, MARKET, ORDERS],
   industrial_buyer: [],
-  machinery_provider: [],
+  machinery_provider: [EQUIPMENT],
   labour_provider: [],
   scheme_admin: [],
   platform_admin: [HOME, MARKET, ORDERS, FARMS],
@@ -76,7 +79,7 @@ export function marketTabsFor(role: RoleCode) {
 }
 
 export function homeFor(role: RoleCode): string {
-  return NAV[role].length ? '/home' : '/welcome'
+  return NAV[role][0]?.to ?? '/welcome'
 }
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/')

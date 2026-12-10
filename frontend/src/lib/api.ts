@@ -79,12 +79,15 @@ interface Options {
   body?: unknown
   auth?: boolean
   language?: string
+  /** Retry-safe mutations: the server replays the first outcome for a repeated key. */
+  idempotencyKey?: string
 }
 
 export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
   const { method = 'GET', body, auth = true } = opts
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey
   const tokens = tokenStore.get()
   if (auth && tokens) headers.Authorization = `Bearer ${tokens.access}`
   const res = await fetch(`/api/v1${path}`, {

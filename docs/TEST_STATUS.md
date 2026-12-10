@@ -12,7 +12,15 @@ Every test, where it ran, and the result. Nothing is listed as passing unless it
 
 The shim lives outside the repo (scratchpad) and is not part of the project.
 
-## Backend, shim run (138 passed, 1 failed, 1 skipped)
+## Phase 3 run (shim): 158 passed, 1 expected failure, 3 skipped; `ruff check .` clean
+
+`pytest -rs` skips, all for the same stated reason (need real PostGIS / btree_gist, i.e. Docker): `test_database_refuses_two_confirmed_bookings_over_one_interval` (**the DB-level half of the Phase 3 gate**), `test_geographic_search_orders_by_distance_and_applies_the_radius`, `test_matches_are_ranked_and_explained_with_translatable_keys`. The one failure is still the extensions test. `tests/test_khetisadhan.py`: 16 tests, 14 pass, 2 skip. Passing on the shim: API 409 naming the conflicting window (`code: booking_conflict`, params resource/starts_at/ends_at), 3 concurrent approvals over overlapping windows confirm exactly one, storage capacity (peak overlap, 409 with `free`), 4 concurrent storage approvals never exceed capacity, availability windows, ownership/role rules, status not writable, non-geo search with free-window filter, idempotent create (retry replays; 3 concurrent retries create one; errors not stored).
+
+**What the gate does and does not prove here.** The service takes a row lock on the resource, so the API/concurrency half is proven on real PG 16. The `EXCLUDE USING gist` constraint `booking_no_overlap_when_confirmed` is in the migration but the shim cannot create it (no `btree_gist`), so *the database refusing a raw overlapping insert is unproven on this machine*. The scratch shim skips ExclusionConstraint SQL; the test detects the missing constraint and skips rather than passing. Prove it with `docs/VERIFY_ON_DOCKER.md` step 3.
+
+Stalled-run note: no hang occurred in the Phase 3 runs (112 s full suite). If one recurs, capture `pytest --timeout` / `py-spy dump` before killing (see VERIFY_ON_DOCKER.md).
+
+## Backend, shim run, before Phase 3 (138 passed, 1 failed, 1 skipped)
 
 | File | Passed | Failed | Notes |
 |---|---|---|---|
@@ -84,6 +92,7 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
 | Sale lots with items: FPO view (5 farmers, 36 quintal), add-listing picker, buyer view, buy whole lot, order with per-farmer lines (sums checked: 64800.00) | viewed | - | - | - |
 | Match results | UNRUN (needs PostGIS) | | | |
+| **Phase 3** Equipment: find (list/map/near me), request-booking sheet (2 steps), bookings cards (mine / for my resources), my resources + add-resource sheet (3 steps, map pin), availability sheet | **UNRUN at 360px: built, typechecked, unit-tested; not yet viewed in the browser** (the dev server needed a restart onto the new backend and that was not permitted this session) | - | - | - |
 | Keyboard / focus pass (real key presses, desktop width, mr) | done for: sheet focus trap, Escape + focus return, skip link, focus ring on nav/buttons. NOT done: tab order on every screen, native date/select pickers | | | |
 
 Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.
@@ -113,6 +122,10 @@ Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; th
 5. As a farmer, open one of your open listings' matches (`GET /api/v1/market/listings/{id}/matches/`): it lists the buyer requirements that listing would satisfy; a non-farmer gets 403.
 6. Pass = steps 3 to 5 hold and the automated twin passes under `make test`. Record the date and result here.
 
+## Frontend payload budget (standing rule: 300 KB per screen's initial load), recorded after Phase 3
+Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipment page chunk 2.7 KB, Bookings 1.6 KB, My resources 2.4 KB, Sheet 1.3 KB; Leaflet map chunk 50.8 KB (lazy, only when a map shows). **JS+CSS for an equipment screen is about 185 KB: within budget.** The entry chunk carries all three locales and all shared code.
+**Over budget, not fixed:** web fonts. Mukta Devanagari 400/600/700 are 99/103/105 KB woff2 (about 307 KB) plus Latin weights (about 63 KB); a Marathi or Hindi first load therefore transfers about 550 KB on this screen before caching. Options for the user: drop the 700 weight, subset the Devanagari fonts, or use the system Devanagari font on Android. Not changed without a decision.
+
 ## Not verified (stated, not silent)
 - Native browser pickers (`<input type="date">`, `<select>`) are unverified: their open state is drawn by the browser, is not reachable by the automation used here, and was never keyboard-operated in the pass. Their closed state and labels were viewed.
 - Tab order was not walked screen by screen.
@@ -122,7 +135,7 @@ Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; th
 |---|---|---|
 | 1 Foundation | register, login, farm with map point, persists; other farmer blocked; FPO consent/revocation; test_boundaries | passes on shim (browser run + tests); real: unrun |
 | 2 kisanmandi | no overselling under concurrent confirmation | passes on shim; matching + real run: unrun |
-| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | not started |
+| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | API 409 + concurrency pass on shim; DB-level refusal UNPROVEN (needs btree_gist, Docker); 360px Marathi view UNRUN, so **gate not passed** |
 | 4 fasalmitra | harvest date change flags bookings for re-confirmation | not started |
 | 5 avsheshsetu | residue batch traces to harvest operation and farms | not started |
 | 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |
