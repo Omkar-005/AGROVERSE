@@ -17,3 +17,15 @@
 - **Push notifications:** in-app `Notification` always; optional self-hosted ntfy via `NTFY_BASE_URL` (no account).
 - **Payments:** no gateway. `PaymentRecord` holds a UPI reference the parties type in; the seller acknowledges.
 - **Map tiles:** Leaflet uses openstreetmap.org tiles directly (no key). OSM's usage policy discourages heavy production use; self-host tiles before launch.
+
+## Phase 6 scheme sourcing (2026-12-10)
+- **PM-KISAN** (pmkisan.gov.in): fetch fails TLS certificate verification ("unable to verify the first certificate"). I did not bypass verification. Not seeded. Need: the guideline text read in a browser, or the certificate issue resolved.
+- **PMFBY** (pmfby.gov.in): home page is a JavaScript shell (81 characters), no readable text or links. Not seeded. Needs a browser read or direct guideline URLs.
+- **PM-KUSUM** (mnre.gov.in): home returns empty content; www host has a certificate hostname mismatch. No scheme page reached. Not seeded.
+- **Crop Residue Management**: not on rkvy.da.gov.in, agriwelfare.gov.in or agrimachinery.nic.in as a scheme page. Likely on farmech.dac.gov.in (not read). Note SMAM 2026 Annexure-I does list residue equipment (stubble shaver etc.) under 4.1(a), so residue machinery is reachable through SMAM until the separate scheme is sourced. Not seeded as its own scheme.
+- **SMAM / PDMC numeric small-and-marginal threshold**: not in the extracted guideline text. Rule left null; the profile cannot decide the 50/40 and 55/45 tiers until this is sourced (do not assume 2 ha).
+- **MahaDBT mechanization**: subsidy percentages are not on the state pages. The state "GR" link serves the superseded central SMAM 2018-19 guideline. Percentages null. Portal reopening has no date, so status is "unknown": under the spec an unverified status keeps it out of all three groups until resolved.
+- **PMKSY site staleness**: pages say "Last Update on: 12 Jun 2019". Decision needed: does "stale" mean site date or guideline date? Using the 2023 guideline date unless told otherwise.
+- **PoCRA (Nanaji Deshmukh Krishi Sanjivani)**: MahaDBT notice says new applications moved to https://dbt-ndksp.mahapocra.gov.in (not read). Not seeded.
+- **Not attempted yet**: KCC, Soil Health Card, MIDH, AIF, FPO scheme, PKVY, Namo Shetkari, Saur Krishi Pump, Vyaj Savlat, Falbag Lagvad, Apghat Suraksha.
+- Tooling limit: official sites often return empty/JS pages or block the fetch layer; a human browser read may be faster for PM-KISAN, PMFBY and PM-KUSUM.
