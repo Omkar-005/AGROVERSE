@@ -16,6 +16,7 @@ from django.db import IntegrityError, connection, transaction
 from core.models import Unit
 from khetisadhan import services
 from khetisadhan.models import AvailabilityWindow, Booking, Resource, ResourceCategory
+from khetisadhan.services import iso
 
 from .conftest import client_for
 from .factories import FarmerProfileFactory, UserFactory
@@ -374,3 +375,66 @@ def test_an_error_is_not_stored_so_a_corrected_retry_with_the_key_works():
     )
     ok = {"resource": str(r.pk), "starts_at": at(5).isoformat(), "ends_at": at(6).isoformat()}
     assert fc.post("/api/v1/equipment/bookings/", ok, format="json", headers=h).status_code == 201
+
+
+# ---- the `exclusive` flag is service-set only; capacity N refuses the N+1th ---------------------
+
+
+@TXN
+def test_a_client_cannot_set_exclusive_or_status_through_any_endpoint():
+    r = make_resource()  # machinery
+    s = make_storage("100")
+    fc = client_for(FarmerProfileFactory().user)
+    sent = {"exclusive": False, "total_price": "1.00"}
+    body = {
+        "resource": str(r.pk),
+        "starts_at": at(0).isoformat(),
+        "ends_at": at(2).isoformat(),
+        **sent,
+    }
+    res = fc.post("/api/v1/equipment/bookings/", body, format="json")
+    assert res.status_code == 201, res.content
+    assert Booking.objects.get(pk=res.json()["id"]).exclusive is True  # machinery stays exclusive
+    assert Booking.objects.get(pk=res.json()["id"]).total_price == Decimal("1200.00")  # 2h x 600
+    assert "exclusive" not in res.json()
+    # the other direction: storage cannot be made exclusive; status is refused on create
+    body = {"resource": str(s.pk), "starts_at": at(0).isoformat(), "ends_at": at(9).isoformat(),
+            "quantity": "10", "exclusive": True}  # fmt: skip
+    res = fc.post("/api/v1/equipment/bookings/", body, format="json")
+    assert Booking.objects.get(pk=res.json()["id"]).exclusive is False
+    assert (
+        fc.post(
+            "/api/v1/equipment/bookings/", {**body, "status": "confirmed"}, format="json"
+        ).status_code
+        == 400
+    )
+    owner = client_for(r.owner)
+    assert (
+        owner.patch(
+            f"/api/v1/equipment/resources/{r.pk}/", {"exclusive": False}, format="json"
+        ).status_code
+        == 200
+    )
+    assert not hasattr(Resource, "exclusive")
+
+
+@TXN
+def test_storage_of_capacity_n_refuses_the_next_overlapping_booking_naming_capacity_and_window():
+    s = make_storage("100")
+    rows = [booking(s, 0, 24, quantity=Decimal("50"), exclusive=False) for _ in range(3)]
+    owner = client_for(s.owner)
+    assert owner.post(f"/api/v1/equipment/bookings/{rows[0].pk}/approve/").status_code == 200
+    assert (
+        owner.post(f"/api/v1/equipment/bookings/{rows[1].pk}/approve/").status_code == 200
+    )  # 100/100
+    res = owner.post(f"/api/v1/equipment/bookings/{rows[2].pk}/approve/")
+    assert res.status_code == 409
+    body = res.json()
+    assert body["code"] == "storage_capacity_exceeded"
+    assert body["params"]["capacity"] == "100.000" and body["params"]["free"] == "0.000"
+    assert body["params"]["starts_at"] == iso(rows[2].starts_at) and body["params"][
+        "ends_at"
+    ] == iso(rows[2].ends_at)
+    assert "100.000" in body["detail"] and f"{rows[2].starts_at:%Y-%m-%d %H:%M}" in body["detail"]
+    rows[2].refresh_from_db()
+    assert rows[2].status == Booking.REQUESTED

@@ -1,10 +1,5 @@
 @import 'leaflet/dist/leaflet.css';
-@import '@fontsource/mukta/latin-400.css';
-@import '@fontsource/mukta/latin-600.css';
-@import '@fontsource/mukta/latin-700.css';
-@import '@fontsource/mukta/devanagari-400.css';
-@import '@fontsource/mukta/devanagari-600.css';
-@import '@fontsource/mukta/devanagari-700.css';
+@import './styles/fonts.css';
 @import './styles/tokens.css';
 @tailwind base;
 @tailwind components;
@@ -77,3 +72,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* Standing rule: map controls are touch targets too (Leaflet's default is 30px). */
+.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }

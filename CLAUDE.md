@@ -19,7 +19,7 @@ Shared: `core` (identity, farms, FPOs, documents, audit), `coordination` (outbox
 ## Invariants — enforced in PostgreSQL, never only in app code
 Each has a test that attempts the violation concurrently and expects `IntegrityError`.
 1. A produce listing is never committed beyond its quantity (row lock on confirm + CHECK constraint; available quantity is derived).
-2. A resource never holds two confirmed bookings over overlapping times (EXCLUDE on `(resource, tstzrange) WHERE status='confirmed'`; API returns 409).
+2. A resource never holds two confirmed bookings over overlapping times (EXCLUDE on `(resource, tstzrange) WHERE status='confirmed' AND exclusive`; API returns 409. `exclusive` is service-set, never client-writable: true for machinery, false for storage, which is limited by capacity under a resource row lock instead).
 3. A listing is never in two open sale lots (unique partial index).
 
 ## API rules
@@ -43,7 +43,7 @@ Farmers, labour providers and most machinery providers use AGROVERSE on a mid-ra
 - No data table at 360px: below 640px a table becomes a stacked card list, one record per card, label and value paired. No horizontal scrolling of page content, ever.
 - Maps are one-thumb usable: pins at least 44px, pinch-zoom works, and every map view has a list fallback (GPS and tiles fail in the field).
 - Photo upload captures from the camera directly and compresses client-side before upload, target under 300KB per image.
-- Payload budget: no screen's initial load exceeds 300KB transferred. Check the bundle after each phase and record it in `docs/TEST_STATUS.md`. If a library pushes past that, do not add it.
+- Payload budget: JS + CSS no more than 300KB transferred per screen; fonts no more than 200KB on first load only (cached by the service worker after). Check the bundle after each phase and record it in `docs/TEST_STATUS.md`. If a library pushes past that, do not add it.
 - Every mutation is retry-safe with an idempotency key, and every form keeps a local draft, because connections drop mid-submit in the field.
 - Marathi and Hindi strings run longer than English: test at 360px in Marathi, not English.
 - Verification: the screens x width x language table in `docs/TEST_STATUS.md` is the record. A phase gate is not passed until that phase's screens are viewed at 360px in Marathi. Desktop verification may lag; 360px may not.

@@ -9,14 +9,14 @@ import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import { useDraft } from '../../lib/draft'
-import { fromLocalInput, money } from '../../lib/format'
+import { dateTime, fromLocalInput, money } from '../../lib/format'
 import type { Booking, Resource } from './types'
 
 const EMPTY = { start: '', end: '', quantity: '', note: '' }
 
 /** Two steps on a phone: when (and how much), then review and send. One thumb, one action each. */
 export function BookingSheet({ resource, onClose }: { resource: Resource | null; onClose: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const toast = useToast()
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -77,8 +77,8 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
         ) : (
           <>
             <dl className="space-y-2 rounded-[var(--radius-control)] bg-tint-warn p-3">
-              <Row k={t('equipment.from')} v={new Date(draft.start).toLocaleString()} />
-              <Row k={t('equipment.to')} v={new Date(draft.end).toLocaleString()} />
+              <Row k={t('equipment.from')} v={dateTime(fromLocalInput(draft.start), i18n.language)} />
+              <Row k={t('equipment.to')} v={dateTime(fromLocalInput(draft.end), i18n.language)} />
               {storage && <Row k={t('equipment.quantity')} v={`${draft.quantity} ${unit}`} />}
               <Row k={t('equipment.rate')} v={`₹${money(resource.rate)} / ${t('equipment.unit.' + resource.rate_unit)}`} />
             </dl>

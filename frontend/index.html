@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AGROVERSE</title>
+    <!-- Preload the 400 weight only: Latin always, Devanagari only for a returning mr/hi user. -->
+    <link rel="preload" href="/fonts/mukta-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      try {
+        var l = localStorage.getItem('i18nextLng')
+        if (l === 'mr' || l === 'hi') {
+          var k = document.createElement('link')
+          k.rel = 'preload'; k.as = 'font'; k.type = 'font/woff2'; k.crossOrigin = 'anonymous'
+          k.href = '/fonts/mukta-devanagari-400.woff2'
+          document.head.appendChild(k)
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

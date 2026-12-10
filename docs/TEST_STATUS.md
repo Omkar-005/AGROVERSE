@@ -92,7 +92,12 @@ Offers (counter/accept), procurement requirements and match results, FPO sale lo
 | Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
 | Sale lots with items: FPO view (5 farmers, 36 quintal), add-listing picker, buyer view, buy whole lot, order with per-farmer lines (sums checked: 64800.00) | viewed | - | - | - |
 | Match results | UNRUN (needs PostGIS) | | | |
-| **Phase 3** Equipment: find (list/map/near me), request-booking sheet (2 steps), bookings cards (mine / for my resources), my resources + add-resource sheet (3 steps, map pin), availability sheet | **UNRUN at 360px: built, typechecked, unit-tested; not yet viewed in the browser** (the dev server needed a restart onto the new backend and that was not permitted this session) | - | - | - |
+| **Phase 3** Equipment find (chips, list/map toggle, near me, cards) | viewed | - | - | - |
+| Phase 3 request-booking sheet (step 1 dates, step 2 review, send) -> bookings card | viewed | - | - | - |
+| Phase 3 bookings: provider "for my resources" card (approve / decline), 409 conflict message naming the window | viewed (message in Marathi with localised dates) | - | viewed (empty state, tabs) | viewed (empty state; English provider profile pref also seen) |
+| Phase 3 my resources, add-resource sheet (step 1, step 3 map), availability sheet; hardware Back closes the sheet | viewed | - | - | - |
+Phase 3 360px findings, fixed: review step printed a US-format date (now `dateTime` in the UI language); the 409 message printed raw UTC ISO timestamps (ErrorList now formats `starts_at`/`ends_at`); a duplicate English toast appeared beside the translated error (removed); a provider saw both Decline and Cancel on a pending request (Cancel hidden when Decline is offered); Leaflet zoom buttons were 30px (now 44px, CSS). No horizontal overflow (scrollWidth == clientWidth) on Find; no control under 44px on Find except the off-screen skip link. Measured with a same-origin 360px iframe against the production build on :5174 and Django on :8001 (the original :5173/:8000 pair was left running).
+**Not verified on Phase 3:** swipe-to-dismiss (no touch device; only the Back button was exercised), native datetime-local pickers (opened state is drawn by the browser), Leaflet *marker* hit area (default 25x41 px icon, under 44px wide: needs a custom icon), tab order, the storage-booking form (units/capacity hint) and Hindi/English walk of the new screens beyond empty states.
 | Keyboard / focus pass (real key presses, desktop width, mr) | done for: sheet focus trap, Escape + focus return, skip link, focus ring on nav/buttons. NOT done: tab order on every screen, native date/select pickers | | | |
 
 Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.
@@ -124,7 +129,11 @@ Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; th
 
 ## Frontend payload budget (standing rule: 300 KB per screen's initial load), recorded after Phase 3
 Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipment page chunk 2.7 KB, Bookings 1.6 KB, My resources 2.4 KB, Sheet 1.3 KB; Leaflet map chunk 50.8 KB (lazy, only when a map shows). **JS+CSS for an equipment screen is about 185 KB: within budget.** The entry chunk carries all three locales and all shared code.
-**Over budget, not fixed:** web fonts. Mukta Devanagari 400/600/700 are 99/103/105 KB woff2 (about 307 KB) plus Latin weights (about 63 KB); a Marathi or Hindi first load therefore transfers about 550 KB on this screen before caching. Options for the user: drop the 700 weight, subset the Devanagari fonts, or use the system Devanagari font on Android. Not changed without a decision.
+**Fonts (revised budget: fonts <= 200 KB on first load only; JS+CSS <= 300 KB per screen).** Before: Mukta Devanagari 400/600/700 (99/103/105 KB) plus Latin 400/600/700 = about 370 KB. After (decision of the user): two weights only (400, 600; the 600 face also answers 700/800), Latin cut to basic Latin + punctuation + rupee (13.6 + 13.8 KB), Devanagari left whole but with TrueType hinting removed (62.0 + 66.5 KB; verified identical cmap, glyph count and GSUB/GPOS lookup counts to the original, so conjunct shaping is untouched), `font-display: swap`, only the 400 weight preloaded (Latin always; Devanagari only for a returning mr/hi user), `public/sw.js` caches `/fonts/` cache-first. **Measured: Marathi/Hindi first load 156 KB of fonts, English 27 KB: under 200 KB, so the system-font fallback is not needed.** Not verified: how the unhinted font renders on cheap Android ROMs (viewed only in desktop Chrome at 360px); the service worker was built and served but its cache hit was not observed.
+
+## Deferred (carry forward)
+- **Idempotency keys cover Phase 3 endpoints only** (booking + resource + availability create). Backfill the Phase 2 mutation endpoints (orders, offers, payments, lots, requirements, listings) the next time each is touched.
+- ~20 untranslated server error codes (translate as each endpoint is touched); tab order and native pickers on remaining screens; Leaflet marker hit area.
 
 ## Not verified (stated, not silent)
 - Native browser pickers (`<input type="date">`, `<select>`) are unverified: their open state is drawn by the browser, is not reachable by the automation used here, and was never keyboard-operated in the pass. Their closed state and labels were viewed.
@@ -135,7 +144,7 @@ Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipmen
 |---|---|---|
 | 1 Foundation | register, login, farm with map point, persists; other farmer blocked; FPO consent/revocation; test_boundaries | passes on shim (browser run + tests); real: unrun |
 | 2 kisanmandi | no overselling under concurrent confirmation | passes on shim; matching + real run: unrun |
-| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | API 409 + concurrency pass on shim; DB-level refusal UNPROVEN (needs btree_gist, Docker); 360px Marathi view UNRUN, so **gate not passed** |
+| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | **PASSED EXCEPT DATABASE** (accepted by the user): API 409 naming the window, concurrent approvals and capacity pass on the shim; 360px Marathi pass done; the constraint is in the migration but the raw-insert refusal is UNPROVEN until `docs/VERIFY_ON_DOCKER.md` step 3 |
 | 4 fasalmitra | harvest date change flags bookings for re-confirmation | not started |
 | 5 avsheshsetu | residue batch traces to harvest operation and farms | not started |
 | 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |

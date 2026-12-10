@@ -10,7 +10,7 @@ import { SkeletonCards } from '../../components/ui/Skeleton'
 import { EmptyState, ErrorState } from '../../components/ui/States'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { useToast } from '../../components/ui/Toast'
-import { api, errorMessages } from '../../lib/api'
+import { api } from '../../lib/api'
 import { dateTime, money } from '../../lib/format'
 import type { Page } from '../../lib/types'
 import { EquipmentTabs } from './EquipmentTabs'
@@ -37,7 +37,6 @@ export function BookingsPage() {
       toast(t('equipment.done.' + v.action))
       return qc.invalidateQueries({ queryKey: ['bookings'] })
     },
-    onError: (e) => toast(errorMessages(e)[0] ?? t('errors.generic'), 'err'),
   })
   const rows = list.data?.results ?? []
 
@@ -79,7 +78,7 @@ export function BookingsPage() {
               {b.transitions.includes('approve') && <Button variant="accent" icon="check" block loading={act.isPending && act.variables?.id === b.id} onClick={() => act.mutate({ id: b.id, action: 'approve' })}>{t('equipment.approve')}</Button>}
               {b.transitions.includes('complete') && <Button variant="accent" icon="check" block onClick={() => act.mutate({ id: b.id, action: 'complete' })}>{t('equipment.complete')}</Button>}
               {b.transitions.includes('reject') && <Button variant="secondary" className="!border-chilli !text-chilli" block onClick={() => act.mutate({ id: b.id, action: 'reject' })}>{t('equipment.reject')}</Button>}
-              {b.transitions.includes('cancel') && <Button variant="secondary" className="!border-chilli !text-chilli" block onClick={() => act.mutate({ id: b.id, action: 'cancel' })}>{t('equipment.cancel')}</Button>}
+              {b.transitions.includes('cancel') && !b.transitions.includes('reject') && <Button variant="secondary" className="!border-chilli !text-chilli" block onClick={() => act.mutate({ id: b.id, action: 'cancel' })}>{t('equipment.cancel')}</Button>}
             </div>
           </Card>
         ))}

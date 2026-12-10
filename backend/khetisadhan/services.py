@@ -169,10 +169,16 @@ def approve_booking(booking_id, actor) -> Booking:
                 resource, booking.starts_at, booking.ends_at, booking.pk
             )
             if booking.quantity > free:
+                free = max(free, Decimal("0"))
                 raise BookingConflict(
-                    f"Not enough storage free in that period (free: {max(free, 0):.3f}).",
+                    f"{resource.name} holds {resource.capacity_quantity:.3f} at most; only "
+                    f"{free:.3f} is free from {_window_text(booking.starts_at, booking.ends_at)}.",
                     code="storage_capacity_exceeded",
-                    free=str(max(free, Decimal("0")).quantize(Decimal("0.001"))),
+                    resource=resource.name,
+                    capacity=str(resource.capacity_quantity.quantize(Decimal("0.001"))),
+                    free=str(free.quantize(Decimal("0.001"))),
+                    starts_at=iso(booking.starts_at),
+                    ends_at=iso(booking.ends_at),
                 )
         booking.status = Booking.CONFIRMED
         booking.decided_at = timezone.now()
