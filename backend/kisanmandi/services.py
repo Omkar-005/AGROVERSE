@@ -166,7 +166,9 @@ def place_order(buyer, listing_id, quantity) -> Order:
     with transaction.atomic():
         listing = Listing.objects.select_for_update().get(pk=listing_id)
         if listing.status != Listing.OPEN:
-            raise MarketRuleError("This listing is not open for orders.", code="listing_not_open_orders")
+            raise MarketRuleError(
+                "This listing is not open for orders.", code="listing_not_open_orders"
+            )
         if quantity > listing.available_quantity:
             raise MarketConflict("Not enough quantity available.", code="not_enough_quantity")
         order = Order.objects.create(buyer=buyer)
@@ -192,9 +194,14 @@ def _commit_lines(order: Order) -> None:
     for listing_id, qty in by_listing.items():
         listing = locked[listing_id]
         if listing.status != Listing.OPEN:
-            raise MarketConflict("A listing in this order is no longer open.", code="listing_no_longer_open")
+            raise MarketConflict(
+                "A listing in this order is no longer open.", code="listing_no_longer_open"
+            )
         if qty > listing.available_quantity:
-            raise MarketConflict("Not enough quantity left to confirm this order.", code="not_enough_quantity_to_confirm")
+            raise MarketConflict(
+                "Not enough quantity left to confirm this order.",
+                code="not_enough_quantity_to_confirm",
+            )
     try:
         with transaction.atomic():
             for listing_id, qty in by_listing.items():
@@ -202,7 +209,9 @@ def _commit_lines(order: Order) -> None:
                     committed_quantity=F("committed_quantity") + qty
                 )
     except IntegrityError as exc:  # the database refused: committed would exceed quantity
-        raise MarketConflict("Not enough quantity left to confirm this order.", code="not_enough_quantity_to_confirm") from exc
+        raise MarketConflict(
+            "Not enough quantity left to confirm this order.", code="not_enough_quantity_to_confirm"
+        ) from exc
     OrderLine.objects.filter(order=order).update(committed=True)
 
 
@@ -291,14 +300,20 @@ def open_offer(buyer, listing_id, quantity, price, note="") -> Offer:
     with transaction.atomic():
         listing = Listing.objects.select_for_update().get(pk=listing_id)
         if listing.status != Listing.OPEN:
-            raise MarketRuleError("This listing is not open for offers.", code="listing_not_open_offers")
+            raise MarketRuleError(
+                "This listing is not open for offers.", code="listing_not_open_offers"
+            )
         if quantity > listing.available_quantity:
-            raise MarketConflict("Offer quantity exceeds what is available.", code="offer_exceeds_available")
+            raise MarketConflict(
+                "Offer quantity exceeds what is available.", code="offer_exceeds_available"
+            )
         try:
             with transaction.atomic():
                 offer = Offer.objects.create(listing=listing, buyer=buyer)
         except IntegrityError as exc:
-            raise MarketConflict("You already have an open offer on this listing.", code="duplicate_open_offer") from exc
+            raise MarketConflict(
+                "You already have an open offer on this listing.", code="duplicate_open_offer"
+            ) from exc
         OfferRevision.objects.create(
             offer=offer, round=1, by=OfferRevision.BUYER, quantity=quantity,
             price_per_unit=money(price), note=note,
@@ -324,11 +339,15 @@ def counter_offer(offer_id, actor, quantity, price, note="") -> Offer:
             raise MarketConflict("This offer is closed.", code="offer_closed")
         last = offer.revisions.order_by("-round").first()
         if last.by == side:
-            raise MarketConflict("Wait for the other party to respond.", code="wait_for_other_party")
+            raise MarketConflict(
+                "Wait for the other party to respond.", code="wait_for_other_party"
+            )
         if last.round >= MAX_ROUNDS:
             raise MarketConflict("Negotiation round limit reached.", code="round_limit")
         if quantity > offer.listing.available_quantity:
-            raise MarketConflict("Quantity exceeds what is available.", code="offer_exceeds_available")
+            raise MarketConflict(
+                "Quantity exceeds what is available.", code="offer_exceeds_available"
+            )
         OfferRevision.objects.create(
             offer=offer, round=last.round + 1, by=side, quantity=quantity,
             price_per_unit=money(price), note=note,
@@ -356,7 +375,9 @@ def accept_offer(offer_id, actor) -> Order:
             raise MarketConflict("You cannot accept your own proposal.", code="cannot_accept_own")
         listing = Listing.objects.select_for_update().get(pk=offer.listing_id)
         if listing.status != Listing.OPEN or last.quantity > listing.available_quantity:
-            raise MarketConflict("The listing can no longer supply this quantity.", code="listing_cannot_supply")
+            raise MarketConflict(
+                "The listing can no longer supply this quantity.", code="listing_cannot_supply"
+            )
         order = Order.objects.create(buyer=offer.buyer, offer=offer)
         _make_line(order, listing, last.quantity, last.price_per_unit)
         _recompute_total(order)
@@ -416,20 +437,28 @@ def contribute_to_lot(lot_id, listing_id, quantity, actor) -> SaleLotContributio
             .get(pk=listing_id)
         )
         if not access.can_manage_farmer(actor, listing.farmer):
-            raise MarketForbidden("The farmer has not given you consent to manage their listings.", code="no_manage_consent")
+            raise MarketForbidden(
+                "The farmer has not given you consent to manage their listings.",
+                code="no_manage_consent",
+            )
         if listing.crop_id != lot.crop_id or listing.unit_id != lot.unit_id:
             raise MarketRuleError("Listing crop and unit must match the lot.")
         if listing.status != Listing.OPEN:
             raise MarketRuleError("Only open listings can be added to a lot.")
         if quantity > listing.available_quantity:
-            raise MarketConflict("Contribution exceeds the listing's available quantity.", code="contribution_exceeds_available")
+            raise MarketConflict(
+                "Contribution exceeds the listing's available quantity.",
+                code="contribution_exceeds_available",
+            )
         try:
             with transaction.atomic():
                 return SaleLotContribution.objects.create(
                     lot=lot, listing=listing, quantity=quantity
                 )
         except IntegrityError as exc:  # unique partial index: invariant 3
-            raise MarketConflict("This listing is already in an open sale lot.", code="listing_in_open_lot") from exc
+            raise MarketConflict(
+                "This listing is already in an open sale lot.", code="listing_in_open_lot"
+            ) from exc
 
 
 def _end_lot(lot: SaleLot, status: str) -> None:
@@ -494,13 +523,18 @@ def declare_payment(order_id, actor, amount, method, upi_reference="") -> Paymen
     if amount <= 0:
         raise MarketRuleError("Amount must be greater than zero.", code="amount_positive")
     if method == "upi" and not upi_reference.strip():
-        raise MarketRuleError("Enter the UPI reference for a UPI payment.", code="upi_reference_required")
+        raise MarketRuleError(
+            "Enter the UPI reference for a UPI payment.", code="upi_reference_required"
+        )
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order_id)
         if order.buyer_id != actor.id:
             raise MarketForbidden("Only the buyer declares a payment.")
         if order.status in (Order.PENDING, Order.CANCELLED):
-            raise MarketConflict("Payments can be recorded once the order is confirmed.", code="payment_needs_confirmed")
+            raise MarketConflict(
+                "Payments can be recorded once the order is confirmed.",
+                code="payment_needs_confirmed",
+            )
         declared = declared_total(order)
         if declared + amount > order.total_amount:
             raise MarketConflict(

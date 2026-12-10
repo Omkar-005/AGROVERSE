@@ -2,11 +2,11 @@
 by the DATABASE (EXCLUDE USING gist, needs btree_gist), and the API answers 409 naming the window.
 
 The EXCLUDE needs the btree_gist extension. On the Windows shim that extension cannot load, so the
-raw-database test skips there (reason printed) and must be run under Docker: docs/VERIFY_ON_DOCKER.md.
+raw-database test skips there (reason printed); run it under Docker (docs/VERIFY_ON_DOCKER.md).
 Everything else here (service lock, API 409, concurrency, capacity) runs on the shim.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -21,7 +21,8 @@ from .conftest import client_for
 from .factories import FarmerProfileFactory, UserFactory
 from .test_kisanmandi import TXN, run_parallel
 
-BASE = datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)
+# Relative to now: the service refuses bookings in the past, so fixed dates would rot.
+BASE = (datetime.now(UTC) + timedelta(days=10)).replace(hour=6, minute=0, second=0, microsecond=0)
 
 
 def at(hours):
@@ -66,7 +67,9 @@ def booking(resource, start, end, status=Booking.REQUESTED, requester=None, **kw
 
 def _has_exclusion_constraint():
     with connection.cursor() as cur:
-        cur.execute("SELECT 1 FROM pg_constraint WHERE conname = 'booking_no_overlap_when_confirmed'")
+        cur.execute(
+            "SELECT 1 FROM pg_constraint WHERE conname = 'booking_no_overlap_when_confirmed'"
+        )
         return cur.fetchone() is not None
 
 
@@ -100,7 +103,9 @@ def test_api_returns_409_naming_the_conflicting_window():
     assert body["code"] == "booking_conflict"
     assert body["params"]["starts_at"] == first.starts_at.isoformat().replace("+00:00", "Z")
     assert body["params"]["ends_at"] == first.ends_at.isoformat().replace("+00:00", "Z")
-    assert "2026-12-20" in body["detail"]  # the window is named in the message too
+    assert (
+        f"{first.starts_at:%Y-%m-%d %H:%M}" in body["detail"]
+    )  # the window is named in the message too
     second.refresh_from_db()
     assert second.status == Booking.REQUESTED  # nothing half-applied
 
@@ -142,7 +147,9 @@ def test_catalogue_lists_categories_and_provider_creates_a_resource():
 def test_only_the_owner_edits_a_resource_and_everyone_sees_active_ones():
     r = make_resource()
     other = client_for(provider())
-    assert other.patch(f"/api/v1/equipment/resources/{r.pk}/", {"name": "x"}, format="json").status_code in (403, 404)
+    assert other.patch(
+        f"/api/v1/equipment/resources/{r.pk}/", {"name": "x"}, format="json"
+    ).status_code in (403, 404)
     farmer = client_for(FarmerProfileFactory().user)
     assert farmer.get(f"/api/v1/equipment/resources/{r.pk}/").status_code == 200
     Resource.objects.filter(pk=r.pk).update(is_active=False)
@@ -155,19 +162,33 @@ def test_request_flow_and_provider_decides():
     fc = client_for(FarmerProfileFactory().user)
     res = fc.post(
         "/api/v1/equipment/bookings/",
-        {"resource": str(r.pk), "starts_at": at(0).isoformat(), "ends_at": at(4).isoformat(), "note": "harvest"},
+        {
+            "resource": str(r.pk),
+            "starts_at": at(0).isoformat(),
+            "ends_at": at(4).isoformat(),
+            "note": "harvest",
+        },
         format="json",
     )
     assert res.status_code == 201, res.content
     b = res.json()
     assert b["status"] == "requested" and b["total_price"] == "2400.00"  # 4h x 600
-    assert fc.post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code == 403  # requester can't
-    assert client_for(provider()).post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code in (403, 404)
-    assert client_for(r.owner).post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code == 200
+    assert (
+        fc.post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code == 403
+    )  # requester can't
+    assert client_for(provider()).post(
+        f"/api/v1/equipment/bookings/{b['id']}/approve/"
+    ).status_code in (403, 404)
+    assert (
+        client_for(r.owner).post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code
+        == 200
+    )
     assert fc.post(f"/api/v1/equipment/bookings/{b['id']}/cancel/").status_code == 200
     assert fc.post(f"/api/v1/equipment/bookings/{b['id']}/cancel/").status_code == 409
     # status is never writable
-    assert fc.patch(f"/api/v1/equipment/bookings/{b['id']}/", {"status": "completed"}, format="json").status_code in (404, 405)
+    assert fc.patch(
+        f"/api/v1/equipment/bookings/{b['id']}/", {"status": "completed"}, format="json"
+    ).status_code in (404, 405)
 
 
 @TXN
@@ -234,7 +255,12 @@ def test_storage_bookings_may_overlap_but_never_beyond_capacity():
     def ask(qty, a=0, b=48):
         return fc.post(
             "/api/v1/equipment/bookings/",
-            {"resource": str(s.pk), "starts_at": at(a).isoformat(), "ends_at": at(b).isoformat(), "quantity": qty},
+            {
+                "resource": str(s.pk),
+                "starts_at": at(a).isoformat(),
+                "ends_at": at(b).isoformat(),
+                "quantity": qty,
+            },
             format="json",
         )
 
@@ -264,10 +290,14 @@ def test_concurrent_storage_approvals_never_exceed_capacity():
 
 @pytest.mark.django_db
 def test_search_filters_by_category_and_free_window_without_a_location():
-    tractor, harvester = make_resource(), make_resource(category="harvester", name="Combine")
+    tractor = make_resource()
+    make_resource(category="harvester", name="Combine")
     booking(tractor, 0, 4, Booking.CONFIRMED)
     fc = client_for(FarmerProfileFactory().user)
-    names = lambda q: {x["name"] for x in fc.get(f"/api/v1/equipment/resources/?{q}").json()["results"]}  # noqa: E731
+
+    def names(q):
+        return {x["name"] for x in fc.get(f"/api/v1/equipment/resources/?{q}").json()["results"]}
+
     assert names("category=harvester") == {"Combine"}
     start, end = at(1).isoformat().replace("+00:00", "Z"), at(3).isoformat().replace("+00:00", "Z")
     assert names(f"free_from={start}&free_to={end}") == {"Combine"}  # tractor is taken then

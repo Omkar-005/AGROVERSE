@@ -264,7 +264,8 @@ class OrderSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
         model = Order
         fields = [
             "id", "buyer_id", "buyer_name", "sale_lot", "offer", "status", "total_amount",
-            "payment_status", "amount_declared", "amount_remaining", "main_path", "transitions", "lines", "events", "delivery",
+            "payment_status", "amount_declared", "amount_remaining", "main_path", "transitions",
+            "lines", "events", "delivery",
             "payments", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = fields

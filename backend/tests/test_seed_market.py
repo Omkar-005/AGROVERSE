@@ -31,6 +31,7 @@ def test_seed_market_can_be_rerun_after_the_lot_was_bought():
     call_command("seed_market")
     lot = SaleLot.objects.get(title="Nashik onion lot")
     from kisanmandi import services
+
     from .factories import UserFactory
 
     b = UserFactory(role_code="agri_buyer")

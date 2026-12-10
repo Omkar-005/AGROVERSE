@@ -147,7 +147,8 @@ function OfferCard({ offer }: { offer: Offer }) {
               {t('offers.withdraw')}
             </Button>
           )}
-          {myTurn && (
+          {/* Withdraw is the offerer's (buyer's) action; Decline is the recipient's (seller's). */}
+          {myTurn && offer.my_side === 'seller' && (
             <Button
               variant="secondary"
               className="!border-chilli !text-chilli"
