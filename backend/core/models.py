@@ -246,3 +246,21 @@ class AuditLog(BaseModel):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["target_type", "target_id"])]
+
+
+class IdempotencyRecord(BaseModel):
+    """The stored answer to a mutating request that carried an `Idempotency-Key` header.
+
+    A retry with the same key (same user, same path) gets the original response back instead of
+    doing the work twice. See core/idempotency.py."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=80)
+    path = models.CharField(max_length=200)
+    status_code = models.PositiveSmallIntegerField(null=True)
+    body = models.JSONField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "key", "path"], name="idempotency_unique_key")
+        ]

@@ -10,6 +10,7 @@ from rest_framework.response import Response
 
 from coordination.geo import within_km
 from core.constants import RoleCode
+from core.idempotency import idempotent
 from core.permissions import roles_required
 
 from . import services
@@ -63,17 +64,19 @@ def _dt(request, name):
 
 class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
     serializer_class = ResourceSerializer
-    WRITE = ("create", "update", "partial_update", "destroy", "availability_add")
+    WRITE = ("create", "update", "partial_update", "destroy")
 
     def get_permissions(self):
-        if self.action in self.WRITE:
+        is_window_post = self.action == "availability" and self.request.method == "POST"
+        if self.action in self.WRITE or is_window_post:
             return [IsAuthenticated(), roles_required(PROVIDER)()]
         return [IsAuthenticated(), roles_required(*VIEWERS)()]
 
     def get_queryset(self):
         user = self.request.user
         qs = Resource.objects.select_related("owner", "category", "capacity_unit")
-        if self.action in self.WRITE or self.request.query_params.get("mine"):
+        window_post = self.action == "availability" and self.request.method == "POST"
+        if self.action in self.WRITE or window_post or self.request.query_params.get("mine"):
             qs = qs.filter(owner=user)
         elif user.role_code == PROVIDER:
             qs = qs.filter(Q(is_active=True) | Q(owner=user))
@@ -100,6 +103,10 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
             return within_km(qs, "location", origin, km)
         return qs.order_by("name")
 
+    @idempotent
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
@@ -119,19 +126,15 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
         return super().list(request, *args, **kwargs)
 
     @extend_schema(request=WindowSerializer, responses=WindowSerializer(many=True))
-    @action(detail=True, methods=["get"], url_path="availability")
+    @action(detail=True, methods=["get", "post"], url_path="availability")
     def availability(self, request, pk=None):
-        return Response(WindowSerializer(self.get_object().windows.all(), many=True).data)
-
-    @availability.mapping.post
-    def availability_add(self, request, pk=None):
+        resource = self.get_object()
+        if request.method == "GET":
+            return Response(WindowSerializer(resource.windows.all(), many=True).data)
         s = WindowSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         w = services.add_window(
-            self.get_object().pk,
-            request.user,
-            s.validated_data["starts_at"],
-            s.validated_data["ends_at"],
+            resource.pk, request.user, s.validated_data["starts_at"], s.validated_data["ends_at"]
         )
         return Response(WindowSerializer(w).data, status=status.HTTP_201_CREATED)
 
@@ -170,6 +173,7 @@ class BookingViewSet(
         return qs.order_by("-starts_at")
 
     @extend_schema(request=BookingSerializer, responses=BookingSerializer)
+    @idempotent
     def create(self, request, *args, **kwargs):
         s = BookingSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)

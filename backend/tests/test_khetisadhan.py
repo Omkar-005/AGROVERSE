@@ -321,3 +321,56 @@ def test_geographic_search_orders_by_distance_and_applies_the_radius():
     assert [x["name"] for x in rows] == ["Near"]
     assert 0 <= rows[0]["distance_km"] < 5
     assert near.pk
+
+
+# ---- retry safety (standing rule: every mutation takes an idempotency key) -------------------
+
+
+@TXN
+def test_a_retried_booking_request_with_the_same_key_creates_one_booking():
+    r = make_resource()
+    fc = client_for(FarmerProfileFactory().user)
+    body = {"resource": str(r.pk), "starts_at": at(0).isoformat(), "ends_at": at(2).isoformat()}
+    first = fc.post(
+        "/api/v1/equipment/bookings/", body, format="json", headers={"Idempotency-Key": "k-1"}
+    )
+    again = fc.post(
+        "/api/v1/equipment/bookings/", body, format="json", headers={"Idempotency-Key": "k-1"}
+    )
+    assert first.status_code == again.status_code == 201
+    assert again.json()["id"] == first.json()["id"] and again["Idempotent-Replay"] == "true"
+    assert Booking.objects.filter(resource=r).count() == 1
+    other = fc.post(
+        "/api/v1/equipment/bookings/", body, format="json", headers={"Idempotency-Key": "k-2"}
+    )
+    assert other.status_code == 201 and Booking.objects.filter(resource=r).count() == 2
+
+
+@TXN
+def test_concurrent_retries_with_one_key_do_the_work_once():
+    r = make_resource()
+    user = FarmerProfileFactory().user
+    body = {"resource": str(r.pk), "starts_at": at(0).isoformat(), "ends_at": at(2).isoformat()}
+
+    def send():
+        return client_for(user).post(
+            "/api/v1/equipment/bookings/", body, format="json", headers={"Idempotency-Key": "same"}
+        )
+
+    out = run_parallel([send, send, send])
+    assert all(o[0] == "ok" and o[1].status_code == 201 for o in out), out
+    assert Booking.objects.filter(resource=r).count() == 1
+
+
+@TXN
+def test_an_error_is_not_stored_so_a_corrected_retry_with_the_key_works():
+    r = make_resource()
+    booking(r, 0, 4, Booking.CONFIRMED)
+    fc = client_for(FarmerProfileFactory().user)
+    h = {"Idempotency-Key": "fix-me"}
+    clash = {"resource": str(r.pk), "starts_at": at(1).isoformat(), "ends_at": at(2).isoformat()}
+    assert (
+        fc.post("/api/v1/equipment/bookings/", clash, format="json", headers=h).status_code == 409
+    )
+    ok = {"resource": str(r.pk), "starts_at": at(5).isoformat(), "ends_at": at(6).isoformat()}
+    assert fc.post("/api/v1/equipment/bookings/", ok, format="json", headers=h).status_code == 201
