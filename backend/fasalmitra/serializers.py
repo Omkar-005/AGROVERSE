@@ -4,7 +4,8 @@ from core.models import Farm
 from core.serializers import RejectStatusWritesMixin
 from khetisadhan import services as equipment
 
-from .models import CropPlan, SaleCommitment
+from . import services
+from .models import AttendanceRecord, CropPlan, SaleCommitment
 
 
 class CommitmentSerializer(serializers.ModelSerializer):
@@ -59,7 +60,16 @@ class PlanSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
         for link in links:
             row = live.get(str(link.booking_id))
             if row:
-                out.append({**row, "purpose": link.purpose})
+                out.append(
+                    {
+                        **row,
+                        "purpose": link.purpose,
+                        "heads_booked": row["quantity"] if row["kind"] == "labour" else None,
+                        "person_days": services.person_days(link.booking_id)
+                        if row["kind"] == "labour"
+                        else None,
+                    }
+                )
         return out
 
 
@@ -71,3 +81,17 @@ class AttachSerializer(serializers.Serializer):
 class ChangeDateSerializer(serializers.Serializer):
     harvest_date = serializers.DateField()
     reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+
+class AttendanceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AttendanceRecord
+        fields = ["id", "booking_id", "work_date", "workers_present", "note"]
+        read_only_fields = ["id"]
+
+
+class AttendanceInputSerializer(serializers.Serializer):
+    booking_id = serializers.UUIDField()
+    work_date = serializers.DateField()
+    workers_present = serializers.IntegerField(min_value=0, max_value=1000)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=300)

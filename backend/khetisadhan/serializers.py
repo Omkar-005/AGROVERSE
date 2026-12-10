@@ -56,13 +56,23 @@ class ResourceSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"category": "This kind of resource does not match your provider role."}
                 )
-        storage = category and category.kind == ResourceCategory.STORAGE
-        if storage and (qty is None or unit is None):
+        kind = category.kind if category else None
+        shared = kind in (ResourceCategory.STORAGE, ResourceCategory.LABOUR)
+        if shared and (qty is None or unit is None):
             raise serializers.ValidationError(
-                {"capacity_quantity": "Storage needs a capacity and a unit."}
+                {"capacity_quantity": "Storage and crews need a capacity and a unit."}
             )
-        if not storage and (qty is not None or unit is not None):
-            raise serializers.ValidationError({"capacity_quantity": "Only storage has a capacity."})
+        if category and not shared and (qty is not None or unit is not None):
+            raise serializers.ValidationError(
+                {"capacity_quantity": "Only storage and crews have a capacity."}
+            )
+        rate_unit = attrs.get("rate_unit") or getattr(self.instance, "rate_unit", None)
+        if kind == ResourceCategory.LABOUR and rate_unit != Resource.HEAD_DAY:
+            raise serializers.ValidationError({"rate_unit": "Crews are priced per head per day."})
+        if kind == ResourceCategory.MACHINERY and rate_unit == Resource.HEAD_DAY:
+            raise serializers.ValidationError(
+                {"rate_unit": "Machinery is priced per hour or per day."}
+            )
         return attrs
 
 

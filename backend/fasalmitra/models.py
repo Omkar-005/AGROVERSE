@@ -71,3 +71,25 @@ class HarvestDateChange(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class AttendanceRecord(BaseModel):
+    """Workers present on one date against a labour booking (by id; the booking is khetisadhan's).
+
+    Recorded by the farmer or an FPO coordinator with manage consent. Re-recording a date fixes it
+    in place (one row per booking and date). Person-days feed the plan's view of work completion."""
+
+    plan = models.ForeignKey(CropPlan, on_delete=models.CASCADE, related_name="attendance")
+    booking_id = models.UUIDField()
+    work_date = models.DateField()
+    workers_present = models.PositiveIntegerField()
+    note = models.CharField(max_length=300, blank=True)
+    recorded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["work_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["booking_id", "work_date"], name="attendance_one_per_booking_date"
+            ),
+        ]

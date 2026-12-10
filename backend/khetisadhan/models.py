@@ -36,8 +36,8 @@ class ResourceCategory(BaseModel):
 
 
 class Resource(BaseModel):
-    HOUR, DAY = "hour", "day"
-    RATE_UNITS = [(HOUR, "per hour"), (DAY, "per day")]
+    HOUR, DAY, HEAD_DAY = "hour", "day", "head_day"
+    RATE_UNITS = [(HOUR, "per hour"), (DAY, "per day"), (HEAD_DAY, "per head per day")]
 
     owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name="resources")
     category = models.ForeignKey(
@@ -48,7 +48,7 @@ class Resource(BaseModel):
     location = gis.PointField(geography=True, srid=4326)
     district = models.CharField(max_length=100, blank=True)
     rate = models.DecimalField(max_digits=12, decimal_places=2)
-    rate_unit = models.CharField(max_length=5, choices=RATE_UNITS, default=HOUR)
+    rate_unit = models.CharField(max_length=12, choices=RATE_UNITS, default=HOUR)
     # Storage only: total capacity, in `capacity_unit`.
     capacity_quantity = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
     capacity_unit = models.ForeignKey(

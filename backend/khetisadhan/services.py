@@ -69,12 +69,22 @@ def is_storage(resource: Resource) -> bool:
     return resource.category.kind == ResourceCategory.STORAGE
 
 
-def price_for(resource: Resource, start, end):
-    """Machinery only: rate x duration. Storage is quoted by the provider, not computed here."""
+def uses_capacity(resource: Resource) -> bool:
+    """Storage rooms and labour crews share the same rule: many bookings at once, each asking for
+    part of a fixed capacity (tonnes, heads), never more than the capacity in total."""
+    return resource.category.kind in (ResourceCategory.STORAGE, ResourceCategory.LABOUR)
+
+
+def price_for(resource: Resource, start, end, quantity=None):
+    """Machinery: rate x duration. Crews: rate x heads x days. Storage is quoted by the provider."""
     if is_storage(resource):
         return None
-    per = Decimal(3600 if resource.rate_unit == Resource.HOUR else 86400)
-    amount = resource.rate * Decimal((end - start).total_seconds()) / per
+    seconds = Decimal((end - start).total_seconds())
+    if resource.rate_unit == Resource.HEAD_DAY:
+        amount = resource.rate * (quantity or Decimal("0")) * seconds / Decimal(86400)
+    else:
+        per = Decimal(3600 if resource.rate_unit == Resource.HOUR else 86400)
+        amount = resource.rate * seconds / per
     return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
@@ -112,10 +122,10 @@ def request_booking(requester, resource_id, start, end, quantity=None, note="") 
         raise BookingRuleError(
             "This resource is not available in that period.", code="outside_availability"
         )
-    storage = is_storage(resource)
-    if storage:
+    shared = uses_capacity(resource)
+    if shared:
         if quantity is None or quantity <= 0:
-            raise BookingRuleError("Enter how much you want to store.", code="quantity_required")
+            raise BookingRuleError("Enter how much you need.", code="quantity_required")
         if quantity > resource.capacity_quantity:
             raise BookingRuleError(
                 "That is more than the whole capacity.",
@@ -129,8 +139,8 @@ def request_booking(requester, resource_id, start, end, quantity=None, note="") 
             raise _conflict(resource, clash)
     return Booking.objects.create(
         resource=resource, requester=requester, starts_at=start, ends_at=end,
-        quantity=quantity, exclusive=not storage, note=note,
-        total_price=price_for(resource, start, end),
+        quantity=quantity, exclusive=not shared, note=note,
+        total_price=price_for(resource, start, end, quantity),
     )  # fmt: skip
 
 
@@ -315,7 +325,7 @@ def transitions_for(booking: Booking, user) -> list[str]:
 
 def is_resource_free(resource_id, start, end) -> bool:
     resource = Resource.objects.select_related("category").get(pk=resource_id)
-    if is_storage(resource):
+    if uses_capacity(resource):
         return True
     return not _overlapping_confirmed(resource, start, end).exists()
 
@@ -353,6 +363,7 @@ def summarise(booking: Booking) -> dict:
         "resource_name": booking.resource.name,
         "category": booking.resource.category.code,
         "kind": booking.resource.category.kind,
+        "quantity": str(booking.quantity) if booking.quantity is not None else None,
         "status": booking.status,
         "starts_at": iso(booking.starts_at),
         "ends_at": iso(booking.ends_at),

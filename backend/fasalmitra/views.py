@@ -11,7 +11,13 @@ from khetisadhan import services as equipment
 
 from . import services
 from .models import CropPlan
-from .serializers import AttachSerializer, ChangeDateSerializer, PlanSerializer
+from .serializers import (
+    AttachSerializer,
+    AttendanceInputSerializer,
+    AttendanceSerializer,
+    ChangeDateSerializer,
+    PlanSerializer,
+)
 
 CODES = {
     services.PlanConflict: status.HTTP_409_CONFLICT,
@@ -40,7 +46,15 @@ class PlanViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, roles_required(RoleCode.FARMER)]
     http_method_names = ["get", "post", "patch", "head", "options"]
 
+    def get_permissions(self):
+        if self.action == "attendance":  # a coordinator at the farmer's FPO may record too
+            return [IsAuthenticated(), roles_required(RoleCode.FARMER, RoleCode.FPO)()]
+        return super().get_permissions()
+
     def get_queryset(self):
+        if self.action == "attendance":
+            plan = services.plan_for_recorder(self.kwargs.get("pk"), self.request.user)
+            return CropPlan.objects.filter(pk=plan.pk) if plan else CropPlan.objects.none()
         return (
             CropPlan.objects.filter(farmer__user=self.request.user)
             .prefetch_related("plan_bookings", "commitments__unit")
@@ -89,3 +103,25 @@ class PlanViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
             plan, context=self.get_serializer_context() | {"request": request}
         ).data
         return Response(data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=AttendanceInputSerializer, responses=AttendanceSerializer(many=True))
+    @action(detail=True, methods=["get", "post"], url_path="attendance")
+    def attendance(self, request, pk=None):
+        plan = self.get_object()
+        if request.method == "GET":
+            return Response(AttendanceSerializer(plan.attendance.all(), many=True).data)
+        s = AttendanceInputSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        record, created = services.record_attendance(
+            plan,
+            request.user,
+            d["booking_id"],
+            d["work_date"],
+            d["workers_present"],
+            d.get("note", ""),
+        )
+        return Response(
+            AttendanceSerializer(record).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )

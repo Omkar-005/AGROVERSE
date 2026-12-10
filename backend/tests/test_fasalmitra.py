@@ -16,7 +16,7 @@ from khetisadhan.models import Booking, Resource, ResourceCategory
 from kisanmandi import services as market
 
 from .conftest import client_for
-from .factories import FarmerProfileFactory, UserFactory
+from .factories import FarmerProfileFactory, FPOFactory, MembershipFactory, UserFactory
 from .test_kisanmandi import TXN, make_listing
 
 PLANS = "/api/v1/plans/"
@@ -208,3 +208,86 @@ def test_confirmed_order_reaches_fasalmitra_by_outbox_and_machinery_comes_from_k
     drain_outbox()  # replaying changes nothing
     assert len(client_for(farmer.user).get(PLANS).json()["results"]) == 1
     assert len(client_for(farmer.user).get(f"{PLANS}{plans[0]['id']}/").json()["commitments"]) == 1
+
+
+# ---- attendance: workers present on a date, against a labour booking ---------------------------
+
+
+def crew_booking(farmer, heads="10", days=30):
+    from core.models import Unit
+
+    crew = Resource.objects.create(
+        owner=UserFactory(role_code="labour_provider"),
+        category=ResourceCategory.objects.get(code="harvest_labour"),
+        name="Harvest crew", location=Point(73.79, 19.99, srid=4326), rate=Decimal("400.00"),
+        rate_unit="head_day", capacity_quantity=Decimal("15"),
+        capacity_unit=Unit.objects.get(code="head"),
+    )  # fmt: skip
+    return Booking.objects.create(
+        resource=crew, requester=farmer.user, starts_at=at(days), ends_at=at(days + 2),
+        status=Booking.CONFIRMED, exclusive=False, quantity=Decimal(heads),
+    )  # fmt: skip
+
+
+def attend(client, plan_id, booking, day, present, note=""):
+    return client.post(
+        f"{PLANS}{plan_id}/attendance/",
+        {"booking_id": str(booking.pk), "work_date": day.isoformat(), "workers_present": present,
+         "note": note},
+        format="json",
+    )  # fmt: skip
+
+
+@TXN
+def test_attendance_is_recorded_per_date_corrected_in_place_and_totalled_in_person_days():
+    farmer = FarmerProfileFactory()
+    fc = client_for(farmer.user)
+    plan = make_plan(farmer)
+    crew = crew_booking(farmer, heads="10")
+    attach(fc, plan["id"], crew, "harvest")
+    d1, d2 = crew.starts_at.date(), crew.starts_at.date() + timedelta(days=1)
+    assert attend(fc, plan["id"], crew, d1, 8).status_code == 201
+    assert attend(fc, plan["id"], crew, d2, 10).status_code == 201
+    again = attend(fc, plan["id"], crew, d1, 9)  # correcting a day replaces it, no duplicate
+    assert again.status_code == 200
+    rows = fc.get(f"{PLANS}{plan['id']}/attendance/").json()
+    assert sorted((r["work_date"], r["workers_present"]) for r in rows) == [
+        (d1.isoformat(), 9), (d2.isoformat(), 10)
+    ]  # fmt: skip
+    view = fc.get(f"{PLANS}{plan['id']}/").json()["bookings"][0]
+    assert view["heads_booked"] == "10.000" and view["person_days"] == 19
+
+
+@TXN
+def test_attendance_rules_heads_dates_labour_only_and_who_may_record():
+    farmer, other = FarmerProfileFactory(), FarmerProfileFactory()
+    fc, oc = client_for(farmer.user), client_for(other.user)
+    plan = make_plan(farmer)
+    crew = crew_booking(farmer, heads="10")
+    machine = booking_for(resource_of("harvester"), farmer.user)
+    attach(fc, plan["id"], crew)
+    attach(fc, plan["id"], machine)
+    day = crew.starts_at.date()
+    too_many = attend(fc, plan["id"], crew, day, 11)
+    assert too_many.status_code == 400 and too_many.json()["code"] == "more_than_booked"
+    outside = attend(fc, plan["id"], crew, day + timedelta(days=9), 5)
+    assert outside.status_code == 400 and outside.json()["code"] == "outside_booking"
+    assert attend(fc, plan["id"], machine, day, 1).status_code == 400  # machinery has no headcount
+    assert attend(oc, plan["id"], crew, day, 5).status_code == 404  # another farmer
+    # an FPO coordinator may record only with live manage consent over this farmer
+    fpo_user = UserFactory(role_code="fpo")
+    fpo = FPOFactory(admin=fpo_user)
+    now = datetime.now(UTC)
+    membership = MembershipFactory(
+        fpo=fpo, farmer=farmer, consent_granted=True, consent_granted_at=now, scope="read"
+    )
+    assert (
+        attend(client_for(fpo_user), plan["id"], crew, day, 5).status_code == 404
+    )  # read is not enough
+    membership.scope = "manage"
+    membership.save()
+    done = attend(client_for(fpo_user), plan["id"], crew, day, 5)
+    assert done.status_code == 201, done.content
+    membership.consent_granted = False
+    membership.save()
+    assert attend(client_for(fpo_user), plan["id"], crew, day, 6).status_code == 404  # revoked

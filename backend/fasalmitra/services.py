@@ -1,16 +1,24 @@
 """fasalmitra business rules. Reads other modules only through their `services`."""
 
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from django.contrib.gis.geos import Point
 from django.db import transaction
+from django.db.models import Sum
 
 from coordination.outbox import emit
+from core import access
 from core.models import Farm, Unit
 from khetisadhan import services as equipment
 from kisanmandi import services as market
 
-from .models import CropPlan, HarvestDateChange, PlanBooking, SaleCommitment
+from .models import (
+    AttendanceRecord,
+    CropPlan,
+    HarvestDateChange,
+    PlanBooking,
+    SaleCommitment,
+)
 
 REASON = "harvest_date_changed"
 HARVEST_MACHINERY = ["harvester", "thresher"]
@@ -113,3 +121,60 @@ def record_confirmed_order(order_id) -> int:
             refresh_suggestions(plan)
         touched += 1
     return touched
+
+
+# ---- attendance --------------------------------------------------------------------------------
+
+
+def plan_for_recorder(plan_id, user):
+    """The plan if this user may record attendance (owner, or FPO with live manage consent)."""
+    qs = CropPlan.objects.filter(pk=plan_id)
+    if user.role_code == "fpo":
+        qs = qs.filter(farmer_id__in=access.consented_farmer_ids(user, access.MANAGE_SCOPES))
+    else:
+        qs = qs.filter(farmer__user=user)
+    return qs.first()
+
+
+def record_attendance(plan: CropPlan, user, booking_id, work_date: date, present: int, note=""):
+    """Upsert the headcount for one date. Returns (record, created)."""
+    if not PlanBooking.objects.filter(plan=plan, booking_id=booking_id).exists():
+        raise PlanRuleError(
+            "That booking is not attached to this plan.", code="booking_not_in_plan"
+        )
+    summary = equipment.booking_summaries([booking_id]).get(str(booking_id))
+    if summary is None or summary["kind"] != "labour":
+        raise PlanRuleError("Only labour bookings have a headcount.", code="not_labour")
+    if summary["status"] not in ("confirmed", "completed"):
+        raise PlanRuleError("The crew is not confirmed yet.", code="booking_not_confirmed")
+    first = datetime.fromisoformat(summary["starts_at"].replace("Z", "+00:00")).date()
+    last = datetime.fromisoformat(summary["ends_at"].replace("Z", "+00:00")).date()
+    if not first <= work_date <= last:
+        raise PlanRuleError(
+            "That date is outside the booking.", code="outside_booking",
+            starts_on=first.isoformat(), ends_on=last.isoformat(),
+        )  # fmt: skip
+    if present > int(float(summary["quantity"] or 0)):
+        raise PlanRuleError(
+            "More workers than were booked.", code="more_than_booked", booked=summary["quantity"]
+        )
+    record, created = AttendanceRecord.objects.update_or_create(
+        booking_id=booking_id, work_date=work_date,
+        defaults={"plan": plan, "workers_present": present, "note": note, "recorded_by": user},
+    )  # fmt: skip
+    emit(
+        "attendance.recorded", "fasalmitra",
+        {"plan_id": str(plan.pk), "booking_id": str(booking_id), "date": work_date.isoformat(),
+         "present": present},
+        aggregate_type="AttendanceRecord", aggregate_id=record.pk,
+    )  # fmt: skip
+    return record, created
+
+
+def person_days(booking_id) -> int:
+    return (
+        AttendanceRecord.objects.filter(booking_id=booking_id).aggregate(n=Sum("workers_present"))[
+            "n"
+        ]
+        or 0
+    )

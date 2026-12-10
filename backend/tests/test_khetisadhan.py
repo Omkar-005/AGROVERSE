@@ -438,3 +438,122 @@ def test_storage_of_capacity_n_refuses_the_next_overlapping_booking_naming_capac
     assert "100.000" in body["detail"] and f"{rows[2].starts_at:%Y-%m-%d %H:%M}" in body["detail"]
     rows[2].refresh_from_db()
     assert rows[2].status == Booking.REQUESTED
+
+
+# ---- labour crews reuse the storage rule: crew size is capacity, bookings ask for heads --------
+
+
+def make_crew(size="15"):
+    return Resource.objects.create(
+        owner=UserFactory(role_code="labour_provider"),
+        category=ResourceCategory.objects.get(code="harvest_labour"),
+        name="Harvest crew",
+        location=Point(73.79, 19.99, srid=4326),
+        rate=Decimal("400.00"),
+        rate_unit="head_day",
+        capacity_quantity=Decimal(size),
+        capacity_unit=Unit.objects.get(code="head"),
+    )
+
+
+@TXN
+def test_a_crew_of_15_refuses_the_16th_head_and_prices_per_head_per_day():
+    crew = make_crew("15")
+    fc = client_for(FarmerProfileFactory().user)
+    owner = client_for(crew.owner)
+
+    def ask(heads, a=0, b=24):
+        return fc.post(
+            "/api/v1/equipment/bookings/",
+            {"resource": str(crew.pk), "starts_at": at(a).isoformat(), "ends_at": at(b).isoformat(),
+             "quantity": heads},
+            format="json",
+        )  # fmt: skip
+
+    ten, five, one = ask("10"), ask("5"), ask("1")
+    assert (
+        ten.status_code == 201 and ten.json()["total_price"] == "4000.00"
+    )  # 400 x 10 heads x 1 day
+    assert ten.json()["unit"] == "head"
+    assert owner.post(f"/api/v1/equipment/bookings/{ten.json()['id']}/approve/").status_code == 200
+    assert (
+        owner.post(f"/api/v1/equipment/bookings/{five.json()['id']}/approve/").status_code == 200
+    )  # 15/15
+    over = owner.post(f"/api/v1/equipment/bookings/{one.json()['id']}/approve/")
+    assert over.status_code == 409 and over.json()["code"] == "storage_capacity_exceeded"
+    assert (
+        over.json()["params"]["capacity"] == "15.000" and over.json()["params"]["free"] == "0.000"
+    )
+    assert ask("16").status_code == 400  # more than the whole crew
+    assert Booking.objects.get(pk=ten.json()["id"]).exclusive is False
+
+
+@TXN
+def test_concurrent_crew_approvals_never_exceed_the_crew():
+    crew = make_crew("15")
+    rows = [booking(crew, 0, 24, quantity=Decimal("6"), exclusive=False) for _ in range(4)]
+    out = run_parallel([lambda b=b: services.approve_booking(b.pk, crew.owner) for b in rows])
+    assert [o[0] for o in out].count("ok") == 2, out  # 6 + 6 fits; a third would be 18 > 15
+    confirmed = Booking.objects.filter(resource=crew, status=Booking.CONFIRMED)
+    assert sum(b.quantity for b in confirmed) <= Decimal("15")
+
+
+@pytest.mark.django_db
+def test_crew_needs_capacity_and_per_head_rate_and_machinery_cannot_be_per_head():
+    lp = client_for(UserFactory(role_code="labour_provider"))
+    base = {
+        "name": "Crew",
+        "rate": "400.00",
+        "location": {"type": "Point", "coordinates": [73.8, 20]},
+    }
+    no_cap = lp.post(
+        "/api/v1/equipment/resources/",
+        {**base, "category": "harvest_labour", "rate_unit": "head_day"},
+        format="json",
+    )
+    assert no_cap.status_code == 400 and "capacity_quantity" in no_cap.json()
+    wrong_rate = lp.post(
+        "/api/v1/equipment/resources/",
+        {
+            **base,
+            "category": "harvest_labour",
+            "rate_unit": "hour",
+            "capacity_quantity": "15",
+            "capacity_unit": "head",
+        },
+        format="json",
+    )
+    assert wrong_rate.status_code == 400 and "rate_unit" in wrong_rate.json()
+    ok = lp.post(
+        "/api/v1/equipment/resources/",
+        {
+            **base,
+            "category": "harvest_labour",
+            "rate_unit": "head_day",
+            "capacity_quantity": "15",
+            "capacity_unit": "head",
+        },
+        format="json",
+    )
+    assert ok.status_code == 201, ok.content
+    mp = client_for(provider())
+    bad = mp.post(
+        "/api/v1/equipment/resources/",
+        {**base, "category": "tractor", "rate_unit": "head_day"},
+        format="json",
+    )
+    assert bad.status_code == 400
+    assert (
+        mp.post(
+            "/api/v1/equipment/resources/",
+            {
+                **base,
+                "category": "harvest_labour",
+                "rate_unit": "head_day",
+                "capacity_quantity": "15",
+                "capacity_unit": "head",
+            },
+            format="json",
+        ).status_code
+        == 400
+    )
