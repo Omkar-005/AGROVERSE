@@ -52,3 +52,10 @@ Errors: `{detail, code, params}`; `status` is never writable. Emits `booking.con
 | `POST plans/{id}/change-harvest-date/` `{harvest_date, reason?}` | the only way to move the date (PATCH ignores it). Returns the plan plus `flagged`: every live dependent booking, each marked `needs_reconfirmation`; times and status untouched. Emits `harvest.date_changed` |
 | `POST plans/{id}/bookings/` `{booking_id, purpose?}` | attach one of your own machinery/labour bookings (403 if not yours, 409 if already attached) |
 | `POST equipment/bookings/{id}/reconfirm/` | provider clears the flag (409 `booking_not_flagged` otherwise); `complete` is refused 409 `booking_needs_reconfirmation` while flagged |
+
+## Quote and payments on bookings (added 2026-12-11)
+- `POST /equipment/resources/{id}/quote/` `{starts_at, ends_at, quantity?}` -> `{billing_unit, units, hours, heads, rate, total}` (empty object for storage, which the provider quotes). Same code that prices the booking.
+- Booking fields: `billed_units`, `billing_unit`, `payment_status`, `amount_declared`, `amount_remaining`, `payments[]`.
+- `POST /equipment/bookings/{id}/payments/` `{amount, method, upi_reference?}` (requester; confirmed or completed bookings; idempotent) -> the booking. 409 `payment_exceeds_total` with `params.declared` / `params.remaining`.
+- `POST /equipment/bookings/{id}/acknowledge-payment/` `{payment}` (resource owner).
+- Order payments are unchanged in shape (`POST /market/orders/{id}/payments/`, `POST /market/payments/{id}/acknowledge/`) but are now rows of the shared ledger.

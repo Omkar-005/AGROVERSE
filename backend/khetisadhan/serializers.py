@@ -94,6 +94,10 @@ class BookingSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
     )
     unit = serializers.CharField(source="resource.capacity_unit.code", read_only=True, default=None)
     transitions = serializers.SerializerMethodField()
+    payment_status = serializers.SerializerMethodField()
+    amount_declared = serializers.SerializerMethodField()
+    amount_remaining = serializers.SerializerMethodField()
+    payments = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -101,15 +105,51 @@ class BookingSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
             "id", "resource", "resource_name", "category", "owner_name", "requester_name",
             "starts_at", "ends_at", "quantity", "unit", "status", "note", "total_price",
             "decided_at", "decision_note", "needs_reconfirmation", "reconfirmation_reason",
-            "transitions", "is_demo_data", "created_at",
+            "billed_units", "billing_unit", "payment_status", "amount_declared", "amount_remaining",
+            "payments", "transitions", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = [
             "id", "status", "total_price", "decided_at", "decision_note", "needs_reconfirmation",
-            "reconfirmation_reason", "is_demo_data", "created_at",
+            "reconfirmation_reason", "billed_units", "billing_unit", "is_demo_data", "created_at",
         ]  # fmt: skip
+
+    def get_payment_status(self, booking) -> str:
+        return services.payment_summary(booking)["status"]
+
+    def get_amount_declared(self, booking) -> str:
+        return services.payment_summary(booking)["declared"]
+
+    def get_amount_remaining(self, booking) -> str | None:
+        return services.payment_summary(booking)["remaining"]
+
+    def get_payments(self, booking) -> list[dict]:
+        return services.payment_summary(booking)["payments"]
 
     def get_transitions(self, booking) -> list[str]:
         return services.transitions_for(booking, self.context["request"].user)
+
+
+class QuoteSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    quantity = serializers.DecimalField(
+        max_digits=12, decimal_places=3, min_value=Decimal("0.001"), required=False, allow_null=True
+    )
+
+    def validate(self, attrs):
+        if attrs["ends_at"] <= attrs["starts_at"]:
+            raise serializers.ValidationError({"ends_at": "The booking must end after it starts."})
+        return attrs
+
+
+class PaymentDeclareSerializer(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
+    method = serializers.ChoiceField(choices=["upi", "cash", "bank"])
+    upi_reference = serializers.CharField(required=False, allow_blank=True, max_length=60)
+
+
+class AcknowledgeSerializer(serializers.Serializer):
+    payment = serializers.UUIDField()
 
 
 class DecisionSerializer(serializers.Serializer):

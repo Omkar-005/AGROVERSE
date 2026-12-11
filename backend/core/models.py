@@ -264,3 +264,54 @@ class IdempotencyRecord(BaseModel):
         constraints = [
             models.UniqueConstraint(fields=["user", "key", "path"], name="idempotency_unique_key")
         ]
+
+
+class Payable(BaseModel):
+    """Something that can be paid for in instalments: an order or a booking.
+
+    This is the shared ledger header. `total_amount` is the amount due; `amount_paid` is the sum of
+    the payment records declared against it, and is maintained ONLY by a database trigger on
+    `core_payment` (never written by application code). Invariant, enforced in PostgreSQL:
+    amount_paid <= total_amount. Records of cash or UPI settled offline; no gateway."""
+
+    ORDER, BOOKING = "order", "booking"
+    KINDS = [(ORDER, "Order"), (BOOKING, "Booking")]
+
+    kind = models.CharField(max_length=10, choices=KINDS)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    amount_paid = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(total_amount__gte=0), name="payable_total_nonneg"),
+            models.CheckConstraint(condition=Q(amount_paid__gte=0), name="payable_paid_nonneg"),
+            models.CheckConstraint(
+                condition=Q(amount_paid__lte=models.F("total_amount")), name="payable_not_overpaid"
+            ),
+        ]
+
+
+class Payment(BaseModel):
+    """One instalment, declared by the payer and acknowledged by the payee."""
+
+    METHODS = [("upi", "UPI"), ("cash", "Cash"), ("bank", "Bank transfer")]
+
+    payable = models.ForeignKey(Payable, on_delete=models.CASCADE, related_name="payments")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    method = models.CharField(max_length=10, choices=METHODS)
+    upi_reference = models.CharField(max_length=60, blank=True)
+    declared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive"),
+            models.CheckConstraint(
+                condition=~Q(method="upi") | ~Q(upi_reference=""), name="payment_upi_has_reference"
+            ),
+        ]

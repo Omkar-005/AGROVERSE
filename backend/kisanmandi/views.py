@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 
 from core import access
 from core.constants import RoleCode
-from core.models import FPO
+from core.models import FPO, Payment
 from core.permissions import roles_required
 
 from . import services
@@ -24,7 +24,6 @@ from .models import (
     ListingPhoto,
     Offer,
     Order,
-    PaymentRecord,
     ProcurementRequirement,
     SaleLot,
 )
@@ -356,7 +355,7 @@ class OrderViewSet(
         user = self.request.user
         qs = Order.objects.select_related("buyer", "sale_lot__fpo", "delivery").prefetch_related(
             "lines__listing__crop", "lines__listing__farmer__user", "lines__unit", "events__actor",
-            "payments",
+            "payable__payments",
         )  # fmt: skip
         role = user.role_code
         if role == ADMIN:
@@ -435,16 +434,16 @@ class PaymentViewSet(ServiceErrorsMixin, mixins.ListModelMixin, viewsets.Generic
 
     def get_queryset(self):
         user = self.request.user
-        qs = PaymentRecord.objects.select_related("order")
+        qs = Payment.objects.select_related("payable__order")
         role = user.role_code
         if role == ADMIN:
             pass
         elif role == BUYER:
-            qs = qs.filter(order__buyer=user)
+            qs = qs.filter(payable__order__buyer=user)
         elif role == FARMER:
-            qs = qs.filter(order__lines__listing__farmer__user=user).distinct()
+            qs = qs.filter(payable__order__lines__listing__farmer__user=user).distinct()
         elif role == FPO_ROLE:
-            qs = qs.filter(order__sale_lot__fpo__admin=user)
+            qs = qs.filter(payable__order__sale_lot__fpo__admin=user)
         else:
             qs = qs.none()
         return qs.order_by("-created_at")

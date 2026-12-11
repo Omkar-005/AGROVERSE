@@ -16,9 +16,12 @@ from core.permissions import roles_required
 from . import services
 from .models import AvailabilityWindow, Booking, Resource, ResourceCategory
 from .serializers import (
+    AcknowledgeSerializer,
     BookingSerializer,
     CategorySerializer,
     DecisionSerializer,
+    PaymentDeclareSerializer,
+    QuoteSerializer,
     ResourceSerializer,
     WindowSerializer,
 )
@@ -144,6 +147,18 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
         )
         return Response(WindowSerializer(w).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=QuoteSerializer, responses=dict)
+    @action(detail=True, methods=["post"], url_path="quote")
+    def quote(self, request, pk=None):
+        """What this booking would cost, computed by the same code that will charge it."""
+        resource = self.get_object()
+        s = QuoteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        return Response(
+            services.billing_quote(resource, d["starts_at"], d["ends_at"], d.get("quantity")) or {}
+        )
+
 
 class WindowViewSet(mixins.DestroyModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, roles_required(*PROVIDERS)]
@@ -227,3 +242,28 @@ class BookingViewSet(
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         return self._act(request, services.complete_booking)
+
+    @extend_schema(request=PaymentDeclareSerializer, responses=BookingSerializer)
+    @action(detail=True, methods=["post"], url_path="payments")
+    @idempotent
+    def payments(self, request, pk=None):
+        booking = self.get_object()
+        s = PaymentDeclareSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        services.declare_booking_payment(
+            booking.pk, request.user, d["amount"], d["method"], d.get("upi_reference", "")
+        )
+        booking.refresh_from_db()
+        body = BookingSerializer(booking, context={"request": request}).data
+        return Response(body, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=AcknowledgeSerializer, responses=BookingSerializer)
+    @action(detail=True, methods=["post"], url_path="acknowledge-payment")
+    def acknowledge_payment(self, request, pk=None):
+        booking = self.get_object()
+        s = AcknowledgeSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        services.acknowledge_booking_payment(booking.pk, s.validated_data["payment"], request.user)
+        booking.refresh_from_db()
+        return Response(BookingSerializer(booking, context={"request": request}).data)

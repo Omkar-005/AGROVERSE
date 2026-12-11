@@ -1,20 +1,22 @@
 """Money: NUMERIC(12,2) everywhere, rounded once where first stored, compared exactly, and a total
 that is split into parts always sums back to itself (the last part takes the remainder paisa)."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.apps import apps
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.db.models import DecimalField
 
+from core.models import Payable, Payment
 from core.money import money, split_amount
-from kisanmandi import services as market
+from khetisadhan.models import Booking
 from kisanmandi.models import Order
 
 from .conftest import client_for
 from .factories import FarmerProfileFactory
-from .test_khetisadhan import TXN, at, make_crew
+from .test_khetisadhan import TXN, at, make_crew, make_resource
 from .test_kisanmandi import _confirmed_order
 
 MONEY_FIELDS = {"rate", "total_price", "price_per_unit", "max_price_per_unit", "total_amount",
@@ -68,45 +70,192 @@ def test_money_rounds_half_up_once():
     assert money("0.004") == Decimal("0.00")
 
 
-@TXN
-def test_a_crew_total_that_does_not_divide_evenly_is_stored_rounded_and_pays_off_exactly():
-    # 100.00 per head-day x 11 heads x 1 hour = 45.8333... -> stored once as 45.83
+def _pay(client, path, amount, method="cash"):
+    return client.post(path, {"amount": str(amount), "method": method}, format="json")
+
+
+def _book_crew(rate="33.34", heads="1", hours=(24, 48)):
     crew = make_crew("15")
-    crew.rate = Decimal("100.00")
+    crew.rate = Decimal(rate)
     crew.save()
     fc = client_for(FarmerProfileFactory().user)
     res = fc.post(
         "/api/v1/equipment/bookings/",
-        {"resource": str(crew.pk), "starts_at": at(24).isoformat(),
-         "ends_at": at(25).isoformat(), "quantity": "11"},
+        {"resource": str(crew.pk), "starts_at": at(hours[0]).isoformat(),
+         "ends_at": at(hours[1]).isoformat(), "quantity": heads},
         format="json",
     )  # fmt: skip
     assert res.status_code == 201, res.content
-    total = Decimal(res.json()["total_price"])
-    assert str(total) == "45.83"  # the stored, rounded amount is what is returned and charged
+    return crew, fc, res.json()
 
-    # Bookings have no payment ledger yet, only orders do: pay the crew total as an order's total
-    # in three instalments, which is the rule the future booking ledger must keep.
-    oid, bc, _ = _confirmed_order(quantity="1", price="1.00")
-    Order.objects.filter(pk=oid).update(total_amount=total)
-    parts = split_amount(total, 3)
-    assert [str(p) for p in parts] == ["15.27", "15.27", "15.29"]
 
-    def pay(amount):
-        return bc.post(
-            f"/api/v1/market/orders/{oid}/payments/",
-            {"amount": str(amount), "method": "cash"},
-            format="json",
+# ---- billing unit: bill in the unit the resource is priced in, rounded up ----------------------
+
+
+@TXN
+def test_a_56_hour_crew_booking_bills_three_whole_days_not_2_333():
+    crew, _, b = _book_crew(rate="400.00", heads="10", hours=(24, 80))  # 56 hours
+    assert (b["billing_unit"], b["billed_units"]) == ("day", 3)
+    assert b["total_price"] == "12000.00"  # 400 x 10 heads x 3 days, checkable by hand
+
+
+@TXN
+def test_per_hour_machinery_bills_whole_hours_rounded_up_and_per_day_whole_days():
+    fc = client_for(FarmerProfileFactory().user)
+    hourly = make_resource()  # 600.00 per hour
+    r = fc.post(
+        "/api/v1/equipment/bookings/",
+        {"resource": str(hourly.pk), "starts_at": at(24).isoformat(),
+         "ends_at": (at(24) + timedelta(minutes=90)).isoformat()},
+        format="json",
+    )  # fmt: skip
+    assert (r.json()["billing_unit"], r.json()["billed_units"], r.json()["total_price"]) == (
+        "hour",
+        2,
+        "1200.00",
+    )  # 90 minutes bills 2 hours
+    daily = make_resource(name="Daily tractor")
+    daily.rate, daily.rate_unit = Decimal("5000.00"), "day"
+    daily.save()
+    r = fc.post(
+        "/api/v1/equipment/bookings/",
+        {"resource": str(daily.pk), "starts_at": at(24).isoformat(), "ends_at": at(49).isoformat()},
+        format="json",
+    )  # fmt: skip
+    assert (r.json()["billed_units"], r.json()["total_price"]) == (2, "10000.00")  # 25 h -> 2 days
+
+
+@TXN
+def test_the_quote_endpoint_returns_the_figures_the_booking_will_charge():
+    crew, fc, b = _book_crew(rate="400.00", heads="10", hours=(24, 80))
+    q = fc.post(
+        f"/api/v1/equipment/resources/{crew.pk}/quote/",
+        {"starts_at": at(24).isoformat(), "ends_at": at(80).isoformat(), "quantity": "10"},
+        format="json",
+    )
+    assert q.status_code == 200, q.content
+    body = q.json()
+    assert (body["billing_unit"], body["units"], body["hours"], body["heads"], body["rate"]) == (
+        "day",
+        3,
+        "56",
+        "10",
+        "400.00",
+    )
+    assert body["total"] == b["total_price"] == "12000.00"
+
+
+# ---- one ledger for orders and bookings, with the invariant in the database --------------------
+
+
+def _raw_insert_payment(payable_id, user_id, amount):
+    with transaction.atomic(), connection.cursor() as c:
+        c.execute(
+            "INSERT INTO core_payment (id, created_at, updated_at, is_demo_data, payable_id,"
+            " amount, method, upi_reference, declared_by_id)"
+            " VALUES (gen_random_uuid(), now(), now(), false, %s, %s, 'cash', '', %s)",
+            [payable_id, amount, user_id],
         )
 
-    for p in parts:
-        assert pay(p).status_code == 201
-    order = Order.objects.get(pk=oid)
-    assert market.declared_total(order) == order.total_amount  # exact equality, no epsilon
-    body = bc.get(f"/api/v1/market/orders/{oid}/").json()
-    assert (body["amount_declared"], body["amount_remaining"]) == ("45.83", "0.00")
 
-    over = pay("0.01")
+@TXN
+def test_a_crew_booking_is_paid_in_three_instalments_that_close_it_exactly():
+    crew, fc, b = _book_crew(rate="33.34", heads="1", hours=(24, 48))  # 1 day, 33.34 total
+    assert b["total_price"] == "33.34"
+    owner = client_for(crew.owner)
+    assert owner.post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code == 200
+    path = f"/api/v1/equipment/bookings/{b['id']}/payments/"
+    parts = split_amount(b["total_price"], 3)
+    assert [str(p) for p in parts] == ["11.11", "11.11", "11.12"]
+    for p in parts:
+        assert _pay(fc, path, p).status_code == 201
+    body = fc.get(f"/api/v1/equipment/bookings/{b['id']}/").json()
+    assert (body["amount_declared"], body["amount_remaining"]) == ("33.34", "0.00")
+    booking = Booking.objects.get(pk=b["id"])
+    assert booking.payable.amount_paid == booking.total_price  # exact, no epsilon
+    over = _pay(fc, path, "0.01")
     assert over.status_code == 409, over.content
     assert over.json()["code"] == "payment_exceeds_total"
-    assert market.declared_total(Order.objects.get(pk=oid)) == total  # nothing was added
+    assert over.json()["params"] == {"declared": "33.34", "remaining": "0.00"}
+    # the provider acknowledges each instalment; the booking then reads as paid
+    assert body["payment_status"] == "unpaid"
+    for row in body["payments"]:
+        r = owner.post(
+            f"/api/v1/equipment/bookings/{b['id']}/acknowledge-payment/",
+            {"payment": row["id"]}, format="json",
+        )  # fmt: skip
+        assert r.status_code == 200, r.content
+    assert r.json()["payment_status"] == "paid"
+
+
+@TXN
+def test_only_the_requester_pays_and_only_a_confirmed_booking_takes_payment():
+    crew, fc, b = _book_crew(rate="33.34", heads="1", hours=(24, 48))
+    path = f"/api/v1/equipment/bookings/{b['id']}/payments/"
+    assert _pay(fc, path, "10.00").status_code == 409  # still only requested
+    client_for(crew.owner).post(f"/api/v1/equipment/bookings/{b['id']}/approve/")
+    stranger = client_for(FarmerProfileFactory().user)
+    assert stranger.post(path, {"amount": "1.00", "method": "cash"}, format="json").status_code in (
+        403, 404,
+    )  # fmt: skip
+    assert _pay(client_for(crew.owner), path, "1.00").status_code == 403  # the provider cannot pay
+
+
+@TXN
+def test_the_database_itself_refuses_an_overpayment_that_bypasses_the_service_layer():
+    """Raw SQL, no lock, no service: the trigger keeps amount_paid and the CHECK rejects the row."""
+    crew, fc, b = _book_crew(rate="33.34", heads="1", hours=(24, 48))
+    client_for(crew.owner).post(f"/api/v1/equipment/bookings/{b['id']}/approve/")
+    path = f"/api/v1/equipment/bookings/{b['id']}/payments/"
+    assert _pay(fc, path, "33.33").status_code == 201
+    booking = Booking.objects.get(pk=b["id"])
+    payable_id, user_id = booking.payable_id, booking.requester_id
+    _raw_insert_payment(payable_id, user_id, "0.01")  # exactly the remaining paisa: allowed
+    assert Payable.objects.get(pk=payable_id).amount_paid == Decimal("33.34")
+    with pytest.raises(IntegrityError):
+        _raw_insert_payment(payable_id, user_id, "0.01")  # one paisa over
+    assert Payment.objects.filter(payable_id=payable_id).count() == 2
+    assert Payable.objects.get(pk=payable_id).amount_paid == Decimal("33.34")
+
+
+@TXN
+def test_the_trigger_keeps_amount_paid_equal_to_the_payment_rows_on_update_and_delete():
+    crew, fc, b = _book_crew(rate="100.00", heads="1", hours=(24, 48))
+    client_for(crew.owner).post(f"/api/v1/equipment/bookings/{b['id']}/approve/")
+    path = f"/api/v1/equipment/bookings/{b['id']}/payments/"
+    _pay(fc, path, "40.00")
+    _pay(fc, path, "30.00")
+    payable = Booking.objects.get(pk=b["id"]).payable
+    assert payable.amount_paid == Decimal("70.00")
+    row = payable.payments.get(amount=Decimal("30.00"))
+    Payment.objects.filter(pk=row.pk).update(amount=Decimal("50.00"))
+    payable.refresh_from_db()
+    assert payable.amount_paid == Decimal("90.00")
+    with pytest.raises(IntegrityError), transaction.atomic():  # raising a payment past the total
+        Payment.objects.filter(pk=row.pk).update(amount=Decimal("70.00"))
+    Payment.objects.filter(pk=row.pk).delete()
+    payable.refresh_from_db()
+    assert payable.amount_paid == Decimal("40.00")
+    assert payable.amount_paid == sum(p.amount for p in payable.payments.all())
+
+
+@TXN
+def test_the_same_database_guard_covers_orders():
+    oid, bc, _ = _confirmed_order(quantity="1", price="33.34")  # total 33.34
+    for p in split_amount("33.34", 3):
+        assert (
+            bc.post(
+                f"/api/v1/market/orders/{oid}/payments/",
+                {"amount": str(p), "method": "cash"}, format="json",
+            ).status_code == 201
+        )  # fmt: skip
+    order = Order.objects.get(pk=oid)
+    assert order.payable.amount_paid == order.total_amount
+    with pytest.raises(IntegrityError):
+        _raw_insert_payment(order.payable_id, order.buyer_id, "0.01")
+    over = bc.post(
+        f"/api/v1/market/orders/{oid}/payments/",
+        {"amount": "0.01", "method": "cash"},
+        format="json",
+    )
+    assert over.status_code == 409 and over.json()["code"] == "payment_exceeds_total"

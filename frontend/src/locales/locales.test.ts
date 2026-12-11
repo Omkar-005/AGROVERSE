@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from './en.json'
 import hi from './hi.json'
@@ -30,5 +32,21 @@ describe('locales', () => {
   it('has a label for each of the eight roles', () => {
     for (const r of ['farmer','fpo','agri_buyer','industrial_buyer','machinery_provider','labour_provider','scheme_admin','platform_admin'])
       expect(E[`roles.${r}`]).toBeTruthy()
+  })
+  it('every seeded resource category has a name in every language', () => {
+    // The category codes come from the backend seed migrations: a new category with no
+    // translation would otherwise show the raw key on screen (it did, for transport_vehicle).
+    const dir = join(process.cwd(), '..', 'backend', 'khetisadhan', 'migrations')
+    const codes = new Set<string>()
+    for (const f of readdirSync(dir).filter((n) => /seed.*\.py$/.test(n))) {
+      const src = readFileSync(join(dir, f), 'utf8')
+      for (const m of src.matchAll(/\("([a-z_]+)", "[^"]+", "(?:machinery|storage|labour)"\)/g)) codes.add(m[1])
+      for (const m of src.matchAll(/code="([a-z_]+)"/g)) codes.add(m[1])
+    }
+    expect(codes.size).toBeGreaterThanOrEqual(10)
+    for (const [name, loc] of [['en', en], ['hi', hi], ['mr', mr]] as const) {
+      const have = Object.keys((loc as { resourceCategories: Record<string, string> }).resourceCategories)
+      expect(Object.fromEntries([...codes].filter((c) => !have.includes(c)).map((c) => [c, name]))).toEqual({})
+    }
   })
 })

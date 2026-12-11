@@ -110,6 +110,13 @@ class Booking(BaseModel):
     # provider reconfirms, or either side cancels.
     needs_reconfirmation = models.BooleanField(default=False)
     reconfirmation_reason = models.CharField(max_length=60, blank=True)
+    # What the price was computed on: whole billing units (days or hours), rounded UP at request
+    # time and kept so the total is checkable arithmetic: rate x units (x heads).
+    billed_units = models.PositiveIntegerField(null=True, blank=True)
+    billing_unit = models.CharField(max_length=5, blank=True)
+    payable = models.OneToOneField(
+        "core.Payable", on_delete=models.PROTECT, null=True, blank=True, related_name="booking"
+    )
 
     class Meta:
         indexes = [models.Index(fields=["resource", "status", "starts_at"])]

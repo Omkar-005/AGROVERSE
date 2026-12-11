@@ -36,6 +36,9 @@ const KINDS: Record<string, Resource> = {
   crew: { ...base, category: 'harvest_labour', category_kind: 'labour', rate_unit: 'head_day', capacity_quantity: '15.000', capacity_unit: 'head' },
 }
 
+const booked = () => api.mock.calls.find((c) => c[0] === '/equipment/bookings/' && c[1]?.method === 'POST')
+const quoted = () => api.mock.calls.find((c) => String(c[0]).endsWith('/quote/'))
+
 async function submit(resource: Resource, quantity?: string) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
@@ -47,8 +50,8 @@ async function submit(resource: Resource, quantity?: string) {
   if (quantity !== undefined) fireEvent.change(document.getElementById('b-qty')!, { target: { value: quantity } })
   fireEvent.click(screen.getByRole('button', { name: i18n.t('equipment.review') }))
   fireEvent.click(await screen.findByRole('button', { name: i18n.t('equipment.sendRequest') }))
-  await waitFor(() => expect(api).toHaveBeenCalled())
-  return api.mock.calls[0] as [string, { method: string; body: Record<string, unknown>; idempotencyKey: string }]
+  await waitFor(() => expect(booked()).toBeDefined())
+  return booked() as [string, { method: string; body: Record<string, unknown>; idempotencyKey: string }]
 }
 
 describe('BookingSheet submit body', () => {
@@ -94,5 +97,15 @@ describe('BookingSheet submit body', () => {
       localStorage.clear()
     }
     expect(api).not.toHaveBeenCalled()
+  })
+
+  it('the review step asks the server to price a crew by workers, and a machine without', async () => {
+    await submit(KINDS.crew, '10')
+    expect(quoted()![1].body.quantity).toBe('10')
+    cleanup()
+    localStorage.clear()
+    api.mockClear()
+    await submit(KINDS.machinery)
+    expect('quantity' in quoted()![1].body).toBe(false)
   })
 })

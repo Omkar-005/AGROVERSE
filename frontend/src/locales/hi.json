@@ -330,7 +330,8 @@
       "unpaid": "अभी नहीं मिला",
       "partial": "आंशिक रूप से मिला",
       "paid": "मिल गया"
-    }
+    },
+    "declaredOf": "₹{{total}} में से ₹{{paid}} दर्ज"
   },
   "offers": {
     "title": "प्रस्ताव",
@@ -577,7 +578,18 @@
     "crewHint": "दल में {{n}} मज़दूर हैं",
     "heads": "{{n}} मज़दूर",
     "crewSize": "दल का आकार (मज़दूर)",
-    "perHeadPerDay": "प्रति मज़दूर प्रति दिन की दर"
+    "perHeadPerDay": "प्रति मज़दूर प्रति दिन की दर",
+    "billingUnit": {
+      "day_one": "दिन",
+      "day_other": "दिन",
+      "hour_one": "घंटा",
+      "hour_other": "घंटे"
+    },
+    "quoteRounded": "{{count}} {{unit}} ({{hours}} घंटे, ऊपर की पूरी संख्या में गिना)",
+    "quoteExact": "{{count}} {{unit}} ({{hours}} घंटे)",
+    "quoteSum": "₹{{rate}} × {{units}} {{unit}} = ₹{{total}}",
+    "quoteSumCrew": "₹{{rate}} × {{heads}} मज़दूर × {{units}} {{unit}} = ₹{{total}}",
+    "billedAs": "{{n}} {{unit}} के हिसाब से"
   },
   "resourceCategories": {
     "tractor": "ट्रैक्टर",
@@ -588,7 +600,8 @@
     "drone": "छिड़काव ड्रोन",
     "cold_storage": "शीत भंडार",
     "warehouse": "गोदाम",
-    "harvest_labour": "कटाई मज़दूर दल"
+    "harvest_labour": "कटाई मज़दूर दल",
+    "transport_vehicle": "ढुलाई वाहन"
   },
   "plans": {
     "new": "नई फसल योजना",

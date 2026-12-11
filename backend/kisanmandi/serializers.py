@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from core.models import Farm, Unit
+from core.models import Farm, Payment, Unit
 from core.serializers import GeoJSONField, RejectStatusWritesMixin
 
 from . import services
@@ -16,7 +16,6 @@ from .models import (
     Order,
     OrderEvent,
     OrderLine,
-    PaymentRecord,
     ProcurementRequirement,
     SaleLot,
     SaleLotContribution,
@@ -234,8 +233,13 @@ class DeliverySerializer(serializers.ModelSerializer):
 
 
 class PaymentSerializer(serializers.ModelSerializer):
+    order = serializers.SerializerMethodField()
+
+    def get_order(self, payment) -> str:
+        return str(payment.payable.order.pk)
+
     class Meta:
-        model = PaymentRecord
+        model = Payment
         fields = [
             "id",
             "order",
@@ -252,7 +256,7 @@ class OrderSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
     lines = OrderLineSerializer(many=True, read_only=True)
     events = OrderEventSerializer(many=True, read_only=True)
     delivery = DeliverySerializer(read_only=True)
-    payments = PaymentSerializer(many=True, read_only=True)
+    payments = serializers.SerializerMethodField()
     payment_status = serializers.SerializerMethodField()
     amount_declared = serializers.SerializerMethodField()
     amount_remaining = serializers.SerializerMethodField()
@@ -269,6 +273,12 @@ class OrderSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
             "payments", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = fields
+
+    def get_payments(self, order) -> list[dict]:
+        if not order.payable_id:
+            return []
+        rows = order.payable.payments.select_related("payable__order").order_by("created_at")
+        return PaymentSerializer(rows, many=True).data
 
     def get_payment_status(self, order) -> str:
         return services.payment_status(order)
@@ -299,7 +309,7 @@ class DispatchSerializer(serializers.Serializer):
 
 class PaymentDeclareSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
-    method = serializers.ChoiceField(choices=PaymentRecord.METHODS)
+    method = serializers.ChoiceField(choices=Payment.METHODS)
     upi_reference = serializers.CharField(required=False, allow_blank=True, max_length=60)
 
 

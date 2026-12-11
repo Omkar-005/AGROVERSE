@@ -14,8 +14,9 @@ from django.utils import timezone
 
 from coordination import geo, scoring
 from coordination.outbox import emit
-from core import access
+from core import access, payments
 from core.constants import RoleCode
+from core.models import Payable, Payment
 from core.money import MONEY, money  # noqa: F401  (re-exported for callers)
 from core.services import notify
 
@@ -27,7 +28,6 @@ from .models import (
     Order,
     OrderEvent,
     OrderLine,
-    PaymentRecord,
     ProcurementRequirement,
     SaleLot,
     SaleLotContribution,
@@ -140,6 +140,8 @@ def _recompute_total(order: Order) -> None:
     total = order.lines.aggregate(t=Sum("line_total"))["t"] or Decimal("0")
     order.total_amount = money(total)
     order.save(update_fields=["total_amount", "updated_at"])
+    if order.payable_id:  # keep the amount due in step; the database refuses to go below paid
+        payments.sync_total(order.payable_id, order.total_amount)
 
 
 def _make_line(order, listing, quantity, price) -> OrderLine:
@@ -495,33 +497,30 @@ def buy_lot(lot_id, buyer) -> Order:
 
 
 # ---- payments (records only; no gateway) -----------------------------------------------------
-
-
-def acknowledged_total(order: Order) -> Decimal:
-    return order.payments.filter(acknowledged_at__isnull=False).aggregate(t=Sum("amount"))[
-        "t"
-    ] or Decimal("0")
-
-
-def payment_status(order: Order) -> str:
-    paid = acknowledged_total(order)
-    if paid <= 0:
-        return "unpaid"
-    return "paid" if paid >= order.total_amount else "partial"
+# The ledger itself (Payable, Payment, the amount_paid trigger and the CHECK) lives in core and is
+# shared with bookings. This module decides who may pay, who may acknowledge and when.
 
 
 def declared_total(order: Order) -> Decimal:
-    return order.payments.aggregate(t=Sum("amount"))["t"] or Decimal("0.00")
+    return payments.declared_total(order.payable)
 
 
-def declare_payment(order_id, actor, amount, method, upi_reference="") -> PaymentRecord:
-    amount = money(amount)
-    if amount <= 0:
-        raise MarketRuleError("Amount must be greater than zero.", code="amount_positive")
-    if method == "upi" and not upi_reference.strip():
-        raise MarketRuleError(
-            "Enter the UPI reference for a UPI payment.", code="upi_reference_required"
-        )
+def acknowledged_total(order: Order) -> Decimal:
+    return payments.acknowledged_total(order.payable)
+
+
+def payment_status(order: Order) -> str:
+    return payments.status(order.payable, order.total_amount)
+
+
+def _ensure_payable(order: Order):
+    if order.payable_id is None:
+        order.payable = payments.create_payable(Payable.ORDER, order.total_amount)
+        order.save(update_fields=["payable", "updated_at"])
+    return order.payable
+
+
+def declare_payment(order_id, actor, amount, method, upi_reference="") -> Payment:
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order_id)
         if order.buyer_id != actor.id:
@@ -531,36 +530,22 @@ def declare_payment(order_id, actor, amount, method, upi_reference="") -> Paymen
                 "Payments can be recorded once the order is confirmed.",
                 code="payment_needs_confirmed",
             )
-        declared = declared_total(order)
-        if declared + amount > order.total_amount:
-            raise MarketConflict(
-                f"This would take the declared payments above the order total. "
-                f"Declared so far: {declared}; remaining: {order.total_amount - declared}.",
-                code="payment_exceeds_total",
-                declared=str(declared),
-                remaining=str(order.total_amount - declared),
-            )
-        return PaymentRecord.objects.create(
-            order=order, amount=amount, method=method,
-            upi_reference=upi_reference.strip(), declared_by=actor,
-        )  # fmt: skip
+        payable = _ensure_payable(order)
+        try:
+            return payments.declare(payable.pk, actor, amount, method, upi_reference)
+        except payments.PaymentExceedsTotal as exc:
+            raise MarketConflict(str(exc), code=exc.code, **exc.params) from exc
+        except payments.PaymentError as exc:
+            raise MarketRuleError(str(exc), code=exc.code) from exc
 
 
-def acknowledge_payment(payment_id, actor) -> PaymentRecord:
+def acknowledge_payment(payment_id, actor) -> Payment:
     with transaction.atomic():
-        payment = (
-            PaymentRecord.objects.select_for_update(of=("self",))
-            .select_related("order")
-            .get(pk=payment_id)
-        )
-        if SELLER not in party_of(payment.order, actor):
+        payment = Payment.objects.select_related("payable__order").get(pk=payment_id)
+        order = payment.payable.order
+        if SELLER not in party_of(order, actor):
             raise MarketForbidden("Only the seller acknowledges a payment.")
-        if payment.acknowledged_at:
-            raise MarketConflict("Already acknowledged.", code="already_acknowledged")
-        payment.acknowledged_at = timezone.now()
-        payment.acknowledged_by = actor
-        payment.save(update_fields=["acknowledged_at", "acknowledged_by", "updated_at"])
-    return payment
+        return payments.acknowledge(payment.pk, actor)
 
 
 # ---- matching -------------------------------------------------------------------------------

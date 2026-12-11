@@ -101,3 +101,6 @@ row-lock tests contending under the shim.
 
 ## 10. Phase 5: automatic outbox drain (UNRUN)
 Batch creation after `harvest.completed`, with Celery beat draining the outbox on its 10 s interval, no manual drain: complete a harvest through `POST /api/v1/plans/{id}/complete-harvest/` and expect a residue batch within about 10 s with no `drain_outbox()` call. Status wording until this is run: "batch creation verified with a manual drain; automatic drain unverified."
+
+## 11. Payment ledger trigger and CHECK on the real image
+Run `pytest tests/test_money.py -q` under compose. The local shim is genuine PostgreSQL 16 and already runs the trigger and CHECK (the raw-SQL overpayment test passes there), so this step only confirms the same on the PostGIS image. Expected: all pass, including `test_the_database_itself_refuses_an_overpayment_that_bypasses_the_service_layer`.

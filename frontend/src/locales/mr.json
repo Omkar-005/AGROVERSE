@@ -330,7 +330,8 @@
       "unpaid": "अजून मिळाले नाही",
       "partial": "अंशतः मिळाले",
       "paid": "मिळाले"
-    }
+    },
+    "declaredOf": "₹{{total}} पैकी ₹{{paid}} नोंदले"
   },
   "offers": {
     "title": "प्रस्ताव",
@@ -577,7 +578,18 @@
     "crewHint": "गटात {{n}} मजूर आहेत",
     "heads": "{{n}} मजूर",
     "crewSize": "गटाची संख्या (मजूर)",
-    "perHeadPerDay": "प्रति मजूर प्रति दिवस दर"
+    "perHeadPerDay": "प्रति मजूर प्रति दिवस दर",
+    "billingUnit": {
+      "day_one": "दिवस",
+      "day_other": "दिवस",
+      "hour_one": "तास",
+      "hour_other": "तास"
+    },
+    "quoteRounded": "{{count}} {{unit}} ({{hours}} तास, वरच्या पूर्ण संख्येत धरले)",
+    "quoteExact": "{{count}} {{unit}} ({{hours}} तास)",
+    "quoteSum": "₹{{rate}} × {{units}} {{unit}} = ₹{{total}}",
+    "quoteSumCrew": "₹{{rate}} × {{heads}} मजूर × {{units}} {{unit}} = ₹{{total}}",
+    "billedAs": "{{n}} {{unit}} प्रमाणे आकारणी"
   },
   "resourceCategories": {
     "tractor": "ट्रॅक्टर",
@@ -588,7 +600,8 @@
     "drone": "फवारणी ड्रोन",
     "cold_storage": "शीतगृह",
     "warehouse": "गोदाम",
-    "harvest_labour": "काढणी मजूर गट"
+    "harvest_labour": "काढणी मजूर गट",
+    "transport_vehicle": "वाहतूक वाहन"
   },
   "plans": {
     "new": "नवी पीक योजना",

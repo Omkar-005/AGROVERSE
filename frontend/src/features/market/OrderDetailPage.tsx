@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { ErrorList } from '../../components/ErrorList'
+import { PaymentSheet } from '../../components/PaymentSheet'
 import { Field } from '../../components/Field'
 import { PageHeader } from '../../components/PageHeader'
 import { Button, LinkButton } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
-import { Sheet } from '../../components/ui/Sheet'
 import { Skeleton, SkeletonCards } from '../../components/ui/Skeleton'
 import { ErrorState } from '../../components/ui/States'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -16,7 +16,7 @@ import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { ORDER_TONE, OrderStatus } from './OrderCard'
-import type { Order, Payment, Transition } from './types'
+import type { Order, Transition } from './types'
 import { cropName, unitName } from './units'
 import { dateTime, money, qty } from '../../lib/format'
 
@@ -61,49 +61,6 @@ export function StateTimeline({ order }: { order: Order }) {
         )
       })}
     </ol>
-  )
-}
-
-function PaymentSheet({ order, open, onClose }: { order: Order; open: boolean; onClose: () => void }) {
-  const { t } = useTranslation()
-  const qc = useQueryClient()
-  const toast = useToast()
-  const remaining = Number(order.amount_remaining)
-  const [amount, setAmount] = useState(remaining > 0 ? remaining.toFixed(2) : '')
-  const [method, setMethod] = useState<'upi' | 'cash' | 'bank'>('upi')
-  const [ref, setRef] = useState('')
-  const pay = useMutation({
-    mutationFn: () =>
-      api<Payment>(`/market/orders/${order.id}/payments/`, { method: 'POST', body: { amount, method, upi_reference: ref } }),
-    onSuccess: () => {
-      toast(t('payments.recorded'))
-      onClose()
-      return qc.invalidateQueries({ queryKey: ['order', order.id] })
-    },
-  })
-  return (
-    <Sheet open={open} title={t('payments.record')} onClose={onClose}>
-      <div className="space-y-4">
-        <p className="rounded-[var(--radius-control)] bg-tint-info p-3">{t('payments.manualNote')}</p>
-        <Field label={t('payments.amount')} hint={t('payments.remaining', { amount: money(remaining.toFixed(2)) })} htmlFor="p-amt">
-          <input id="p-amt" className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <Field label={t('payments.method')} htmlFor="p-method">
-          <select id="p-method" className="input" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
-            {(['upi', 'cash', 'bank'] as const).map((m) => <option key={m} value={m}>{t('payments.methods.' + m)}</option>)}
-          </select>
-        </Field>
-        {method === 'upi' && (
-          <Field label={t('payments.upiRef')} htmlFor="p-ref">
-            <input id="p-ref" className="input" value={ref} onChange={(e) => setRef(e.target.value)} />
-          </Field>
-        )}
-        <ErrorList error={pay.error} />
-        <Button variant="accent" icon="rupee" block loading={pay.isPending} disabled={Number(amount) <= 0} onClick={() => pay.mutate()}>
-          {t('payments.save')}
-        </Button>
-      </div>
-    </Sheet>
   )
 }
 
@@ -216,7 +173,12 @@ export function OrderDetailPage() {
         <ErrorList error={ack.error} />
         {canPay && <Button variant="accent" icon="rupee" block onClick={() => setPaying(true)}>{t('payments.record')}</Button>}
       </Card>
-      {paying && <PaymentSheet order={o} open onClose={() => setPaying(false)} />}
+      {paying && (
+        <PaymentSheet
+          endpoint={`/market/orders/${o.id}/payments/`} remaining={o.amount_remaining}
+          invalidate={[['order', o.id]]} onClose={() => setPaying(false)}
+        />
+      )}
 
       {o.delivery && (o.delivery.transporter || o.delivery.vehicle_number) && (
         <Card as="section" className="space-y-1">

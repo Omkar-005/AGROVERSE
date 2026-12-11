@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorList } from '../../components/ErrorList'
 import { PageHeader } from '../../components/PageHeader'
+import { PaymentSheet } from '../../components/PaymentSheet'
 import { Pager } from '../../components/Pager'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -25,6 +26,7 @@ export function BookingsPage() {
   const toast = useToast()
   const [page, setPage] = useState(1)
   const [scope, setScope] = useState<'incoming' | 'mine'>('mine')
+  const [paying, setPaying] = useState<Booking | null>(null)
   const list = useQuery({
     queryKey: ['bookings', scope, page],
     queryFn: () => api<Page<Booking>>(`/equipment/bookings/?scope=${scope}&page=${page}`),
@@ -72,10 +74,24 @@ export function BookingsPage() {
               {b.total_price && <Pair k={t('equipment.total')} v={`₹${money(b.total_price)}`} />}
               <Pair k={scope === 'incoming' ? t('equipment.requester') : t('equipment.provider')} v={scope === 'incoming' ? b.requester_name : b.owner_name} />
             </dl>
+            {b.billed_units !== null && b.billing_unit && (
+              <p className="text-sm muted">{t('equipment.billedAs', { n: b.billed_units, unit: t('equipment.billingUnit.' + b.billing_unit, { count: b.billed_units }) })}</p>
+            )}
+            {(b.status === 'confirmed' || b.status === 'completed') && b.total_price && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusPill tone={b.payment_status === 'paid' ? 'ok' : b.payment_status === 'partial' ? 'warn' : 'neutral'} icon="rupee">
+                  {t('payments.status.' + b.payment_status)}
+                </StatusPill>
+                {Number(b.amount_declared) > 0 && <span className="text-sm font-semibold">{t('payments.declaredOf', { paid: money(b.amount_declared), total: money(b.total_price) })}</span>}
+              </div>
+            )}
             {b.needs_reconfirmation && <StatusPill tone="err">{t('equipment.needsReconfirm')}</StatusPill>}
             {b.note && <p className="text-sm muted">{b.note}</p>}
             {/* Confirming actions first and full width; the destructive one sits last, below. */}
             <div className="grid gap-3">
+              {scope === 'mine' && (b.status === 'confirmed' || b.status === 'completed') && Number(b.amount_remaining) > 0 && (
+                <Button variant="secondary" icon="rupee" block onClick={() => setPaying(b)}>{t('payments.record')}</Button>
+              )}
               {b.transitions.includes('reconfirm') && <Button variant="accent" icon="check" block onClick={() => act.mutate({ id: b.id, action: 'reconfirm' })}>{t('equipment.reconfirm')}</Button>}
               {b.transitions.includes('approve') && <Button variant="accent" icon="check" block loading={act.isPending && act.variables?.id === b.id} onClick={() => act.mutate({ id: b.id, action: 'approve' })}>{t('equipment.approve')}</Button>}
               {b.transitions.includes('complete') && <Button variant="accent" icon="check" block onClick={() => act.mutate({ id: b.id, action: 'complete' })}>{t('equipment.complete')}</Button>}
@@ -86,6 +102,12 @@ export function BookingsPage() {
         ))}
       </ul>
       <Pager page={page} data={list.data} onChange={setPage} />
+      {paying && (
+        <PaymentSheet
+          endpoint={`/equipment/bookings/${paying.id}/payments/`} remaining={paying.amount_remaining ?? '0'}
+          invalidate={[['bookings']]} onClose={() => setPaying(null)}
+        />
+      )}
     </div>
   )
 }

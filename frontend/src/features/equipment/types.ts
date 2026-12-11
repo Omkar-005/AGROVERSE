@@ -41,6 +41,12 @@ export interface Booking {
   total_price: string | null
   decision_note: string
   needs_reconfirmation: boolean
+  billed_units: number | null
+  billing_unit: 'hour' | 'day' | ''
+  payment_status: 'unpaid' | 'partial' | 'paid'
+  amount_declared: string
+  amount_remaining: string | null
+  payments: { id: string; amount: string; method: string; upi_reference: string; acknowledged_at: string | null; created_at: string }[]
   transitions: ('approve' | 'reject' | 'cancel' | 'complete' | 'reconfirm')[]
   is_demo_data: boolean
 }
@@ -49,4 +55,13 @@ export interface Window {
   id: string
   starts_at: string
   ends_at: string
+}
+
+export interface Quote {
+  billing_unit: 'hour' | 'day'
+  units: number
+  hours: string
+  heads: string | null
+  rate: string
+  total: string
 }

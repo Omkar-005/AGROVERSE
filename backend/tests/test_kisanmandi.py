@@ -414,6 +414,7 @@ def test_concurrent_declarations_cannot_overshoot_the_total():
     ok = [r for r in results if r[0] == "ok"]
     assert len(ok) == 1, results  # 70 + 70 > 100, so only one can ever land
     assert all(isinstance(r[1], services.MarketConflict) for r in results if r[0] == "err")
+    order.refresh_from_db()  # the payable is created by the first declaration
     assert services.declared_total(order) == Decimal("70.00")
 
 

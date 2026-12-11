@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -10,7 +10,7 @@ import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
 import { useDraft } from '../../lib/draft'
 import { dateTime, fromLocalInput, money, qty } from '../../lib/format'
-import type { Booking, Resource } from './types'
+import type { Booking, Quote, Resource } from './types'
 
 const EMPTY = { start: '', end: '', quantity: '', note: '' }
 
@@ -45,6 +45,20 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
       onClose()
       navigate('/equipment/bookings')
     },
+  })
+  // The server prices the booking and says how it rounded; the sheet only displays that.
+  const quote = useQuery({
+    queryKey: ['quote', resource?.id, draft.start, draft.end, draft.quantity],
+    enabled: step === 2 && !!resource && resource.category_kind !== 'storage' && !!draft.start && !!draft.end,
+    queryFn: () =>
+      api<Quote>(`/equipment/resources/${resource!.id}/quote/`, {
+        method: 'POST',
+        body: {
+          starts_at: fromLocalInput(draft.start),
+          ends_at: fromLocalInput(draft.end),
+          ...(resource!.category_kind === 'labour' ? { quantity: draft.quantity } : {}),
+        },
+      }),
   })
   if (!resource) return null
   const storage = resource.category_kind !== 'machinery' // storage and crews both book a quantity
@@ -86,6 +100,8 @@ export function BookingSheet({ resource, onClose }: { resource: Resource | null;
               {storage && <Row k={t('equipment.quantity')} v={crew ? t('equipment.heads', { n: draft.quantity }) : `${draft.quantity} ${unit}`} />}
               <Row k={t('equipment.rate')} v={`₹${money(resource.rate)} / ${t('equipment.unit.' + resource.rate_unit)}`} />
             </dl>
+            {quote.data?.units !== undefined && <QuoteBlock q={quote.data} />}
+            {quote.isError && <ErrorList error={quote.error} />}
             <Field label={t('equipment.note')} htmlFor="b-note">
               <input id="b-note" className="input" maxLength={300} value={draft.note} onChange={set('note')} />
             </Field>
@@ -108,6 +124,25 @@ function Row({ k, v }: { k: string; v: string }) {
     <div className="flex justify-between gap-3">
       <dt className="muted">{k}</dt>
       <dd className="text-right font-semibold">{v}</dd>
+    </div>
+  )
+}
+
+/** "3 days (56 hours rounded up)" and the sum, so the total is arithmetic the farmer can check. */
+function QuoteBlock({ q }: { q: Quote }) {
+  const { t } = useTranslation()
+  const unit = t(`equipment.billingUnit.${q.billing_unit}`, { count: q.units })
+  const exact = Number(q.hours) === q.units * (q.billing_unit === 'day' ? 24 : 1)
+  return (
+    <div className="space-y-1 rounded-[var(--radius-control)] border border-line p-3" aria-live="polite">
+      <p className="font-bold">
+        {t(exact ? 'equipment.quoteExact' : 'equipment.quoteRounded', { count: q.units, unit, hours: q.hours })}
+      </p>
+      <p className="text-sm">
+        {q.heads
+          ? t('equipment.quoteSumCrew', { rate: money(q.rate), heads: q.heads, units: q.units, unit, total: money(q.total) })
+          : t('equipment.quoteSum', { rate: money(q.rate), units: q.units, unit, total: money(q.total) })}
+      </p>
     </div>
   )
 }

@@ -6,7 +6,7 @@ that makes a wrong answer impossible even if this lock were bypassed.
 """
 
 from datetime import UTC
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
@@ -14,6 +14,8 @@ from django.utils import timezone
 
 from coordination.geo import within_km
 from coordination.outbox import emit
+from core import payments
+from core.models import Payable, Payment
 from core.money import money
 
 from .models import AvailabilityWindow, Booking, Resource, ResourceCategory
@@ -76,17 +78,39 @@ def uses_capacity(resource: Resource) -> bool:
     return resource.category.kind in (ResourceCategory.STORAGE, ResourceCategory.LABOUR)
 
 
-def price_for(resource: Resource, start, end, quantity=None):
-    """Machinery: rate x duration. Crews: rate x heads x days. Storage is quoted by the provider."""
+def _plain(d: Decimal) -> str:
+    """56 not 5.6E+1, 2.5 not 2.50: a number the UI can print as it is."""
+    return format(d.normalize(), "f")
+
+
+def billing_quote(resource: Resource, start, end, quantity=None) -> dict | None:
+    """What a booking will cost, as arithmetic the farmer can check.
+
+    Bill in the unit the resource is priced in: a per-day rate (and a per-worker-per-day rate)
+    bills whole days, a per-hour rate bills whole hours, always rounded UP. A per-day rate is never
+    mixed with a part-day duration, so no repeating decimal is ever produced by the duration.
+    `Resource.rate_unit` is the stored billing unit. Storage is quoted by the provider (None)."""
     if is_storage(resource):
         return None
     seconds = Decimal((end - start).total_seconds())
-    if resource.rate_unit == Resource.HEAD_DAY:
-        amount = resource.rate * (quantity or Decimal("0")) * seconds / Decimal(86400)
-    else:
-        per = Decimal(3600 if resource.rate_unit == Resource.HOUR else 86400)
-        amount = resource.rate * seconds / per
-    return money(amount)  # the one place this amount is rounded
+    per_hour = resource.rate_unit == Resource.HOUR
+    unit_seconds = Decimal(3600 if per_hour else 86400)
+    units = int((seconds / unit_seconds).to_integral_value(rounding=ROUND_CEILING))
+    heads = Decimal(quantity or 0) if resource.rate_unit == Resource.HEAD_DAY else Decimal(1)
+    total = money(resource.rate * units * heads)  # the one place this amount is rounded
+    return {
+        "billing_unit": "hour" if per_hour else "day",
+        "units": units,
+        "hours": _plain(seconds / Decimal(3600)),
+        "heads": _plain(heads) if resource.rate_unit == Resource.HEAD_DAY else None,
+        "rate": str(resource.rate),
+        "total": str(total),
+    }
+
+
+def price_for(resource: Resource, start, end, quantity=None):
+    quote = billing_quote(resource, start, end, quantity)
+    return Decimal(quote["total"]) if quote else None
 
 
 # ---- availability ----------------------------------------------------------------------------
@@ -138,10 +162,13 @@ def request_booking(requester, resource_id, start, end, quantity=None, note="") 
         clash = _overlapping_confirmed(resource, start, end).first()
         if clash:  # refuse early; approval re-checks under the lock
             raise _conflict(resource, clash)
+    quote = billing_quote(resource, start, end, quantity)
     return Booking.objects.create(
         resource=resource, requester=requester, starts_at=start, ends_at=end,
         quantity=quantity, exclusive=not shared, note=note,
-        total_price=price_for(resource, start, end, quantity),
+        total_price=Decimal(quote["total"]) if quote else None,
+        billed_units=quote["units"] if quote else None,
+        billing_unit=quote["billing_unit"] if quote else "",
     )  # fmt: skip
 
 
@@ -454,3 +481,64 @@ def available_machinery(
             }
         )  # fmt: skip
     return out
+
+
+# ---- payments (records of cash or UPI settled offline; the ledger lives in core) --------------
+
+
+def declare_booking_payment(booking_id, actor, amount, method, upi_reference="") -> Payment:
+    with transaction.atomic():
+        booking = Booking.objects.select_for_update().get(pk=booking_id)
+        if booking.requester_id != actor.id:
+            raise BookingForbidden("Only the person who booked records a payment.")
+        if booking.status not in (Booking.CONFIRMED, Booking.COMPLETED):
+            raise BookingConflict(
+                "Payments can be recorded once the booking is confirmed.",
+                code="payment_needs_confirmed",
+            )
+        if not booking.total_price:
+            raise BookingRuleError("This booking has no price to pay against.", code="no_price")
+        if booking.payable_id is None:
+            booking.payable = payments.create_payable(Payable.BOOKING, booking.total_price)
+            booking.save(update_fields=["payable", "updated_at"])
+        try:
+            return payments.declare(booking.payable_id, actor, amount, method, upi_reference)
+        except payments.PaymentExceedsTotal as exc:
+            raise BookingConflict(str(exc), code=exc.code, **exc.params) from exc
+        except payments.PaymentError as exc:
+            raise BookingRuleError(str(exc), code=exc.code) from exc
+
+
+def acknowledge_booking_payment(booking_id, payment_id, actor) -> Payment:
+    with transaction.atomic():
+        booking = Booking.objects.select_related("resource").get(pk=booking_id)
+        if booking.resource.owner_id != actor.id:
+            raise BookingForbidden("Only the provider acknowledges a payment.")
+        payment = Payment.objects.filter(pk=payment_id, payable_id=booking.payable_id).first()
+        if payment is None:
+            raise BookingRuleError("That payment is not on this booking.", code="payment_not_found")
+        return payments.acknowledge(payment.pk, actor)
+
+
+def payment_summary(booking: Booking) -> dict:
+    total = booking.total_price
+    declared = payments.declared_total(booking.payable)
+    rows = (
+        booking.payable.payments.order_by("created_at")
+        if booking.payable_id
+        else Payment.objects.none()
+    )
+    return {
+        "status": payments.status(booking.payable, total or Decimal("0")),
+        "declared": str(declared),
+        "remaining": str(total - declared) if total is not None else None,
+        "payments": [
+            {
+                "id": str(p.id), "amount": str(p.amount), "method": p.method,
+                "upi_reference": p.upi_reference,
+                "acknowledged_at": p.acknowledged_at.isoformat() if p.acknowledged_at else None,
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in rows
+        ],
+    }  # fmt: skip

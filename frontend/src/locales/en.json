@@ -330,7 +330,8 @@
       "unpaid": "Not received yet",
       "partial": "Partly received",
       "paid": "Received"
-    }
+    },
+    "declaredOf": "₹{{paid}} of ₹{{total}} recorded"
   },
   "offers": {
     "title": "Offers",
@@ -577,7 +578,18 @@
     "crewHint": "The crew has {{n}} workers",
     "heads": "{{n}} workers",
     "crewSize": "Crew size (workers)",
-    "perHeadPerDay": "Priced per worker per day"
+    "perHeadPerDay": "Priced per worker per day",
+    "billingUnit": {
+      "day_one": "day",
+      "day_other": "days",
+      "hour_one": "hour",
+      "hour_other": "hours"
+    },
+    "quoteRounded": "{{count}} {{unit}} ({{hours}} hours rounded up)",
+    "quoteExact": "{{count}} {{unit}} ({{hours}} hours)",
+    "quoteSum": "₹{{rate}} × {{units}} {{unit}} = ₹{{total}}",
+    "quoteSumCrew": "₹{{rate}} × {{heads}} workers × {{units}} {{unit}} = ₹{{total}}",
+    "billedAs": "Billed as {{n}} {{unit}}"
   },
   "resourceCategories": {
     "tractor": "Tractor",
@@ -588,7 +600,8 @@
     "drone": "Spraying drone",
     "cold_storage": "Cold storage",
     "warehouse": "Warehouse",
-    "harvest_labour": "Harvest labour crew"
+    "harvest_labour": "Harvest labour crew",
+    "transport_vehicle": "Transport vehicle"
   },
   "plans": {
     "new": "New crop plan",

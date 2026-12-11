@@ -217,6 +217,10 @@ class Order(BaseModel):
     offer = models.OneToOneField(Offer, on_delete=models.PROTECT, null=True, blank=True)
     status = models.CharField(max_length=10, choices=STATUSES, default=PENDING)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    # The shared instalment ledger header, created when the first payment is declared.
+    payable = models.OneToOneField(
+        "core.Payable", on_delete=models.PROTECT, null=True, blank=True, related_name="order"
+    )
 
     class Meta:
         constraints = [
@@ -263,28 +267,3 @@ class Delivery(BaseModel):
     dispatched_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     notes = models.CharField(max_length=300, blank=True)
-
-
-class PaymentRecord(BaseModel):
-    """A record of a payment the parties made between themselves. No gateway is involved:
-    the UPI reference is typed in by the parties, and the seller acknowledges receipt."""
-
-    METHODS = [("upi", "UPI"), ("cash", "Cash"), ("bank", "Bank transfer")]
-
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payments")
-    amount = models.DecimalField(max_digits=12, decimal_places=2)
-    method = models.CharField(max_length=10, choices=METHODS)
-    upi_reference = models.CharField(max_length=60, blank=True)
-    declared_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
-    acknowledged_at = models.DateTimeField(null=True, blank=True)
-    acknowledged_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
-    )
-
-    class Meta:
-        constraints = [
-            models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive"),
-            models.CheckConstraint(
-                condition=~Q(method="upi") | ~Q(upi_reference=""), name="payment_upi_has_reference"
-            ),
-        ]
