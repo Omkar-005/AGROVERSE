@@ -210,3 +210,11 @@ Observation, not changed: a buyer on an open offer sees both "Withdraw offer" an
 - Migration proof: schema of a fresh database migrated from zero equals the forward-migrated dev database (3,389-line `pg_dump --schema-only`, empty diff); data-migration test `tests/test_ledger_migration.py` (4 legacy payment rows on 2 orders, one order with none) mutation-checked.
 - Acknowledge endpoint: 5 permission tests; `amount_paid` direct-write guard (core 0007) tested for SQL, ORM update, stale save and non-zero insert.
 - Hindi 360 px smoke of the payment sheet and the booking card with the paid-so-far line: no overflow, controls 48 px (PNGs in `docs/screenshots/phase5-followups/`).
+
+## Round 4 (2026-12-11)
+- Route guard now asserts presence before absence (no render error, no console.error, `<main>` + nav, heading or not-found alert, >= 20 characters). Proven by breaking one route two ways: a thrown error fails its case ("console.error during render"), a route returning null fails ("rendered (almost) no text: expected 0 >= 20"); the restored route passes. React Router's default error page is also rejected.
+- Click-only sheets: all 21 sheet titles are opened in every language by clicking (fresh mount per button label; map-pin forms driven through a stubbed MapView) and each is checked for title, >= 20 characters, no raw key, title equal to the translation of its key. The last test fails if any sheet is unreached (explicit unreached list is empty). Mutation: removing `plans.attendance` from hi fails the 4 roles that reach it. Not covered: submit behaviour (3 sheets have their own body tests, English), typing and validation.
+- Key-set test asserts each language has > 300 keys before comparing. `backend/scripts/verify_fresh_schema.sh` replaces the ad-hoc schema diff and refuses to compare dumps under 3,000 lines or 50 tables (floor proven by forcing the floor above the real size: exits 2, "refusing to compare"). Real run: 3,389 lines, 53 tables, IDENTICAL.
+- `docs/i18n_review.md`: 552 strings per language for Marathi and Hindi, by screen, for Omkar. Quality not judged.
+- Frontend: vitest 260 passed (10 files), tsc clean, build ok. Backend untouched this round (195 passed, 4 skipped on the previous run).
+- Hosted PostGIS run: NOT DONE, blocked on a Supabase sign-in (see BLOCKERS.md). The four skips are unchanged.

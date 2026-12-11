@@ -29,6 +29,69 @@ const resource = (c: { code: string; kind: string }, i: number) => ({
   is_active: true, is_demo_data: true, distance_km: null,
 })
 
+
+const PT = { type: 'Point', coordinates: [73.79, 19.99] }
+const CROPS = [{ code: 'wheat', name: 'Wheat' }, { code: 'onion', name: 'Onion' }]
+const UNITS = [
+  { code: 'quintal', name: 'Quintal', dimension: 'mass' }, { code: 'acre', name: 'Acre', dimension: 'area' },
+  { code: 'hectare', name: 'Hectare', dimension: 'area' }, { code: 'tonne', name: 'Tonne', dimension: 'mass' },
+]
+const listing = {
+  id: 'l1', farmer_id: 'f1', farmer_name: 'Demo Farmer', crop: 'wheat', grade: 'A', quantity: '10.000', unit: 'quintal',
+  committed_quantity: '0.000', available_quantity: '10.000', price_per_unit: '2400.00', available_from: '2026-12-20',
+  location: PT, description: '', status: 'open', is_demo_data: true,
+}
+const farm = {
+  id: 'fm1', farmer_id: 'f1', farmer_name: 'Demo Farmer', name: 'North plot', location: PT, boundary: null,
+  area: '2.000', area_unit: 'acre', irrigation_source: 'well', is_demo_data: true,
+}
+const rev = (by: string, round: number) => ({ round, by, quantity: '5.000', price_per_unit: '2300.00', note: '', created_at: '2026-12-10T10:00:00Z' })
+const offer = (side: string) => ({
+  id: 'of1', listing: 'l1', crop: 'wheat', unit: 'quintal', buyer_name: 'Demo Buyer', status: 'open',
+  revisions: [rev('buyer', 1)], whose_turn: side, my_side: side, is_demo_data: true,
+})
+const requirement = {
+  id: 'rq1', crop: 'wheat', quantity: '20.000', unit: 'quintal', max_price_per_unit: '2500.00', min_grade: 'B',
+  needed_by: '2027-01-10', location: PT, radius_km: 50, status: 'open', is_demo_data: true,
+}
+const lot = {
+  id: 'lt1', fpo_name: 'Demo FPO', crop: 'wheat', unit: 'quintal', title: 'Wheat lot', price_per_unit: '2300.00',
+  status: 'open', total_quantity: '10.000', is_demo_data: true,
+  contributions: [{ id: 'c1', listing: 'l1', farmer_name: 'Demo Farmer', quantity: '10.000', lot_open: true }],
+}
+const sugg = [{ resource_id: 'res0', name: 'Demo tractor', category: 'tractor', distance_km: 4.2 }]
+const plan = {
+  id: 'p1', name: 'Wheat 2026', crop: 'wheat', farm: 'fm1', harvest_date: '2027-03-10', status: 'planned', source: 'farmer',
+  suggested_machinery: sugg, commitments: [{ order_id: 'o1', quantity: '5.000', unit: 'quintal' }], flagged: [],
+  bookings: [
+    { booking_id: 'b1', resource_name: 'Demo crew', category: 'harvest_labour', kind: 'labour', status: 'confirmed',
+      starts_at: '2027-03-10T09:00:00Z', ends_at: '2027-03-12T17:00:00Z', needs_reconfirmation: false,
+      reconfirmation_reason: '', purpose: 'harvest', heads_booked: '10', person_days: 12 },
+    { booking_id: 'b2', resource_name: 'Demo harvester', category: 'harvester', kind: 'machinery', status: 'requested',
+      starts_at: '2027-03-10T09:00:00Z', ends_at: '2027-03-10T17:00:00Z', needs_reconfirmation: true,
+      reconfirmation_reason: 'date_changed', purpose: 'harvest', heads_booked: null, person_days: null },
+  ],
+  is_demo_data: true,
+}
+const batch = {
+  id: 'r1', crop: 'wheat', completed_on: '2027-03-12', status: 'declared', quantity: null, unit: null, farm_count: 1,
+  suggested_vehicles: [{ resource_id: 'res9', name: 'Demo truck', category: 'transport_vehicle', distance_km: 6 }], is_demo_data: true,
+}
+const trace = {
+  batch_id: 'r1',
+  harvest_operation: { id: 'h1', plan_id: 'p1', plan_name: 'Wheat 2026', crop: 'wheat', completed_on: '2027-03-12' },
+  farms: [{ farm_id: 'fm1', name: 'North plot', harvested_quantity: '12.000', unit: 'quintal' }],
+}
+const order = {
+  id: 'o1', buyer_name: 'Demo Buyer', status: 'confirmed', total_amount: '100.00', payment_status: 'partial',
+  amount_declared: '40.00', amount_remaining: '60.00', main_path: ['pending', 'confirmed', 'dispatched', 'delivered', 'completed'],
+  transitions: [{ action: 'dispatch', to_status: 'dispatched', actor: 'seller' }, { action: 'cancel', to_status: 'cancelled', actor: 'buyer' }],
+  lines: [{ id: 'ol1', listing: 'l1', crop: 'wheat', farmer_name: 'Demo Farmer', quantity: '5.000', unit: 'quintal', price_per_unit: '20.00', line_total: '100.00' }],
+  events: [{ action: 'create', from_status: '', to_status: 'pending', actor_name: 'Demo Buyer', created_at: '2026-12-10T10:00:00Z' }],
+  payments: [{ id: 'py1', amount: '40.00', method: 'cash', upi_reference: '', acknowledged_at: null, created_at: '2026-12-11T10:00:00Z' }],
+  delivery: null, is_demo_data: true, created_at: '2026-12-10T10:00:00Z',
+}
+
 const booking = (status: string, i: number) => ({
   id: `b${i}`, resource: 'res0', resource_name: 'Demo crew', category: 'harvest_labour', owner_name: 'Demo Provider',
   requester_name: 'Demo Farmer', starts_at: '2026-12-20T09:00:00Z', ends_at: '2026-12-22T17:00:00Z',
@@ -48,13 +111,29 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
       preferred_language: lang, farmer_profile_id: null, fpo_ids: [], is_demo_data: true,
     })
   }
-  // detail routes use the ids o1 / p1 / r1: answer 404, so the page's error state is what renders
-  if (/\/(o1|p1|r1)\//.test(p)) return Promise.reject(new ApiError(404, { detail: 'Not found.' }))
+  // ids ending in 404 (o404, p404, r404) exercise each detail page's not-found state
+  if (/\/(o|p|r)404\//.test(p)) return Promise.reject(new ApiError(404, { detail: 'Not found.' }))
+  const me = role
+  if (p === '/farms/') return Promise.resolve(page([farm]))
+  if (p === '/market/crops/') return Promise.resolve(CROPS)
+  if (p === '/units/') return Promise.resolve(UNITS)
+  if (p === '/market/listings/') return Promise.resolve(page([listing]))
+  if (p === '/market/offers/') return Promise.resolve(page([offer(me === 'farmer' || me === 'fpo' ? 'seller' : 'buyer')]))
+  if (p === '/market/requirements/') return Promise.resolve(page([requirement]))
+  if (/\/market\/requirements\/[^/]+\/matches\/$/.test(p)) return Promise.resolve([])
+  if (p === '/market/lots/') return Promise.resolve(page([lot]))
+  if (p === '/market/orders/') return Promise.resolve(page([order]))
+  if (p === '/market/orders/o1/') return Promise.resolve(order)
+  if (p === '/plans/') return Promise.resolve(page([plan]))
+  if (p === '/plans/p1/') return Promise.resolve(plan)
+  if (/\/plans\/p1\/attendance\/$/.test(p)) return Promise.resolve([])
+  if (p === '/residue/batches/') return Promise.resolve(page([batch]))
+  if (p === '/residue/batches/r1/') return Promise.resolve(batch)
+  if (p === '/residue/batches/r1/trace/') return Promise.resolve(trace)
   if (p === '/equipment/resources/') return Promise.resolve(page(CATEGORIES.map(resource)))
   if (p === '/equipment/categories/') return Promise.resolve(CATEGORIES.map((c) => ({ ...c, name: c.code })))
   if (p === '/equipment/bookings/') {
     return Promise.resolve(page(['requested', 'confirmed', 'completed', 'rejected', 'cancelled'].map(booking)))
   }
-  if (/\/(units|crops|categories)\/$/.test(p)) return Promise.resolve([])
   return Promise.resolve(EMPTY)
 }

@@ -12,3 +12,7 @@ backend/staticfiles/
 *.log
 .vite/
 private_media/
+
+# hosted-database connection strings for the Docker-free verification run: never commit
+.env.test
+backend/.env.test

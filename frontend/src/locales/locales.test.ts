@@ -17,6 +17,11 @@ describe('locales', () => {
   const E = flat(en), H = flat(hi), M = flat(mr)
   // Identical in BOTH directions for every pair, so a key added to one language and forgotten in
   // another fails at once, and the message names the language and the key.
+  it('the key sets are non-empty before they are compared (two empty sets would be equal)', () => {
+    for (const [n, s] of [['en', E], ['hi', H], ['mr', M]] as const) {
+      expect(Object.keys(s).length, `${n} has keys`).toBeGreaterThan(300)
+    }
+  })
   const gap = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).filter((k) => !(k in b)).sort()
   const pairs = [['en', E], ['hi', H], ['mr', M]] as const
   for (const [an, a] of pairs) {

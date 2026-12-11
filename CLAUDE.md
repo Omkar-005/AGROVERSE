@@ -57,3 +57,6 @@ Free and open source, pinned. Nothing needing a vendor account, API key or paid 
 - Blockers go in docs/BLOCKERS.md, non-obvious choices in docs/DECISIONS.md, test run state in docs/TEST_STATUS.md.
 - Walkthrough screenshots are evidence only when saved: PNG files under `docs/screenshots/<phase>/` with descriptive names (screen, language, width), referenced from the phase record in `docs/TEST_STATUS.md`. Session-only screenshots do not count.
 - Git: remote is https://github.com/Omkar-005/AGROVERSE.git, SHA-1 object format (verify with `git rev-parse --show-object-format`). Commit and push to main after every numbered deliverable, message format `phase N: <what>`.
+
+## Test rule: presence before absence (standing)
+Every test that asserts "nothing bad is present" (no raw keys on screen, no schema difference, no errors, two sets equal) must FIRST assert that something was present at all: the route rendered at least N characters and a landmark, the dump has more than a floor of lines and tables, both key sets are non-empty. An empty input satisfies every absence check. Prove such a guard once by breaking the thing it watches (throw, render nothing, truncate) and confirming it fails.

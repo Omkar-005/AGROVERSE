@@ -34,3 +34,7 @@
 - The SMAM/PDMC "small and marginal" blocker above is resolved by the user-supplied size classes (see DECISIONS.md), with the owned-vs-operational-area limitation.
 
 - (2026-12-10) RESOLVED: size classes now cited to PIB PRID=2085181 (read in a browser; the fetch layer's 403 from pib.gov.in does not apply to a browser). eparlib.sansad.in still unreachable from this machine. PIB works for PM-KISAN / PM-KUSUM parameters via a browser read.
+
+## Hosted PostGIS verification (opened 2026-12-11)
+The EXCLUDE (double-booking) constraint, PostGIS ordering and the extensions test have still never executed: this machine has no PostGIS/btree_gist and no Docker. Plan agreed: a throwaway free Supabase project (PostGIS + btree_gist available), connection string in a gitignored `.env.test`, seed data only, run the full suite, then delete the project.
+Status: **blocked on sign-in.** supabase.com is reachable from this machine (HTTP 200), but the Chrome profile is not signed in to Supabase and creating an account or signing in with saved credentials is the user's to do. Needed from Omkar: either sign in to Supabase in Chrome and tell me, or create a throwaway project and put its connection string in `backend/.env.test` (`DATABASE_URL=postgresql://...`). Until then the four skips stay, and `VERIFY_ON_DOCKER.md` steps 0-11 remain unrun.
