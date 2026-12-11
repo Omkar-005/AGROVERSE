@@ -3,7 +3,8 @@
 Run while `celery -A config worker -B` is up. Completes a harvest through the real endpoint, checks
 the `harvest.completed` event is still PENDING and no residue batch exists yet (so nothing drained
 it synchronously: the proof cannot pass vacuously), then waits and checks that the batch appears
-and the event is marked processed. This file must never call `drain_outbox`; the workflow greps for it.
+and the event is marked processed. This file must never call `drain_outbox`; the workflow
+greps for it.
 
 Usage: python scripts/ci_prove_auto_drain.py [window_seconds]   (exit 0 = drained by beat)"""
 
