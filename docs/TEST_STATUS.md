@@ -218,3 +218,16 @@ Observation, not changed: a buyer on an open offer sees both "Withdraw offer" an
 - `docs/i18n_review.md`: 552 strings per language for Marathi and Hindi, by screen, for Omkar. Quality not judged.
 - Frontend: vitest 260 passed (10 files), tsc clean, build ok. Backend untouched this round (195 passed, 4 skipped on the previous run).
 - Hosted PostGIS run: NOT DONE, blocked on a Supabase sign-in (see BLOCKERS.md). The four skips are unchanged.
+
+## Still unproven (state this in every status)
+- **Double-booking EXCLUDE constraint: UNPROVEN.** btree_gist is bundled with PostgreSQL 16 but its DLL is blocked by a Windows Application Control policy on this machine (exact error in BLOCKERS.md). The service-layer check is tested; the database constraint has never executed.
+- **PostGIS ordering (`ST_Distance` / `ST_DWithin`): UNPROVEN**, same cause.
+- **Automatic outbox drain (Celery beat every 10 s): UNPROVEN**; the drain is tested by calling it directly.
+- Four skips in the backend suite are these items.
+
+## Known untested (recorded decision, 2026-12-11)
+Accepted as a gap until the scheme data is done; do not expand coverage here before then.
+- What happens after a sheet is submitted (success toast, list refresh, closing).
+- Typing into sheet fields and client-side validation messages.
+- Submit-body tests exist for only three sheets (BookingSheet, ResourceSheet, PaymentSheet), and only in English. The other 18 sheets have no submit test.
+- Hindi/Marathi layout of sheets other than those viewed at 360 px (see screenshot folders).

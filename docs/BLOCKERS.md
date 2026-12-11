@@ -38,3 +38,19 @@
 ## Hosted PostGIS verification (opened 2026-12-11)
 The EXCLUDE (double-booking) constraint, PostGIS ordering and the extensions test have still never executed: this machine has no PostGIS/btree_gist and no Docker. Plan agreed: a throwaway free Supabase project (PostGIS + btree_gist available), connection string in a gitignored `.env.test`, seed data only, run the full suite, then delete the project.
 Status: **blocked on sign-in.** supabase.com is reachable from this machine (HTTP 200), but the Chrome profile is not signed in to Supabase and creating an account or signing in with saved credentials is the user's to do. Needed from Omkar: either sign in to Supabase in Chrome and tell me, or create a throwaway project and put its connection string in `backend/.env.test` (`DATABASE_URL=postgresql://...`). Until then the four skips stay, and `VERIFY_ON_DOCKER.md` steps 0-11 remain unrun.
+
+## btree_gist and PostGIS cannot load locally: Application Control policy (2026-12-11)
+Tried first, as agreed. The local server is PostgreSQL 16.10 and lists both extensions as available:
+```
+    name    | default_version
+ btree_gist | 1.7
+ postgis    | 3.7.0
+```
+but creating them fails:
+```
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ERROR:  could not load library ".../pgx/pgsql/lib/btree_gist.dll": An Application Control policy has blocked this file.
+CREATE EXTENSION postgis;   (scratch database)
+ERROR:  could not load library ".../pgx/pgsql/lib/postgis-3.dll": An Application Control policy has blocked this file.
+```
+A Windows policy on this machine refuses to load these DLLs into the server. It is a security control, so no workaround was attempted (nothing copied, re-signed, compiled or downloaded). Consequence: the EXCLUDE double-booking constraint, PostGIS ordering and the extensions test have never executed. Still Docker-only (or a host where the policy allows it): VERIFY_ON_DOCKER.md steps 0-11, in particular the raw-insert EXCLUDE test, PostGIS ordering and the automatic outbox drain. Supabase remains an option only if Omkar chooses to create an account; not being pursued.
