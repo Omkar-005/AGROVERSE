@@ -1,0 +1,216 @@
+# Proves the three database integrity claims on a REAL PostGIS image (PostGIS + btree_gist), which
+# the Windows development machine cannot load. The database is a throwaway service container with
+# seed data only; nothing here is a secret (the password below exists only inside the job).
+name: db-integrity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-integrity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  POSTGRES_DB: agroverse
+  POSTGRES_USER: agroverse
+  POSTGRES_PASSWORD: ci-throwaway-not-a-secret
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: "5432"
+  PGPASSWORD: ci-throwaway-not-a-secret
+
+jobs:
+  full-suite:
+    name: full backend suite on PostGIS (no skips allowed)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: agroverse
+          POSTGRES_USER: agroverse
+          POSTGRES_PASSWORD: ci-throwaway-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agroverse -d agroverse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      REQUIRE_NO_SKIPS: "1" # a missing capability must FAIL, never skip
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+      - name: Create extensions and show versions
+        run: |
+          psql -h localhost -U agroverse -d agroverse -v ON_ERROR_STOP=1 \
+            -c "CREATE EXTENSION IF NOT EXISTS postgis" \
+            -c "CREATE EXTENSION IF NOT EXISTS btree_gist"
+          psql -h localhost -U agroverse -d agroverse -c "select version()" -c "select postgis_version()" \
+            -c "select extname, extversion from pg_extension order by 1"
+      - name: Migrate, and check models and migrations have not drifted
+        run: |
+          python manage.py migrate --noinput
+          python manage.py makemigrations --check --dry-run
+      - name: Lint
+        run: |
+          ruff format --check .
+          ruff check .
+      - name: EVIDENCE - a raw SQL INSERT that overlaps a confirmed exclusive booking is rejected by PostgreSQL
+        run: |
+          pytest -v -s -p no:cacheprovider \
+            "tests/test_khetisadhan.py::test_raw_sql_insert_of_an_overlapping_confirmed_exclusive_booking_is_rejected_by_postgres" \
+            "tests/test_khetisadhan.py::test_database_refuses_two_confirmed_bookings_over_one_interval" \
+            2>&1 | tee raw-insert.log
+          grep -q "RAW INSERT REJECTED BY DATABASE" raw-insert.log
+          grep -E "booking_no_overlap_when_confirmed" raw-insert.log | head -3
+          grep -E "2 passed" raw-insert.log
+      - name: Full backend suite (any skip is a failure)
+        run: |
+          pytest -p no:cacheprovider -rs --junitxml=junit.xml 2>&1 | tee suite.log
+          tail -3 suite.log
+      - name: Counts from the junit report, and fail if anything was skipped
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          r = ET.parse("junit.xml").getroot()
+          s = r if r.tag == "testsuite" else r.find("testsuite")
+          tests, fail, err, skip = (int(s.get(k)) for k in ("tests", "failures", "errors", "skipped"))
+          print(f"COUNTS: {tests - fail - err - skip} passed, {skip} skipped, {fail + err} failed ({tests} total)")
+          assert tests > 200, "implausibly few tests ran"
+          assert skip == 0 and fail + err == 0
+          PY
+
+  outbox-beat:
+    name: automatic outbox drain by Celery beat (no manual drain)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: agroverse
+          POSTGRES_USER: agroverse
+          POSTGRES_PASSWORD: ci-throwaway-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agroverse -d agroverse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      valkey:
+        image: valkey/valkey:8.0-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      CELERY_BROKER_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+      - name: Migrate
+        run: python manage.py migrate --noinput
+      - name: The proof script must not call the drain itself
+        run: |
+          if grep -nE "^[^#]*drain_outbox *\(" scripts/ci_prove_auto_drain.py; then
+            echo "the proof script calls drain_outbox; that would not prove the beat"; exit 1
+          fi
+      - name: Start Celery worker with beat
+        run: |
+          nohup celery -A config worker -B -l info -c 1 > celery.log 2>&1 &
+          for i in $(seq 1 30); do grep -q "ready\." celery.log && break; sleep 1; done
+          grep -E "beat|ready\." celery.log | head -5
+      - name: Complete a harvest, wait past the beat interval, assert the residue batch appears
+        run: python scripts/ci_prove_auto_drain.py 60
+      - name: Worker log shows the beat sent and the worker ran the drain
+        if: always()
+        run: grep -E "drain_outbox" celery.log | head -6
+
+  outbox-without-beat-control:
+    name: mutation check - without beat the batch must NOT appear
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: agroverse
+          POSTGRES_USER: agroverse
+          POSTGRES_PASSWORD: ci-throwaway-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agroverse -d agroverse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      valkey:
+        image: valkey/valkey:8.0-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      CELERY_BROKER_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+      - run: python manage.py migrate --noinput
+      - name: Worker WITHOUT beat (-B omitted)
+        run: |
+          nohup celery -A config worker -l info -c 1 > celery.log 2>&1 &
+          for i in $(seq 1 30); do grep -q "ready\." celery.log && break; sleep 1; done
+      - name: The proof must FAIL here (otherwise it proves nothing)
+        run: |
+          if python scripts/ci_prove_auto_drain.py 35 | tee control.log; then
+            echo "MUTATION SURVIVED: the batch appeared without beat, so the proof is not about beat"; exit 1
+          fi
+          grep -q "AUTO-DRAIN PROOF FAILED: no residue batch within 35s" control.log
+          echo "mutation killed: without beat the outbox is not drained"
+
+  exclude-constraint-mutation:
+    name: mutation check - dropping the EXCLUDE constraint must fail the gate tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: agroverse
+          POSTGRES_USER: agroverse
+          POSTGRES_PASSWORD: ci-throwaway-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agroverse -d agroverse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      REQUIRE_NO_SKIPS: "1"
+      CI_MUTATION_DROP_EXCLUDE: "1" # tests/conftest.py drops the constraint from the test database
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+      - name: The gate tests must FAIL with the constraint dropped, for the right reason
+        run: |
+          if pytest -p no:cacheprovider \
+              "tests/test_khetisadhan.py::test_raw_sql_insert_of_an_overlapping_confirmed_exclusive_booking_is_rejected_by_postgres" \
+              "tests/test_khetisadhan.py::test_database_refuses_two_confirmed_bookings_over_one_interval" \
+              2>&1 | tee mutation.log; then
+            echo "MUTATION SURVIVED: the gate tests passed without the EXCLUDE constraint"; exit 1
+          fi
+          grep -c "DID NOT RAISE" mutation.log
+          grep -q "2 failed" mutation.log
+          echo "mutation killed: both gate tests fail (DID NOT RAISE) when the constraint is dropped"

@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -51,3 +53,28 @@ def last_otp(phone):
 
 def point_json(lng=73.79, lat=19.99):
     return {"type": "Point", "coordinates": [lng, lat]}
+
+
+def skip_unless(condition: bool, reason: str) -> None:
+    """Skip when the machine lacks something (no PostGIS, no btree_gist).
+
+    In CI the database is a real PostGIS image, so a missing capability must FAIL, never skip:
+    REQUIRE_NO_SKIPS=1 makes the guards fall through, and the test then fails on its own assertion.
+    """
+    if condition or os.environ.get("REQUIRE_NO_SKIPS"):
+        return
+    pytest.skip(reason)
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
+    """CI mutation check only. CI_MUTATION_DROP_EXCLUDE=1 drops the double-booking EXCLUDE
+    constraint from the test database, so the gate tests must then fail (DID NOT RAISE).
+    Never set it anywhere else."""
+    if os.environ.get("CI_MUTATION_DROP_EXCLUDE"):
+        from django.db import connection
+
+        with django_db_blocker.unblock(), connection.cursor() as c:
+            c.execute(
+                "ALTER TABLE khetisadhan_booking DROP CONSTRAINT booking_no_overlap_when_confirmed"
+            )

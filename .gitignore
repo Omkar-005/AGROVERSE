@@ -16,3 +16,6 @@ private_media/
 # hosted-database connection strings for the Docker-free verification run: never commit
 .env.test
 backend/.env.test
+
+# stray test output
+/*.out

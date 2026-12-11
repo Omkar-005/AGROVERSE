@@ -2,6 +2,8 @@ import pytest
 
 from core.models import Role, Unit
 
+from .conftest import skip_unless
+
 pytestmark = pytest.mark.django_db
 
 EIGHT = {
@@ -30,8 +32,6 @@ def test_postgis_and_btree_gist_created_by_migration():
         c.execute("SELECT extname FROM pg_extension")
         names = {r[0] for r in c.fetchall()}
     needed = {"postgis", "btree_gist"}
-    if not needed <= names and settings.DATABASES["default"]["ENGINE"] != REAL_ENGINE:
-        # The local verification shim has no PostGIS; say so rather than stay red. On the real
-        # engine (Docker) a missing extension is a genuine failure, so the assert below runs.
-        pytest.skip("requires PostGIS and btree_gist - see VERIFY_ON_DOCKER.md step 2")
+    on_shim = settings.DATABASES["default"]["ENGINE"] != REAL_ENGINE
+    skip_unless(needed <= names or not on_shim, "requires PostGIS and btree_gist")
     assert needed <= names

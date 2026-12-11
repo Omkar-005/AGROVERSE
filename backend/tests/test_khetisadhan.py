@@ -18,7 +18,7 @@ from khetisadhan import services
 from khetisadhan.models import AvailabilityWindow, Booking, Resource, ResourceCategory
 from khetisadhan.services import iso
 
-from .conftest import client_for
+from .conftest import client_for, skip_unless
 from .factories import FarmerProfileFactory, UserFactory
 from .test_kisanmandi import TXN, run_parallel
 
@@ -79,8 +79,7 @@ def _has_exclusion_constraint():
 
 @TXN
 def test_database_refuses_two_confirmed_bookings_over_one_interval():
-    if not _has_exclusion_constraint():
-        pytest.skip("EXCLUDE needs btree_gist; cannot load on this machine. Run under Docker.")
+    skip_unless(_has_exclusion_constraint(), "EXCLUDE needs btree_gist (real PostGIS image only)")
     r = make_resource()
     booking(r, 0, 4, Booking.CONFIRMED)
     with pytest.raises(IntegrityError), transaction.atomic():
@@ -89,6 +88,38 @@ def test_database_refuses_two_confirmed_bookings_over_one_interval():
     booking(r, 1, 3, Booking.REQUESTED)  # only *confirmed* rows are exclusive
     other = make_resource()
     booking(other, 2, 6, Booking.CONFIRMED)  # a different resource is unaffected
+
+
+def _copy_booking_sql(shift_days=0):
+    """INSERT ... SELECT cloning a booking row with a new id and an optionally shifted interval.
+    Plain SQL: no ORM, no model save(), no service code between the statement and the database."""
+    cols = [f.column for f in Booking._meta.concrete_fields]
+    shifted = {"starts_at", "ends_at"}
+    select = ", ".join(
+        "gen_random_uuid()"
+        if c == "id"
+        else (f"{c} + interval '{shift_days} days'" if c in shifted else c)
+        for c in cols
+    )
+    return (
+        f"INSERT INTO khetisadhan_booking ({', '.join(cols)}) SELECT {select} "
+        "FROM khetisadhan_booking WHERE id = %s"
+    )
+
+
+@TXN
+def test_raw_sql_insert_of_an_overlapping_confirmed_exclusive_booking_is_rejected_by_postgres():
+    skip_unless(_has_exclusion_constraint(), "EXCLUDE needs btree_gist (real PostGIS image only)")
+    r = make_resource()
+    first = booking(r, 0, 4, Booking.CONFIRMED)
+    assert first.exclusive is True  # machinery: the exclusive flag is set by the service default
+    with pytest.raises(IntegrityError) as err, transaction.atomic(), connection.cursor() as c:
+        c.execute(_copy_booking_sql(0), [first.pk])  # same resource, same interval
+    assert "booking_no_overlap_when_confirmed" in str(err.value)
+    print("RAW INSERT REJECTED BY DATABASE:", str(err.value).splitlines()[0])
+    with connection.cursor() as c:  # control: the same statement with a later interval is accepted
+        c.execute(_copy_booking_sql(30), [first.pk])
+    assert Booking.objects.filter(resource=r, status=Booking.CONFIRMED).count() == 2
 
 
 @TXN
@@ -312,8 +343,7 @@ def _has_postgis():
 
 @pytest.mark.django_db
 def test_geographic_search_orders_by_distance_and_applies_the_radius():
-    if not _has_postgis():
-        pytest.skip("needs real PostGIS (ST_DWithin / ST_Distance); runs under Docker")
+    skip_unless(_has_postgis(), "needs real PostGIS (ST_DWithin / ST_Distance)")
     near = make_resource(name="Near")
     far = make_resource(name="Far")
     Resource.objects.filter(pk=far.pk).update(location=Point(77.2, 28.6, srid=4326))  # Delhi

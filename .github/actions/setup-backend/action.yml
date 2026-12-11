@@ -1,0 +1,19 @@
+name: setup-backend
+description: Python 3.12, system GDAL/GEOS for django.contrib.gis, pinned requirements.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: backend/requirements.txt
+    - name: System libraries (GDAL, GEOS)
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends gdal-bin libgdal-dev libgeos-dev
+    - name: Python dependencies (pinned)
+      shell: bash
+      working-directory: backend
+      run: pip install -r requirements.txt

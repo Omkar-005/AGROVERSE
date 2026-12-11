@@ -12,7 +12,7 @@ from core.models import Unit
 from kisanmandi import services
 from kisanmandi.models import Crop, Listing, SaleLotContribution
 
-from .conftest import client_for, point_json
+from .conftest import client_for, point_json, skip_unless
 from .factories import FarmerProfileFactory, MembershipFactory, UserFactory
 
 TXN = pytest.mark.django_db(transaction=True, serialized_rollback=True)
@@ -326,8 +326,7 @@ def _has_postgis():
 def test_matches_are_ranked_and_explained_with_translatable_keys():
     from kisanmandi.models import ProcurementRequirement
 
-    if not _has_postgis():
-        pytest.skip("needs real PostGIS (ST_DWithin / ST_Distance); runs under Docker")
+    skip_unless(_has_postgis(), "needs real PostGIS (ST_DWithin / ST_Distance)")
     near = make_listing(price="19.00")
     far = make_listing(price="19.00")
     Listing.objects.filter(pk=far.pk).update(location=Point(77.2, 28.6, srid=4326))  # Delhi
