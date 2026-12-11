@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '../app/Shell'
 import { LoginPage } from '../features/auth/LoginPage'
@@ -63,7 +63,8 @@ function Welcome() {
   )
 }
 
-export const router = createBrowserRouter([
+/** Exported so tests can mount the very same table in a memory router. */
+export const routes: RouteObject[] = [
   {
     element: <PublicOnly />,
     children: [
@@ -97,4 +98,6 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
-])
+]
+
+export const router = createBrowserRouter(routes)

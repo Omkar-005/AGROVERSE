@@ -1,0 +1,18 @@
+
+ RUN  v3.2.7 C:/Users/admin/Downloads/AGROVERSE/frontend
+
+stderr | src/routes/routes.i18n.test.tsx > no raw translation key reaches any route > mr: farmer on /home
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+
+ ✓ src/routes/routes.i18n.test.tsx (170 tests) 18727ms
+   ✓ no raw translation key reaches any route > mr: farmer on /home  446ms
+   ✓ no raw translation key reaches any route > mr: farmer on /offers  363ms
+   ✓ no raw translation key reaches any route > mr: farmer on /requirements  379ms
+   ✓ no raw translation key reaches any route > mr: farmer on /equipment  522ms
+   ✓ no raw translation key reaches any route > mr: farmer on /equipment/bookings  313ms
+
+ Test Files  1 passed (1)
+      Tests  170 passed (170)
+   Start at  10:45:09
+   Duration  21.39s (transform 2.23s, setup 0ms, collect 1.08s, tests 18.73s, environment 626ms, prepare 350ms)
+

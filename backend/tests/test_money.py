@@ -259,3 +259,122 @@ def test_the_same_database_guard_covers_orders():
         format="json",
     )
     assert over.status_code == 409 and over.json()["code"] == "payment_exceeds_total"
+
+
+# ---- amount_paid is trigger-maintained: direct writes are refused by the database --------------
+
+
+@TXN
+def test_amount_paid_cannot_be_written_directly_by_sql_orm_or_a_stale_object():
+    crew, fc, b = _book_crew(rate="100.00", heads="1", hours=(24, 48))
+    client_for(crew.owner).post(f"/api/v1/equipment/bookings/{b['id']}/approve/")
+    _pay(fc, f"/api/v1/equipment/bookings/{b['id']}/payments/", "40.00")
+    payable = Booking.objects.get(pk=b["id"]).payable
+    assert payable.amount_paid == Decimal("40.00")
+    with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as c:
+        c.execute("UPDATE core_payable SET amount_paid = 0 WHERE id = %s", [payable.pk])
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Payable.objects.filter(pk=payable.pk).update(amount_paid=Decimal("1.00"))
+    stale = Payable.objects.get(pk=payable.pk)
+    _pay(
+        fc, f"/api/v1/equipment/bookings/{b['id']}/payments/", "10.00"
+    )  # now 50.00 in the database
+    with pytest.raises(IntegrityError), transaction.atomic():
+        stale.save()  # would write the old 40.00 back over 50.00
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Payable.objects.create(kind="order", total_amount=Decimal("5.00"), amount_paid=Decimal("1"))
+    payable.refresh_from_db()
+    assert payable.amount_paid == Decimal("50.00")
+    # the supported ways to change it still work: payments in, a total change that stays above paid
+    Payable.objects.filter(pk=payable.pk).update(total_amount=Decimal("60.00"))
+    payable.refresh_from_db()
+    assert (payable.amount_paid, payable.total_amount) == (Decimal("50.00"), Decimal("60.00"))
+
+
+# ---- acknowledging a booking payment: all three permission layers ------------------------------
+
+
+def _paid_booking():
+    """A confirmed crew booking with one declared instalment; returns what the tests need."""
+    crew, fc, b = _book_crew(rate="100.00", heads="1", hours=(24, 48))
+    owner = client_for(crew.owner)
+    assert owner.post(f"/api/v1/equipment/bookings/{b['id']}/approve/").status_code == 200
+    assert _pay(fc, f"/api/v1/equipment/bookings/{b['id']}/payments/", "40.00").status_code == 201
+    body = fc.get(f"/api/v1/equipment/bookings/{b['id']}/").json()
+    return crew, fc, owner, b["id"], body["payments"][0]["id"]
+
+
+def _ack(client, booking_id, payment_id):
+    return client.post(
+        f"/api/v1/equipment/bookings/{booking_id}/acknowledge-payment/",
+        {"payment": payment_id}, format="json",
+    )  # fmt: skip
+
+
+def _acknowledged(payment_id):
+    return Payment.objects.get(pk=payment_id).acknowledged_at is not None
+
+
+@TXN
+def test_acknowledge_layer_1_role_on_the_route():
+    from rest_framework.test import APIClient
+
+    from .factories import UserFactory
+
+    _, _, _, bid, pid = _paid_booking()
+    assert _ack(APIClient(), bid, pid).status_code in (401, 403)  # not signed in
+    # a signed-in user whose role is neither a requester nor a provider
+    outsider = client_for(UserFactory(role_code="agri_buyer"))
+    assert _ack(outsider, bid, pid).status_code == 403
+    assert not _acknowledged(pid)
+
+
+@TXN
+def test_acknowledge_layer_2_object_ownership_in_get_queryset():
+    _, _, _, bid, pid = _paid_booking()
+    other_provider = client_for(make_crew("3").owner)  # a provider, but not this booking's
+    other_farmer = client_for(FarmerProfileFactory().user)  # a farmer, but not this requester
+    assert _ack(other_provider, bid, pid).status_code == 404  # the booking is invisible to them
+    assert _ack(other_farmer, bid, pid).status_code == 404
+    assert not _acknowledged(pid)
+
+
+@TXN
+def test_acknowledge_the_requester_who_can_see_the_booking_still_cannot_acknowledge_own_payment():
+    _, fc, _, bid, pid = _paid_booking()
+    r = _ack(fc, bid, pid)  # visible (they requested it) but not the provider
+    assert r.status_code == 403, r.content
+    assert not _acknowledged(pid)
+
+
+@TXN
+def test_acknowledge_cannot_reach_a_payment_on_another_booking_even_for_the_right_provider():
+    crew, fc, owner, bid, _ = _paid_booking()
+    # a second booking on the same provider's resource, with its own payment
+    res = fc.post(
+        "/api/v1/equipment/bookings/",
+        {"resource": str(crew.pk), "starts_at": at(100).isoformat(),
+         "ends_at": at(124).isoformat(), "quantity": "1"},
+        format="json",
+    )  # fmt: skip
+    assert res.status_code == 201, res.content
+    other = res.json()["id"]
+    assert owner.post(f"/api/v1/equipment/bookings/{other}/approve/").status_code == 200
+    assert _pay(fc, f"/api/v1/equipment/bookings/{other}/payments/", "5.00").status_code == 201
+    other_pid = fc.get(f"/api/v1/equipment/bookings/{other}/").json()["payments"][0]["id"]
+    r = _ack(owner, bid, other_pid)  # booking A's route, booking B's payment
+    assert r.status_code == 400 and r.json()["code"] == "payment_not_found", r.content
+    assert not _acknowledged(other_pid)
+    junk = _ack(owner, bid, "00000000-0000-0000-0000-000000000000")
+    assert junk.status_code == 400 and junk.json()["code"] == "payment_not_found"
+
+
+@TXN
+def test_acknowledge_by_the_right_provider_works_once_and_records_who():
+    crew, _, owner, bid, pid = _paid_booking()
+    assert _ack(owner, bid, pid).status_code == 200
+    row = Payment.objects.get(pk=pid)
+    assert row.acknowledged_by_id == crew.owner_id and row.acknowledged_at is not None
+    first = row.acknowledged_at
+    assert _ack(owner, bid, pid).status_code == 200  # repeating changes nothing
+    assert Payment.objects.get(pk=pid).acknowledged_at == first

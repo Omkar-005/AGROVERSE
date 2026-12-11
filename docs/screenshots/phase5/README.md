@@ -12,3 +12,5 @@ Captured from the Vite preview at 360 px (iframe harness), demo farmer, then cro
 | 06-attendance-sheet-mr-360.png | Attendance sheet with the saved 8-worker entry |
 | 07-harvest-completion-sheet-mr-360.png | Harvest completion sheet: date, unit, quantity per farm |
 | 08-hindi-smoke-plan-detail-and-nav-hi-360.png | Hindi smoke pass: plan detail and four-tab nav, no wrapped labels |
+
+**Taken before the whole-unit billing rule; historical bookings retain their original totals by design.** Any crew total in these images (for example Rs 9,333.33 for 10 workers over 56 hours) was priced by the earlier fractional-day rule, which the current rule cannot produce. For the current rule see `../phase5-followups/` (the same booking shown as 3 days, Rs 12,000).

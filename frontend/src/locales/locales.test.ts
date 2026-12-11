@@ -15,9 +15,22 @@ function flat(o: Record<string, unknown>, p = ''): Record<string, string> {
 
 describe('locales', () => {
   const E = flat(en), H = flat(hi), M = flat(mr)
-  it('hi and mr have exactly the keys of en', () => {
+  // Identical in BOTH directions for every pair, so a key added to one language and forgotten in
+  // another fails at once, and the message names the language and the key.
+  const gap = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).filter((k) => !(k in b)).sort()
+  const pairs = [['en', E], ['hi', H], ['mr', M]] as const
+  for (const [an, a] of pairs) {
+    for (const [bn, b] of pairs) {
+      if (an === bn) continue
+      it(`every ${an} key exists in ${bn}`, () => {
+        expect(gap(a, b), `keys in ${an} but missing from ${bn}`).toEqual([])
+      })
+    }
+  }
+  it('the three key sets are identical', () => {
     expect(Object.keys(H).sort()).toEqual(Object.keys(E).sort())
     expect(Object.keys(M).sort()).toEqual(Object.keys(E).sort())
+    expect(Object.keys(E).length).toBeGreaterThan(300)
   })
   it('no empty strings', () => {
     for (const set of [E, H, M]) for (const [k, v] of Object.entries(set)) expect(v.trim(), k).not.toBe('')

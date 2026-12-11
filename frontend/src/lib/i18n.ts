@@ -8,12 +8,23 @@ import mr from '../locales/mr.json'
 export const LANGUAGES = ['mr', 'hi', 'en'] as const
 export type Language = (typeof LANGUAGES)[number]
 
+// In tests a missing key must fail loudly, and a key missing from mr/hi must not be papered over by
+// the English fallback (a raw key such as "resourceCategories.transport_vehicle" once reached the
+// screen that way). Calls that pass a `defaultValue` are deliberate fallbacks and are unaffected.
+const STRICT = import.meta.env.MODE === 'test'
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources: { en: { translation: en }, hi: { translation: hi }, mr: { translation: mr } },
-    fallbackLng: 'en',
+    fallbackLng: STRICT ? false : 'en',
+    ...(STRICT && {
+      parseMissingKeyHandler: (key: string, defaultValue?: string) => {
+        if (defaultValue !== undefined) return defaultValue // a deliberate fallback, not a leak
+        throw new Error(`Missing translation key: ${key}`)
+      },
+    }),
     supportedLngs: [...LANGUAGES],
     interpolation: { escapeValue: false },
     detection: { order: ['localStorage', 'navigator'], caches: ['localStorage'] },
