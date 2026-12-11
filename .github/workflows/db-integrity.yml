@@ -172,6 +172,7 @@ jobs:
           for i in $(seq 1 30); do grep -q "ready\." celery.log && break; sleep 1; done
       - name: The proof must FAIL here (otherwise it proves nothing)
         run: |
+          set -o pipefail
           if python scripts/ci_prove_auto_drain.py 35 | tee control.log; then
             echo "MUTATION SURVIVED: the batch appeared without beat, so the proof is not about beat"; exit 1
           fi
@@ -205,6 +206,7 @@ jobs:
       - uses: ./.github/actions/setup-backend
       - name: The gate tests must FAIL with the constraint dropped, for the right reason
         run: |
+          set -o pipefail
           if pytest -p no:cacheprovider \
               "tests/test_khetisadhan.py::test_raw_sql_insert_of_an_overlapping_confirmed_exclusive_booking_is_rejected_by_postgres" \
               "tests/test_khetisadhan.py::test_database_refuses_two_confirmed_bookings_over_one_interval" \

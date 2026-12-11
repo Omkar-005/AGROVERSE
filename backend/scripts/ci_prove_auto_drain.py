@@ -50,7 +50,9 @@ for attempt in range(1, 4):
 else:
     fail("could not observe the event pending before the drain (three attempts)")
 
-print(f"harvest completed; event {event.id} pending; no residue batch yet; beat interval {INTERVAL}s")
+print(
+    f"harvest completed; event {event.id} pending; no residue batch yet; beat interval {INTERVAL}s"
+)
 started = time.monotonic()
 while time.monotonic() - started < WINDOW:
     rows = client.get(BATCHES).json()["results"]
@@ -59,8 +61,10 @@ while time.monotonic() - started < WINDOW:
         if event.processed_at is None:
             fail("a batch exists but the event was never marked processed")
         waited = time.monotonic() - started
-        print(f"AUTO-DRAIN PROOF OK: residue batch appeared {waited:.0f}s after the harvest "
-              f"(beat interval {INTERVAL}s) with no manual drain; crop={rows[0]['crop']}")
+        print(
+            f"AUTO-DRAIN PROOF OK: residue batch appeared {waited:.0f}s after the harvest "
+            f"(beat interval {INTERVAL}s) with no manual drain; crop={rows[0]['crop']}"
+        )
         sys.exit(0)
     time.sleep(1)
 fail(f"no residue batch within {WINDOW:.0f}s; the beat did not drain the outbox")
