@@ -23,6 +23,8 @@ const PlansPage = lazy(() => import('../features/plans/PlansPage').then((m) => (
 const PlanDetailPage = lazy(() => import('../features/plans/PlanDetailPage').then((m) => ({ default: m.PlanDetailPage })))
 const ResiduePage = lazy(() => import('../features/residue/ResiduePage').then((m) => ({ default: m.ResiduePage })))
 const ResidueDetailPage = lazy(() => import('../features/residue/ResidueDetailPage').then((m) => ({ default: m.ResidueDetailPage })))
+const SchemesPage = lazy(() => import('../features/schemes/SchemesPage').then((m) => ({ default: m.SchemesPage })))
+const SchemeDetailPage = lazy(() => import('../features/schemes/SchemeDetailPage').then((m) => ({ default: m.SchemeDetailPage })))
 const HomePage = lazy(() => import('../features/home/HomePage').then((m) => ({ default: m.HomePage })))
 
 function PublicOnly() {
@@ -93,6 +95,8 @@ export const routes: RouteObject[] = [
       { path: '/plans/:id', element: <RoleGate><PlanDetailPage /></RoleGate> },
       { path: '/residue', element: <RoleGate><ResiduePage /></RoleGate> },
       { path: '/residue/:id', element: <RoleGate><ResidueDetailPage /></RoleGate> },
+      { path: '/schemes', element: <RoleGate><SchemesPage /></RoleGate> },
+      { path: '/schemes/:code', element: <RoleGate><SchemeDetailPage /></RoleGate> },
       { path: '/orders', element: <RoleGate><OrdersPage /></RoleGate> },
       { path: '/orders/:id', element: <RoleGate><OrderDetailPage /></RoleGate> },
     ],

@@ -26,17 +26,22 @@ const WORK: NavItem = {
 const RESIDUE: NavItem = {
   key: 'residue', to: '/residue', labelKey: 'nav.residue', icon: 'layers', match: ['/residue'],
 }
+const SCHEMES: NavItem = {
+  key: 'schemes', to: '/schemes', labelKey: 'nav.schemes', icon: 'receipt', match: ['/schemes'],
+}
 const FARMS: NavItem = { key: 'farms', to: '/farms', labelKey: 'nav.farms', icon: 'sprout', match: ['/farms'] }
 const FPO: NavItem = { key: 'fpo', to: '/fpo', labelKey: 'nav.fpo', icon: 'users', match: ['/fpo'] }
 
 /**
  * The shell is resolved from the role; at most five bottom tabs. Only screens that have a working
- * backend are listed: Schemes joins the farmer's five when yojanamitra ships (Phase 6).
+ * backend are listed. The farmer now has all five: Schemes joined in Phase 6. At 360px five tabs
+ * leave about 69px each, so a tab label must still fit on one line in Marathi - check that before
+ * adding a sixth, and there is no room for one.
  * Industrial buyers, labour providers' sibling roles and scheme admins have no module screens yet:
  * the market API is agri-buyer only (BUYER = agri_buyer), so showing them a market would 403.
  */
 const NAV: Record<RoleCode, NavItem[]> = {
-  farmer: [HOME_FARMER, MARKET, WORK, RESIDUE],
+  farmer: [HOME_FARMER, MARKET, WORK, RESIDUE, SCHEMES],
   fpo: [HOME, MARKET, WORK, FARMS, FPO],
   agri_buyer: [HOME, MARKET],
   industrial_buyer: [],

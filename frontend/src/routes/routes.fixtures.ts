@@ -103,6 +103,97 @@ const booking = (status: string, i: number) => ({
   is_demo_data: true,
 })
 
+/** Schemes, built from the backend seed and question catalogue rather than from a hand-written
+ *  list, so a scheme, benefit, document, unknown or question added in Python with no translation
+ *  shows up here as a raw key instead of passing unnoticed. */
+function seededSchemes(): { code: string; benefits: string[]; documents: string[]; unknowns: string[] }[] {
+  const src = readFileSync(join(process.cwd(), '..', 'backend', 'yojanamitra', 'management', 'commands', 'seed_schemes.py'), 'utf8')
+  const out: { code: string; benefits: string[]; documents: string[]; unknowns: string[] }[] = []
+  const list = (body: string, field: string) => {
+    const m = body.match(new RegExp(`"${field}":\\s*\\[([^\\]]*)\\]`))
+    return m ? [...m[1].matchAll(/"([a-z0-9_]+)"/g)].map((x) => x[1]) : []
+  }
+  const parts = src.split(/\n    \{\n/).slice(1)
+  for (const body of parts) {
+    const code = body.match(/"code":\s*"([a-z0-9_]+)"/)?.[1]
+    if (!code) continue
+    out.push({ code, benefits: list(body, 'benefits'), documents: list(body, 'documents'), unknowns: list(body, 'unknowns') })
+  }
+  return out
+}
+
+function catalogueQuestions(): { code: string; answers: string[]; family: boolean }[] {
+  const src = readFileSync(join(process.cwd(), '..', 'backend', 'yojanamitra', 'questions.py'), 'utf8')
+  const out: { code: string; answers: string[]; family: boolean }[] = []
+  for (const m of src.matchAll(/Question\(\s*\n\s*code="([a-z0-9_]+)",[\s\S]*?\n    \),/g)) {
+    const body = m[0]
+    const answers = /EMPLOYMENT_ANSWERS/.test(body) ? ['none', 'group_d_mts', 'other'] : ['yes', 'no']
+    out.push({ code: m[1], answers, family: /family_scoped=True/.test(body) })
+  }
+  return out
+}
+
+/** Static rule messages, read from rules.py, so a new rule with no translation is caught too. */
+function ruleMessageKeys(): string[] {
+  const src = readFileSync(join(process.cwd(), '..', 'backend', 'yojanamitra', 'rules.py'), 'utf8')
+  return [...new Set([...src.matchAll(/message_i18n_key="(schemes\.[a-z0-9_.]+)"/g)].map((m) => m[1]))]
+}
+
+const SCHEME_SEED = seededSchemes()
+const SCHEME_QUESTIONS = catalogueQuestions()
+/** A superset of every parameter any rule message interpolates; unused ones are ignored by i18next. */
+const RULE_PARAMS = {
+  farms: 2, area_ha: '1.800', threshold_ha: '5.0', owned_area_ha: '2.000', cap_percent: '2.0',
+  season: 'kharif', question: 'family_income_tax',
+}
+const ruleResult = (key: string, outcome: string, extra: Record<string, unknown> = {}) => ({
+  rule_code: 'declaration', outcome, message_i18n_key: key, params: RULE_PARAMS,
+  source_clause: 'PM-KISAN Operational Guidelines 4.1(b)(v)', needs_question: 'family_income_tax',
+  needs_profile_field: null, remediable: false, self_declared: outcome !== 'unknown',
+  declared_at: outcome !== 'unknown' ? '2026-12-11T10:00:00Z' : null, ...extra,
+})
+
+/** Every rule message and every question verdict, so the detail page renders them all at least once. */
+const ALL_RESULTS = [
+  ...ruleMessageKeys().map((k) => ruleResult(k, k.endsWith('_pass') ? 'pass' : k.endsWith('_fail') ? 'fail' : 'unknown')),
+  ...SCHEME_QUESTIONS.flatMap((q) => [
+    ruleResult(`schemes.questions.${q.code}_pass`, 'pass'),
+    ruleResult(`schemes.questions.${q.code}_fail`, 'fail'),
+    ruleResult(`schemes.questions.${q.code}_unknown`, 'unknown', { remediable: true }),
+  ]),
+]
+
+const schemeOf = (s: { code: string; benefits: string[]; documents: string[]; unknowns: string[] }) => ({
+  id: `sch-${s.code}`, code: s.code, name: s.code.toUpperCase(), name_i18n_key: `schemes.names.${s.code}`,
+  summary_i18n_key: `schemes.summaries.${s.code}`, authority: 'Demo authority',
+  level: s.code.startsWith('mahadbt') ? 'state' : 'central', state: s.code.startsWith('mahadbt') ? 'Maharashtra' : '',
+  status: 'active', source_citation: 'Demo citation of the published guideline', source_read_on: '2026-12-11',
+  recheck_before: null, apply_route_i18n_key: `schemes.apply.${s.code}`, apply_url: 'https://example.gov.in/',
+  benefit_i18n_keys: s.benefits.map((b) => `schemes.benefits.${s.code}.${b}`),
+  document_i18n_keys: s.documents.map((d) => `schemes.documents.${d}`),
+  unknown_i18n_keys: s.unknowns.map((u) => `schemes.unknowns.${s.code}.${u}`),
+  is_demo_data: false,
+})
+
+const SUMMARIES = ['likely_eligible_self_declared', 'more_info_needed', 'action_needed', 'not_eligible']
+const evaluationOf = (s: ReturnType<typeof seededSchemes>[number], i: number) => ({
+  scheme: schemeOf(s),
+  summary: SUMMARIES[i % SUMMARIES.length],
+  summary_i18n_key: `schemes.summary.${SUMMARIES[i % SUMMARIES.length]}`,
+  warning_i18n_keys: ['schemes.warning.self_declared_recovery', 'schemes.warning.incomplete_source'],
+  needs_questions: SCHEME_QUESTIONS.map((q) => q.code),
+  needs_profile_fields: ['operational_area'],
+  results: ALL_RESULTS,
+})
+
+const SCHEME_EVALUATIONS = SCHEME_SEED.map(evaluationOf)
+const QUESTION_PAYLOAD = SCHEME_QUESTIONS.map((q, i) => ({
+  code: q.code, i18n_key: `schemes.questions.${q.code}`, help_i18n_key: `schemes.questions.${q.code}_help`,
+  answers: q.answers, source_clause: 'PM-KISAN Operational Guidelines 4.1', family_scoped: q.family,
+  tags: ['pm_kisan'], answer: i === 0 ? q.answers[0] : null,
+  declared_at: i === 0 ? '2026-12-11T10:00:00Z' : null,
+}))
+
 export function fixtureFor(path: string, role: string, lang: string): Promise<unknown> {
   const p = path.split('?')[0]
   if (p === '/auth/me/') {
@@ -132,6 +223,12 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   if (p === '/residue/batches/r1/trace/') return Promise.resolve(trace)
   if (p === '/equipment/resources/') return Promise.resolve(page(CATEGORIES.map(resource)))
   if (p === '/equipment/categories/') return Promise.resolve(CATEGORIES.map((c) => ({ ...c, name: c.code })))
+  if (p === '/schemes/eligibility/') return Promise.resolve({ schemes: SCHEME_EVALUATIONS })
+  if (p === '/schemes/questions/') return Promise.resolve({ questions: QUESTION_PAYLOAD })
+  if (/^\/schemes\/[a-z0-9_]+\/eligibility\/$/.test(p)) {
+    const code = p.split('/')[2]
+    return Promise.resolve(SCHEME_EVALUATIONS.find((e) => e.scheme.code === code) ?? SCHEME_EVALUATIONS[0])
+  }
   if (p === '/equipment/bookings/') {
     return Promise.resolve(page(['requested', 'confirmed', 'completed', 'rejected', 'cancelled'].map(booking)))
   }

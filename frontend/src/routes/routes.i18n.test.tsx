@@ -22,6 +22,7 @@
  *   lots.create, lots.addListing, lots.buy   (Lots)               plans.new (Plans: New crop plan)
  *   plans.changeDate, plans.attach, plans.attendance, plans.harvestDone   (Plan detail)
  *   residue.declare           (Residue detail: declare quantity)
+ *   schemes.questionsTitle    (Scheme detail: answer the questions)
  * NOT covered by this file: what happens after a sheet is SUBMITTED (the three sheets with their own
  * component tests, BookingSheet / ResourceSheet / PaymentSheet, assert request bodies, in English).
  * Typing into a field and validation messages are likewise not exercised here.
@@ -55,6 +56,7 @@ const ROUTES = [
   '/home', '/offers', '/requirements', '/lots', '/profile', '/farms', '/memberships', '/fpo',
   '/listings', '/equipment', '/equipment/bookings', '/equipment/mine', '/plans', '/plans/p1', '/plans/p404',
   '/residue', '/residue/r1', '/residue/r404', '/orders', '/orders/o1', '/orders/o404', '/welcome',
+  '/schemes', '/schemes/pm_kisan',
 ]
 /** Smallest real route (a 404 detail's error state) renders ~34 characters; an empty tree renders 0. */
 const MIN_CHARS = 20
@@ -113,6 +115,7 @@ export const SHEET_TITLES = [
   'farms.deleteTitle', 'listings.add', 'lots.addListing', 'lots.create', 'lots.buy', 'offers.counter',
   'requirements.add', 'listings.placeOrder', 'offers.make', 'plans.changeDate', 'plans.attach',
   'plans.attendance', 'plans.harvestDone', 'plans.new', 'residue.declare', 'payments.record',
+  'schemes.questionsTitle',
 ] as const
 /** Sheets the click-through does not open (they need data or a state the fixtures do not provide). */
 const UNREACHED: readonly string[] = []

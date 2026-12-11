@@ -6,11 +6,17 @@ describe('role-resolved navigation', () => {
     for (const r of ['farmer', 'fpo', 'agri_buyer', 'platform_admin'] as const) expect(homeFor(r)).toBe('/home')
   })
   it('a farmer has five tabs at most and orders live under Market', () => {
-    expect(navFor('farmer').length).toBeLessThanOrEqual(5)
-    expect(navFor('farmer').map((n) => n.key)).toEqual(['home', 'market', 'work', 'residue'])
+    // Five is the ceiling, and the farmer is now at it. At 360px five tabs leave about 69px each;
+    // a sixth would push the Marathi labels onto two lines.
+    expect(navFor('farmer').length).toBe(5)
+    for (const r of ['farmer', 'fpo', 'agri_buyer', 'platform_admin'] as const)
+      expect(navFor(r).length, r).toBeLessThanOrEqual(5)
+    expect(navFor('farmer').map((n) => n.key)).toEqual(['home', 'market', 'work', 'residue', 'schemes'])
     expect(marketTabsFor('farmer').some((t) => t.to === '/orders')).toBe(true)
     expect(canAccess('farmer', '/residue/abc')).toBe(true)
     expect(canAccess('agri_buyer', '/residue')).toBe(false)
+    expect(canAccess('farmer', '/schemes/pm_kisan')).toBe(true)
+    expect(canAccess('agri_buyer', '/schemes')).toBe(false)
   })
   it('machinery providers land on equipment, and farmers can reach it too', () => {
     expect(homeFor('machinery_provider')).toBe('/equipment')

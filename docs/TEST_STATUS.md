@@ -236,3 +236,36 @@ Accepted as a gap until the scheme data is done; do not expand coverage here bef
 - Typing into sheet fields and client-side validation messages.
 - Submit-body tests exist for only three sheets (BookingSheet, ResourceSheet, PaymentSheet), and only in English. The other 18 sheets have no submit test.
 - Hindi/Marathi layout of sheets other than those viewed at 360 px (see screenshot folders).
+
+## Phase 6 round 1 (2026-12-11): yojanamitra eligibility engine
+Written on branch `phase-6`. Run locally against **real PostgreSQL 16.16 with PostGIS 3.4.2 and
+btree_gist 1.7** (a Linux workspace, not the Windows machine), so the four former environmental
+skips are real assertions here as they are in CI.
+
+- **Backend: 239 passed, 0 skipped, 0 failed** (200 before this phase, 39 new in
+  `tests/test_yojanamitra.py`). `makemigrations --check --dry-run`: no changes. `ruff check` and
+  `ruff format --check`: clean.
+- **Frontend: 266 passed** (10 files), `tsc --noEmit` clean, `vite build` succeeds. The route guard
+  now covers `/schemes` and `/schemes/pm_kisan` for every role that can reach them, in all three
+  languages, and the declarations sheet is in the click-through list (`schemes.questionsTitle`).
+- **Locale coverage is derived from Python, not hand-listed**: new tests read `questions.py` and
+  `seed_schemes.py` and require every question (5 strings each), every scheme name/summary/apply
+  key, and every benefit, document and unknown key, in all three languages.
+- **Mutation checks, all killed:**
+  - treating UNKNOWN as a pass (removing the MORE_INFO_NEEDED branch): 6 tests fail;
+  - collapsing Group D / MTS into the disqualifying answer: 1 test fails;
+  - letting the size rule fall back to owned area: 2 tests fail;
+  - removing the family wording from one Marathi question: the family-scope locale test fails.
+- **360 px Marathi check: DONE** for the three new screens, in a real Chrome against the production
+  build. `scrollWidth` 360 on all three (no horizontal overflow), every interactive element at
+  least 44 px tall, no console or page errors. PNGs and the measurement method are in
+  `docs/screenshots/phase6/`. The five-tab nav fits with one-line Marathi labels.
+
+### Not done in this round
+- **Hindi smoke pass for the new screens.** Only Marathi was viewed at 360 px; the key-set and
+  route-guard tests cover Hindi strings, but no Hindi screenshot exists.
+- **Translation quality.** The 170 new strings per language were written, not reviewed by a native
+  speaker. They are in `docs/i18n_review.md`'s successor scope; Omkar reviews.
+- **The known-untested list above is unchanged** (submit behaviour, typing, validation).
+- **Open design question**, recorded in `docs/screenshots/phase6/README.md`: each rule line shows
+  its source clause as untranslated English, and a Marathi card can carry five of them.

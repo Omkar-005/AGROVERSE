@@ -45,7 +45,8 @@
     "skip": "Skip to content",
     "equipment": "Equipment",
     "work": "Work",
-    "residue": "Residue"
+    "residue": "Residue",
+    "schemes": "Schemes"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -662,5 +663,228 @@
     "quantity": "Quantity",
     "save": "Save quantity",
     "saved": "Quantity saved"
+  },
+  "schemes": {
+    "title": "Government schemes",
+    "subtitle": "What you may qualify for, and what each one needs",
+    "empty": "No schemes recorded yet",
+    "emptyHint": "Schemes are added only after their official document has been read",
+    "open": "Open",
+    "back": "Back to schemes",
+    "answerQuestions": "Answer the questions",
+    "answerMore": "Answer a few more questions",
+    "skipForNow": "Skip for now",
+    "save": "Save answers",
+    "saved": "Answers saved",
+    "questionsTitle": "Your answers",
+    "questionsIntro": "These are your own answers. Nobody checks them here, and you can change them any time.",
+    "answered": "Answered",
+    "notAnswered": "Not answered",
+    "answeredOn": "Answered on {{date}}",
+    "yes": "Yes",
+    "no": "No",
+    "employment": {
+      "none": "Nobody",
+      "group_d_mts": "Yes, Group D / Class IV / Multi Tasking Staff only",
+      "other": "Yes, some other government or PSU post"
+    },
+    "whatYouNeed": "Documents you will need",
+    "whereToApply": "Where to apply",
+    "weDoNotApply": "AGROVERSE does not send your application. You apply on the government portal yourself.",
+    "openPortal": "Open the official portal",
+    "benefit": "What you get",
+    "whyThis": "Why this answer",
+    "notKnownHere": "Not known here",
+    "notKnownHereHint": "These facts were not in the document we read, so this app does not state them.",
+    "source": "Source",
+    "readOn": "Read on {{date}}",
+    "clause": "Clause: {{clause}}",
+    "level": {
+      "central": "Central scheme",
+      "state": "State scheme"
+    },
+    "summary": {
+      "likely_eligible_self_declared": "You look eligible, by your own answers",
+      "not_eligible": "You do not qualify for this one",
+      "more_info_needed": "A few answers are still missing",
+      "action_needed": "Nothing stops you — one step is left to do"
+    },
+    "warning": {
+      "self_declared_recovery": "Your answers are not verified. The State checks them. If an answer is wrong, money already paid to you can be recovered later.",
+      "incomplete_source": "Some parts of this scheme were not in the document we read. They are listed below as not known."
+    },
+    "rules": {
+      "has_cultivable_land_pass": "You have {{farms}} farm(s) recorded",
+      "has_cultivable_land_unknown": "Add your farm so we can check this",
+      "operational_area_below_pass": "Your cultivated area of {{area_ha}} ha is under the {{threshold_ha}} ha limit",
+      "operational_area_below_fail": "Your cultivated area of {{area_ha}} ha is over the {{threshold_ha}} ha limit",
+      "operational_area_below_unknown": "This limit of {{threshold_ha}} ha is on the land you actually cultivate, not the land you own. Tell us your cultivated area and we can check it.",
+      "state_allocation_dependent_unknown": "Places under this scheme are given out by the State agency against a quota, so nobody can tell you in advance that you will get one. You may apply.",
+      "needs_state_notification_unknown": "This depends on the list the State notifies each season. We have not read that list, so we cannot say.",
+      "premium_cap_only_unknown": "Your premium cannot be more than {{cap_percent}}% of the insured sum, but the exact amount depends on the season's rate, which we do not have.",
+      "question_missing": "This scheme asks something this app does not yet ask you"
+    },
+    "agencies": {
+      "maharashtra_sia": "the Maharashtra State Implementing Agency"
+    },
+    "notifications": {
+      "notified_crop_and_area": "the crops and areas notified for this season"
+    },
+    "questions": {
+      "institutional_holder": "Is this land held by an institution - a trust, society, company or temple - rather than by you or your family?",
+      "institutional_holder_help": "Land in the name of an organisation is not eligible, even if you farm it.",
+      "institutional_holder_pass": "The land is not held by an institution",
+      "institutional_holder_fail": "Land held by an institution is excluded",
+      "institutional_holder_unknown": "Tell us whether the land is held by an institution",
+      "family_political_office": "Do you, your spouse, or any minor child in your family hold, or have you ever held, a post such as MP, MLA, MLC, Minister, Mayor or District Panchayat Chairperson?",
+      "family_political_office_help": "Past holders count, not only present ones.",
+      "family_political_office_pass": "Nobody in the family holds such a post",
+      "family_political_office_fail": "A family member holds or held such a post, which is excluded",
+      "family_political_office_unknown": "Tell us whether anyone in the family holds such a post",
+      "family_govt_employment": "Does anyone in your family - you, your spouse, or a minor child - work, or did they work, for the Central or State Government, a public sector undertaking, or a local body?",
+      "family_govt_employment_help": "Group D, Class IV and Multi Tasking Staff are allowed. Choose that option if it applies - it does not disqualify you.",
+      "family_govt_employment_pass": "No disqualifying government post in the family",
+      "family_govt_employment_fail": "A family member holds a government or public sector post, which is excluded",
+      "family_govt_employment_unknown": "Tell us about government work in the family",
+      "family_pension_10k": "Does anyone in your family - you, your spouse, or a minor child - receive a government pension of Rs 10,000 a month or more?",
+      "family_pension_10k_help": "Pensions of Group D, Class IV and Multi Tasking Staff do not count.",
+      "family_pension_10k_pass": "No such pension in the family",
+      "family_pension_10k_fail": "A pension of Rs 10,000 a month or more in the family is excluded",
+      "family_pension_10k_unknown": "Tell us about pensions in the family",
+      "family_income_tax": "Did you, your spouse, or any minor child in your family pay income tax last year?",
+      "family_income_tax_help": "This is the single most common reason money is recovered later. Answer carefully.",
+      "family_income_tax_pass": "Nobody in the family paid income tax last year",
+      "family_income_tax_fail": "A family member paid income tax last year, which is excluded",
+      "family_income_tax_unknown": "Tell us about income tax in the family",
+      "family_registered_professional": "Is anyone in your family - you, your spouse, or a minor child - a registered doctor, engineer, lawyer, chartered accountant or architect in practice?",
+      "family_registered_professional_help": "Only those registered with a professional body and actually practising.",
+      "family_registered_professional_pass": "No practising registered professional in the family",
+      "family_registered_professional_fail": "A practising registered professional in the family is excluded",
+      "family_registered_professional_unknown": "Tell us about registered professionals in the family",
+      "family_nri": "Is anyone in your family - you, your spouse, or a minor child - a Non-Resident Indian under the Income Tax Act?",
+      "family_nri_help": "This applies to farmers being newly added to the scheme portal.",
+      "family_nri_pass": "Nobody in the family is a Non-Resident Indian",
+      "family_nri_fail": "A Non-Resident Indian in the family is excluded",
+      "family_nri_unknown": "Tell us whether anyone in the family is a Non-Resident Indian",
+      "land_record_seeded": "Has your land record been entered on the scheme portal?",
+      "land_record_seeded_help": "Your talathi or the Common Service Centre can do this if it is not done.",
+      "land_record_seeded_pass": "Land record entered on the portal",
+      "land_record_seeded_fail": "Get your land record entered on the portal first",
+      "land_record_seeded_unknown": "Tell us whether your land record is on the portal",
+      "aadhaar_seeded_bank": "Is your bank account linked to your Aadhaar?",
+      "aadhaar_seeded_bank_help": "Scheme money is sent only to an Aadhaar-linked account. Your bank branch can link it.",
+      "aadhaar_seeded_bank_pass": "Bank account is linked to Aadhaar",
+      "aadhaar_seeded_bank_fail": "Link your bank account to Aadhaar first",
+      "aadhaar_seeded_bank_unknown": "Tell us whether your bank account is linked to Aadhaar",
+      "ekyc_done": "Have you completed e-KYC for the scheme?",
+      "ekyc_done_help": "It can be done by OTP on the portal, or at a Common Service Centre.",
+      "ekyc_done_pass": "e-KYC is complete",
+      "ekyc_done_fail": "Complete your e-KYC first",
+      "ekyc_done_unknown": "Tell us whether your e-KYC is complete",
+      "tenant_or_sharecropper_documents": "Do you have the land papers for the field you want to insure - a 7/12 extract, or a written tenancy or sharecropping agreement?",
+      "tenant_or_sharecropper_documents_help": "Tenants and sharecroppers are covered, but the agreement must be on paper.",
+      "tenant_or_sharecropper_documents_pass": "You have the land papers",
+      "tenant_or_sharecropper_documents_fail": "Get the land papers or a written agreement first",
+      "tenant_or_sharecropper_documents_unknown": "Tell us whether you have the land papers"
+    },
+    "documents": {
+      "aadhaar": "Aadhaar card",
+      "land_record": "Land record",
+      "seven_twelve": "7/12 extract",
+      "eight_a": "8-A extract",
+      "photo": "Passport photo",
+      "bank_passbook": "Bank passbook copy",
+      "id_proof": "Identity proof",
+      "caste": "Caste certificate, if you are claiming that category",
+      "quotation": "Quotation and testing certificate for the machine",
+      "self_declaration": "Self declaration",
+      "land_record_or_tenancy": "Land record, or a written tenancy or sharecropping agreement",
+      "sowing_declaration": "Declaration of the crop sown"
+    },
+    "names": {
+      "smam": "Farm machinery subsidy (SMAM)",
+      "pmksy_pdmc": "Drip and sprinkler subsidy (Per Drop More Crop)",
+      "mahadbt_mechanization": "Maharashtra farm mechanization (MahaDBT)",
+      "pm_kisan": "PM-KISAN income support",
+      "pm_kusum": "PM-KUSUM solar pumps and plants",
+      "pmfby": "PMFBY crop insurance"
+    },
+    "summaries": {
+      "smam": "Part of the cost of a tractor or farm machine, paid by the government",
+      "pmksy_pdmc": "Part of the cost of micro irrigation, paid by the government",
+      "mahadbt_mechanization": "The State's own machinery subsidy, applied for on MahaDBT",
+      "pm_kisan": "Rs 6,000 a year, paid straight into your bank account in three parts",
+      "pm_kusum": "Help with a solar irrigation pump, or with solarising the pump you already have",
+      "pmfby": "Insurance against crop loss, with most of the premium paid by the government"
+    },
+    "benefits": {
+      "smam": {
+        "rate_small_marginal": "50% of the machine cost for small and marginal farmers, farmers from Scheduled Castes and Tribes, and women farmers",
+        "rate_other": "40% of the machine cost for all other farmers",
+        "machine_ceiling_annexure": "Each machine has its own maximum, listed in the guideline's annexure"
+      },
+      "pmksy_pdmc": {
+        "rate_small_marginal_55": "55% for small and marginal farmers",
+        "rate_other_45": "45% for all other farmers",
+        "unit_cost_ceilings": "Maximum amounts depend on the crop spacing"
+      },
+      "mahadbt_mechanization": {
+        "one_component_only": "Subsidy for one item only - either a tractor or an implement, not both",
+        "ten_year_repeat_bar": "Once you take an item, you cannot apply for the same one again for ten years"
+      },
+      "pm_kisan": {
+        "rs_6000_three_instalments": "Rs 6,000 a year in three instalments of Rs 2,000",
+        "dbt_to_aadhaar_seeded_account": "Paid directly into an Aadhaar-linked bank account"
+      },
+      "pm_kusum": {
+        "component_a": "Component A: a solar plant of up to 2 MW on your own land, with the power bought by the distribution company",
+        "component_b": "Component B: a stand-alone solar irrigation pump",
+        "component_c": "Component C: solar power for a pump already on the grid",
+        "cfa_30_or_50": "The centre pays 30% of the benchmark cost, or 50% in the North Eastern and hill states"
+      },
+      "pmfby": {
+        "yield_loss_cover": "Covers yield loss from drought, flood, pests, disease, storm, hail and lightning fire",
+        "optional_addons": "Your State may add cover for prevented sowing, mid-season loss, post-harvest loss and local calamities",
+        "premium_caps": "You pay at most 2% of the insured sum for kharif food and oilseed crops, 1.5% for rabi, and 5% for commercial and horticultural crops - or the season's rate, whichever is lower"
+      }
+    },
+    "unknowns": {
+      "smam": {
+        "machine_ceilings_not_transcribed": "The per-machine maximum amounts",
+        "no_closing_date": "The last date to apply",
+        "threshold_not_stated": "The exact land limit used for the higher rate"
+      },
+      "pmksy_pdmc": {
+        "application_route_not_found": "Where exactly to apply"
+      },
+      "mahadbt_mechanization": {
+        "subsidy_percent_not_published": "How much of the cost the State pays",
+        "portal_reopening_date": "When the farmer portal reopens"
+      },
+      "pm_kisan": {
+        "amendments_after_2020_not_checked": "Whether the exclusion list changed after March 2020",
+        "no_application_dates_stated": "Any last date to apply"
+      },
+      "pm_kusum": {
+        "no_end_date": "When the scheme closes",
+        "maharashtra_state_share_unknown": "How much Maharashtra adds to the central share",
+        "maharashtra_application_route_unknown": "Where in Maharashtra to apply",
+        "no_per_farmer_limits_stated": "Any limit per farmer"
+      },
+      "pmfby": {
+        "maharashtra_notified_crops_unknown": "Which crops and areas Maharashtra has notified this season",
+        "maharashtra_cutoff_dates_unknown": "The last date to enrol in your district",
+        "sum_insured_unknown": "The insured sum per hectare for your crop",
+        "insurer_unknown": "Which insurance company covers your district"
+      }
+    },
+    "apply": {
+      "smam": "Register with Aadhaar on the farm machinery DBT portal",
+      "pmksy_pdmc": "Through your State agriculture department; MahaDBT lists it for Maharashtra",
+      "mahadbt_mechanization": "On MahaDBT, with your Farmer ID and an OTP",
+      "pm_kisan": "On the PM-KISAN portal, the mobile app, or a Common Service Centre",
+      "pm_kusum": "Through the Maharashtra State Implementing Agency, when it opens applications",
+      "pmfby": "At your bank, a Common Service Centre, or on the crop insurance portal, before the season's cut-off date"
+    }
   }
 }

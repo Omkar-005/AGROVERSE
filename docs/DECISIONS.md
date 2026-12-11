@@ -127,3 +127,68 @@ Table 1 of the Operational Guidelines gives the farmer's premium as "X% of SI or
 
 ## 2026-12-11: PM-KISAN exclusion checks and the profile
 Exclusions are transcribed from the scheme's Operational Guidelines (SCHEME_SOURCES.md section 4). Each check needs a farmer-profile field (listed there). A field that has not been asked stays UNKNOWN, never pass; an answered "no" is a PASS labelled "self-declared" (guidelines 4.2 rely on self-declaration). PM-KISAN is recorded as central sector, 100% Government of India funded; the "centrally sponsored" wording in PIB 2330414 is treated as an error in that release.
+
+## 2026-12-11: Phase 6 eligibility engine
+
+### Owned area never decides a size test (this CORRECTS an earlier decision here)
+An earlier note said a farmer with owned area below the threshold "may pass the size test, since
+leasing in can only raise operational area". That reasoning is backwards and the rule built from it
+would have been wrong. Operational holding = owned + leased in - leased out, so owned area is the
+wrong quantity in **both** directions: leasing out can put an owner of 3 ha below a threshold, and
+leasing in can put an owner of 1 ha above it. `rules.operational_area_below` therefore returns
+UNKNOWN whenever only owned area is known, in either direction, and asks for the operational
+figure. `FarmerProfile.operational_area` (core migration 0008) is the optional field that supplies
+it. Tested at 0.5, 4.9 and 12.0 ha owned against a 5.0 ha threshold: all three UNKNOWN. Mutation
+check: making the rule fall back to owned area fails two tests.
+
+### Four summaries, and why MORE_INFO_NEEDED outranks ACTION_NEEDED
+Rules answer PASS / FAIL / UNKNOWN. A FAIL is split by `remediable`, because "a family member pays
+income tax" and "e-KYC is not done yet" are different sentences to a farmer. The combination is
+pessimistic and ordered: any non-remediable FAIL gives NOT_ELIGIBLE (one real exclusion settles it);
+otherwise any UNKNOWN gives MORE_INFO_NEEDED; otherwise any remediable FAIL gives ACTION_NEEDED;
+only all-PASS gives LIKELY_ELIGIBLE_SELF_DECLARED. MORE_INFO_NEEDED deliberately ranks above
+ACTION_NEEDED: sending a farmer to complete e-KYC before we know whether an exclusion applies is
+work that may be wasted. A scheme with no seeded rules reports MORE_INFO_NEEDED, never a pass.
+
+### The word "eligible" is never used, and the recovery warning is part of the result
+Guidelines 4.2 let States certify on self-declaration and make an incorrect declaration recoverable
+from the farmer with penal action, and PM-KISAN has recovered money from ineligible beneficiaries.
+So the best this platform says is "you look eligible, by your own answers", and
+`schemes.warning.self_declared_recovery` is attached to that result and rendered beside it, not in
+small print: "Your answers are not verified. The State checks them. If an answer is wrong, money
+already paid to you can be recovered later." A test asserts the warning is always present on that
+summary.
+
+### Questions are scoped to the family, because the clause is
+4.1(b) excludes a family in which ONE OR MORE MEMBERS falls in a category, and section 3 defines the
+family as husband, wife and minor children. A question asking only about the person answering gets a
+truthful "no" from a farmer whose spouse pays income tax - a wrong PASS, with recovery against them
+later. Every 4.1(b)/(c) question carries `family_scoped=True`, its wording names the family in all
+three languages, and `locales.test.ts` asserts that (en "family", mr "कुटुंब", hi "परिवार").
+Mutation-checked by removing the word from one Marathi question.
+
+### Government employment is a third answer, not a yes/no
+4.1(b)(iii) and (iv) except Multi Tasking Staff, Class IV and Group D. Collapsing the answer into
+yes/no would disqualify exactly the poorest government-employed families, so the question offers
+none / group_d_mts / other, and only "other" fails. Mutation-checked: moving `group_d_mts` into the
+fail list fails a test.
+
+### Rule logic in Python, rule data in the database
+`SchemeRule` rows say which rule applies to which scheme with what parameters and from which clause;
+`rules.REGISTRY` holds what each rule does. No rule language is stored in the database. A seeded rule
+code with no implementation refuses the whole seed, and a test asserts every seeded code resolves.
+A question no rule reads also fails a test, so the catalogue cannot drift away from the rules.
+
+### Scheme rows are not demo data
+Every other seeded record carries `is_demo_data=True` so invented data never looks real. Scheme rows
+are set to False: they are published government facts with a citation, and marking them demo would
+make the UI warn that they are not real. The honesty requirement is met instead by
+`source_citation`, `source_read_on`, `recheck_before` and a per-rule `source_clause`, all rendered
+on the detail screen.
+
+### There is no apply endpoint, and a test keeps it that way
+yojanamitra tells a farmer what they may qualify for, which documents they need and where to go. The
+application happens on the government portal, in the farmer's hands. A farmer who believes this app
+applied for them, and it did not, misses the scheme - the exact harm the module exists to prevent.
+The detail screen says so in words, and `test_there_is_no_apply_endpoint` walks the URL tree (after
+asserting the scheme routes exist, so it cannot pass vacuously).
