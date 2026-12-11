@@ -23,7 +23,7 @@ import type { Category, Resource, Window } from './types'
 const EMPTY = { category: 'tractor', name: '', rate: '', rate_unit: 'hour', capacity: '', lat: '', lng: '' }
 
 /** Add-resource sheet in three short steps: what, price, where (tap the map; coordinates are not typed). */
-function ResourceSheet({ onClose }: { onClose: () => void }) {
+export function ResourceSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const qc = useQueryClient()

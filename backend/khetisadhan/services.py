@@ -6,7 +6,7 @@ that makes a wrong answer impossible even if this lock were bypassed.
 """
 
 from datetime import UTC
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from coordination.geo import within_km
 from coordination.outbox import emit
+from core.money import money
 
 from .models import AvailabilityWindow, Booking, Resource, ResourceCategory
 
@@ -85,7 +86,7 @@ def price_for(resource: Resource, start, end, quantity=None):
     else:
         per = Decimal(3600 if resource.rate_unit == Resource.HOUR else 86400)
         amount = resource.rate * seconds / per
-    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return money(amount)  # the one place this amount is rounded
 
 
 # ---- availability ----------------------------------------------------------------------------

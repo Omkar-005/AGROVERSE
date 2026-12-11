@@ -55,4 +55,5 @@ Free and open source, pinned. Nothing needing a vendor account, API key or paid 
 - Run tests and show real output. Never report something done that has not been run.
 - Build modules in phase order (kisanmandi, khetisadhan, fasalmitra, avsheshsetu, yojanamitra). Until a module's phase, it stays an empty scaffold.
 - Blockers go in docs/BLOCKERS.md, non-obvious choices in docs/DECISIONS.md, test run state in docs/TEST_STATUS.md.
+- Walkthrough screenshots are evidence only when saved: PNG files under `docs/screenshots/<phase>/` with descriptive names (screen, language, width), referenced from the phase record in `docs/TEST_STATUS.md`. Session-only screenshots do not count.
 - Git: remote is https://github.com/Omkar-005/AGROVERSE.git, SHA-1 object format (verify with `git rev-parse --show-object-format`). Commit and push to main after every numbered deliverable, message format `phase N: <what>`.

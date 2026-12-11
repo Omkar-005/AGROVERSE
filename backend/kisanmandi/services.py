@@ -6,7 +6,7 @@ coordination outbox (`order.confirmed`, `order.completed`).
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.db import IntegrityError, transaction
 from django.db.models import F, Sum
@@ -16,6 +16,7 @@ from coordination import geo, scoring
 from coordination.outbox import emit
 from core import access
 from core.constants import RoleCode
+from core.money import MONEY, money  # noqa: F401  (re-exported for callers)
 from core.services import notify
 
 from .models import (
@@ -33,7 +34,6 @@ from .models import (
 )
 
 MAX_ROUNDS = 20
-MONEY = Decimal("0.01")
 
 
 class _MarketError(Exception):
@@ -56,10 +56,6 @@ class MarketRuleError(_MarketError):
 
 class MarketForbidden(_MarketError):
     """The caller may not do this (HTTP 403)."""
-
-
-def money(value) -> Decimal:
-    return Decimal(value).quantize(MONEY, rounding=ROUND_HALF_UP)
 
 
 # ---- listings -------------------------------------------------------------------------------
