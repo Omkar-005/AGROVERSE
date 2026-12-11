@@ -103,7 +103,9 @@
     "district": "ज़िला",
     "landArea": "कुल भूमि क्षेत्र",
     "unit": "इकाई",
-    "saved": "प्रोफ़ाइल सहेजी गई।"
+    "saved": "प्रोफ़ाइल सहेजी गई।",
+    "operationalArea": "जोता क्षेत्र (मालिकाना जमा पट्टे पर लिया, घटा पट्टे पर दिया)",
+    "operationalAreaHint": "सरकारी क्षेत्र सीमाएँ इसी पर होती हैं, आपकी मालिकाना ज़मीन पर नहीं। निश्चित न हों तो खाली छोड़ें।"
   },
   "farms": {
     "title": "खेत",
@@ -917,7 +919,11 @@
     "coverageHint": "यह भारत की सभी योजनाओं की सूची नहीं है। पूरी सूची myScheme पर है।",
     "coverageLink": "myScheme खोलें",
     "missingAnswers_one": "{{count}} प्रश्न का उत्तर बाकी",
-    "missingAnswers_other": "{{count}} प्रश्नों के उत्तर बाकी"
+    "missingAnswers_other": "{{count}} प्रश्नों के उत्तर बाकी",
+    "newlyEligible_one": "आपके लिए एक नई योजना उपलब्ध हुई है",
+    "newlyEligible_other": "आपके लिए {{count}} नई योजनाएँ उपलब्ध हुई हैं",
+    "newlyEligibleHint": "आपके पिछले उत्तर से बदल गया कि आप किसके लिए पात्र हैं।",
+    "dismiss": "समझ गए"
   },
   "states": {
     "maharashtra": "महाराष्ट्र"

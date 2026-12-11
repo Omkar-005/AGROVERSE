@@ -14,6 +14,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from coordination import outbox
+
 from . import access, otp
 from .constants import RoleCode
 from .models import (
@@ -176,7 +178,17 @@ class FarmerViewSet(
             return Response(self.get_serializer(profile).data)
         s = self.get_serializer(profile, data=request.data, partial=True)
         s.is_valid(raise_exception=True)
-        s.save()
+        with transaction.atomic():
+            s.save()
+            # Editing the profile can open a scheme the farmer did not qualify for before. core
+            # must not call into a module, so it says what happened and yojanamitra listens.
+            outbox.emit(
+                "farmer.profile_updated",
+                source_module="core",
+                payload={"farmer_id": str(profile.pk)},
+                aggregate_type="farmer_profile",
+                aggregate_id=profile.pk,
+            )
         return Response(s.data)
 
 

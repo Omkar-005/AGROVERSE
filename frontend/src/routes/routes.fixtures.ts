@@ -229,6 +229,13 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   // ids ending in 404 (o404, p404, r404) exercise each detail page's not-found state
   if (/\/(o|p|r)404\//.test(p)) return Promise.reject(new ApiError(404, { detail: 'Not found.' }))
   const me = role
+  if (p === '/farmers/me/') {
+    return Promise.resolve({
+      id: 'f1', name: 'Demo Farmer', phone: '+919000000001', village: 'Pimpalgaon',
+      district: 'Nashik', land_area: '2.000', land_area_unit: 'acre',
+      operational_area: '1.500', operational_area_unit: 'hectare', is_demo_data: true,
+    })
+  }
   if (p === '/farms/') return Promise.resolve(page([farm]))
   if (p === '/market/crops/') return Promise.resolve(CROPS)
   if (p === '/units/') return Promise.resolve(UNITS)
@@ -248,7 +255,10 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   if (p === '/equipment/resources/') return Promise.resolve(page(CATEGORIES.map(resource)))
   if (p === '/equipment/categories/') return Promise.resolve(CATEGORIES.map((c) => ({ ...c, name: c.code })))
   if (p === '/schemes/eligibility/') {
-    return Promise.resolve({ schemes: SCHEME_EVALUATIONS, groups: SCHEME_GROUPS, coverage: SCHEME_COVERAGE })
+    return Promise.resolve({
+      schemes: SCHEME_EVALUATIONS, groups: SCHEME_GROUPS, coverage: SCHEME_COVERAGE,
+      newly_eligible: [{ id: 'n1', scheme_codes: [SCHEME_EVALUATIONS[0].scheme.code] }],
+    })
   }
   if (p === '/schemes/questions/') return Promise.resolve({ questions: QUESTION_PAYLOAD })
   if (/^\/schemes\/[a-z0-9_]+\/eligibility\/$/.test(p)) {

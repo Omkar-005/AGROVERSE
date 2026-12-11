@@ -60,6 +60,9 @@ export interface FarmerProfile {
   district: string
   land_area: string | null
   land_area_unit: string | null
+  /** Owned plus leased in, minus leased out. Scheme size limits are on this, not on land_area. */
+  operational_area: string | null
+  operational_area_unit: string | null
   is_demo_data: boolean
 }
 

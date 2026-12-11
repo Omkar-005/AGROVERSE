@@ -20,9 +20,18 @@ const schema = z
       .trim()
       .refine((v) => v === '' || Number(v) > 0, 'validation.positive'),
     land_area_unit: z.string(),
+    operational_area: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || Number(v) > 0, 'validation.positive'),
+    operational_area_unit: z.string(),
   })
   .refine((v) => v.land_area === '' || v.land_area_unit !== '', {
     path: ['land_area_unit'],
+    message: 'validation.areaUnit',
+  })
+  .refine((v) => v.operational_area === '' || v.operational_area_unit !== '', {
+    path: ['operational_area_unit'],
     message: 'validation.areaUnit',
   })
 type Form = z.infer<typeof schema>
@@ -34,7 +43,10 @@ export function ProfilePage() {
   const units = useQuery({ queryKey: ['units'], queryFn: () => api<Unit[]>('/units/'), staleTime: Infinity })
   const form = useForm<Form>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', village: '', district: '', land_area: '', land_area_unit: '' },
+    defaultValues: {
+      name: '', village: '', district: '', land_area: '', land_area_unit: '',
+      operational_area: '', operational_area_unit: '',
+    },
   })
 
   useEffect(() => {
@@ -46,6 +58,8 @@ export function ProfilePage() {
         district: p.district,
         land_area: p.land_area ?? '',
         land_area_unit: p.land_area_unit ?? '',
+        operational_area: p.operational_area ?? '',
+        operational_area_unit: p.operational_area_unit ?? '',
       })
   }, [profile.data, form])
 
@@ -59,6 +73,8 @@ export function ProfilePage() {
           district: v.district,
           land_area: v.land_area === '' ? null : v.land_area,
           land_area_unit: v.land_area === '' ? null : v.land_area_unit,
+          operational_area: v.operational_area === '' ? null : v.operational_area,
+          operational_area_unit: v.operational_area === '' ? null : v.operational_area_unit,
         },
       }),
     onSuccess: (p) => {
@@ -100,6 +116,35 @@ export function ProfilePage() {
             </select>
           </Field>
         </div>
+        {/* Government size limits are on the OPERATIONAL holding, not on owned land, so the
+            scheme rules ask for this separately and stay "unknown" until it is given. */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field
+            label={t('profile.operationalArea')}
+            error={errors.operational_area?.message}
+            htmlFor="p-op-area"
+          >
+            <input
+              id="p-op-area"
+              className="input"
+              inputMode="decimal"
+              {...form.register('operational_area')}
+            />
+          </Field>
+          <Field
+            label={t('profile.unit')}
+            error={errors.operational_area_unit?.message}
+            htmlFor="p-op-unit"
+          >
+            <select id="p-op-unit" className="input" {...form.register('operational_area_unit')}>
+              <option value="">{t('common.none')}</option>
+              {(units.data ?? []).filter((u) => u.dimension === 'area').map((u) => (
+                <option key={u.code} value={u.code}>{u.name}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <p className="text-sm muted">{t('profile.operationalAreaHint')}</p>
         <button className="btn" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('common.save')}
         </button>

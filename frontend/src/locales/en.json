@@ -103,7 +103,9 @@
     "district": "District",
     "landArea": "Total land area",
     "unit": "Unit",
-    "saved": "Profile saved."
+    "saved": "Profile saved.",
+    "operationalArea": "Cultivated area (owned plus leased in, minus leased out)",
+    "operationalAreaHint": "Government size limits are on this, not on the land you own. Leave it blank if you are not sure."
   },
   "farms": {
     "title": "Farms",
@@ -917,7 +919,11 @@
     "coverageHint": "This is not every scheme in India. The full directory is myScheme.",
     "coverageLink": "Open myScheme",
     "missingAnswers_one": "{{count}} question left to answer",
-    "missingAnswers_other": "{{count}} questions left to answer"
+    "missingAnswers_other": "{{count}} questions left to answer",
+    "newlyEligible_one": "A new scheme has opened for you",
+    "newlyEligible_other": "{{count}} new schemes have opened for you",
+    "newlyEligibleHint": "Your last answer changed what you qualify for.",
+    "dismiss": "Got it"
   },
   "states": {
     "maharashtra": "Maharashtra"

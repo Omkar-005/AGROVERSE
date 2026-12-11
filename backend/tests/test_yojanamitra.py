@@ -540,3 +540,140 @@ def test_a_farmer_who_answers_nothing_sees_no_scheme_in_the_eligible_group(schem
     data = c.get("/api/v1/schemes/eligibility/").data
     counts = {g["code"]: g["count"] for g in data["groups"]}
     assert counts[eligibility.GROUP_POTENTIALLY_ELIGIBLE] == 0
+
+
+# --------------------------------------------------------------------------------------------
+# "Tell me when an edit opens a scheme" - the last part of the binding spec
+# --------------------------------------------------------------------------------------------
+
+
+def test_the_first_refresh_notifies_nothing(schemes, farmer_a):
+    """Everything is new on the first run; a notice saying so would be noise, not news."""
+    from core.models import Notification
+
+    FarmFactory(owner=farmer_a)
+    answer_all(farmer_a)
+    newly = services.refresh_eligibility(farmer_a)
+    assert newly  # schemes did become eligible
+    assert not Notification.objects.filter(
+        user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
+    ).exists()
+
+
+def test_an_answer_that_opens_a_scheme_notifies(schemes, farmer_a):
+    from core.models import Notification
+
+    FarmFactory(owner=farmer_a)
+    # Disqualified everywhere PM-KISAN's exclusions apply, then the answer is corrected.
+    answer_all(farmer_a, family_income_tax="yes")
+    services.refresh_eligibility(farmer_a)
+    assert (
+        services.evaluate_scheme(farmer_a, schemes["pm_kisan"]).summary == eligibility.NOT_ELIGIBLE
+    )
+
+    services.record_declarations(farmer_a, {"family_income_tax": "no"})
+    newly = services.refresh_eligibility(farmer_a)
+    assert "pm_kisan" in newly
+
+    note = Notification.objects.get(user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND)
+    assert note.payload["scheme_codes"] == ["pm_kisan"]
+    assert note.payload["i18n_key"] == "schemes.newlyEligible"
+
+
+def test_no_notice_when_nothing_changed(schemes, farmer_a):
+    from core.models import Notification
+
+    FarmFactory(owner=farmer_a)
+    answer_all(farmer_a)
+    services.refresh_eligibility(farmer_a)
+    services.refresh_eligibility(farmer_a)
+    services.refresh_eligibility(farmer_a)
+    assert not Notification.objects.filter(
+        user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
+    ).exists()
+
+
+def test_losing_eligibility_does_not_notify(schemes, farmer_a):
+    """The notice is about doors opening. A door closing is shown on the scheme itself."""
+    from core.models import Notification
+
+    FarmFactory(owner=farmer_a)
+    answer_all(farmer_a)
+    services.refresh_eligibility(farmer_a)
+    services.record_declarations(farmer_a, {"family_income_tax": "yes"})
+    services.refresh_eligibility(farmer_a)
+    assert not Notification.objects.filter(
+        user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
+    ).exists()
+
+
+def test_the_banner_shows_unread_notices_and_a_read_one_disappears(schemes, farmer_a):
+    FarmFactory(owner=farmer_a)
+    answer_all(farmer_a, family_income_tax="yes")
+    services.refresh_eligibility(farmer_a)
+    services.record_declarations(farmer_a, {"family_income_tax": "no"})
+    services.refresh_eligibility(farmer_a)
+
+    c = client_for(farmer_a.user)
+    data = c.get("/api/v1/schemes/eligibility/").data
+    assert len(data["newly_eligible"]) == 1
+    assert "pm_kisan" in data["newly_eligible"][0]["scheme_codes"]
+
+    notification_id = data["newly_eligible"][0]["id"]
+    assert c.post(f"/api/v1/notifications/{notification_id}/mark-read/").status_code == 200
+    assert c.get("/api/v1/schemes/eligibility/").data["newly_eligible"] == []
+
+
+def test_a_profile_edit_is_announced_on_the_outbox_and_refreshes_eligibility(schemes, farmer_a):
+    """core must not call a module, so it emits and yojanamitra listens. Both halves tested."""
+    from coordination import dispatcher
+    from coordination.models import CoordinationEvent
+    from yojanamitra import handlers
+    from yojanamitra.models import SchemeEligibilitySnapshot
+
+    handlers.register()
+    assert any(n == handlers.NAME for n, _ in dispatcher.handlers_for(handlers.EVENT))
+
+    FarmFactory(owner=farmer_a)
+    answer_all(farmer_a)
+    c = client_for(farmer_a.user)
+    assert (
+        c.patch("/api/v1/farmers/me/", {"village": "Pimpalgaon"}, format="json").status_code == 200
+    )
+
+    event = CoordinationEvent.objects.filter(event_type=handlers.EVENT).latest("created_at")
+    assert event.payload["farmer_id"] == str(farmer_a.pk)
+
+    SchemeEligibilitySnapshot.objects.filter(farmer=farmer_a).delete()
+    handlers.on_profile_updated(event)
+    assert SchemeEligibilitySnapshot.objects.filter(farmer=farmer_a).exists()
+
+
+def test_the_handler_survives_a_deleted_profile(schemes, db):
+    """The drain runs later than the edit; by then the row may be gone."""
+    from yojanamitra import handlers
+
+    class FakeEvent:
+        payload = {"farmer_id": "00000000-0000-0000-0000-000000000000"}
+
+    handlers.on_profile_updated(FakeEvent())  # must not raise
+
+
+def test_a_farmer_can_record_their_operational_area(farmer_a):
+    """The size rules ask for it and the list deep-links here, so it must be editable."""
+    c = client_for(farmer_a.user)
+    response = c.patch(
+        "/api/v1/farmers/me/",
+        {"operational_area": "1.500", "operational_area_unit": "hectare"},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    farmer_a.refresh_from_db()
+    assert farmer_a.operational_area == Decimal("1.500")
+    assert services.build_context(farmer_a).operational_area_ha == Decimal("1.5")
+
+
+def test_an_area_without_its_unit_is_refused(farmer_a):
+    c = client_for(farmer_a.user)
+    response = c.patch("/api/v1/farmers/me/", {"operational_area": "1.500"}, format="json")
+    assert response.status_code == 400

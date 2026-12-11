@@ -138,3 +138,21 @@ class SchemeDeclaration(BaseModel):
     @property
     def question(self) -> "questions.Question | None":
         return questions.get(self.question_code)
+
+
+class SchemeEligibilitySnapshot(BaseModel):
+    """What this farmer last came out eligible for, so a change can be noticed.
+
+    The binding Phase 6 spec asks for a notice when an edit opens new schemes. That needs a
+    "before" to compare against, and it has to be stored: recomputing tells you the state now, not
+    that it changed. One row per farmer, overwritten each time eligibility is refreshed.
+    """
+
+    farmer = models.OneToOneField(
+        FarmerProfile, on_delete=models.CASCADE, related_name="scheme_snapshot"
+    )
+    eligible_codes = models.JSONField(default=list, blank=True)
+    computed_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"{self.farmer_id}: {len(self.eligible_codes)} eligible"

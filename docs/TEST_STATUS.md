@@ -316,3 +316,38 @@ untranslated state name) which the test suite had not.
   NOT built. The list recomputes on every load, but nothing notifies a farmer that an edit made
   them eligible for something new. This is the one part of that spec still outstanding.
 - The known-untested list from round 1 is unchanged.
+
+## Phase 6 round 3 (2026-12-11): the change notice, and the field it depends on
+
+The last outstanding line of the binding spec - "recompute on profile change; notify when an edit
+opens new schemes" - is built, and so is the field the size rules have been asking for.
+
+- **Backend: 255 passed, 0 skipped, 0 failed** (9 new). `ruff` clean, no migration drift.
+- **Frontend: 270 passed**, `tsc` clean, build succeeds.
+- **How the notice works.** `SchemeEligibilitySnapshot` stores what the farmer last came out
+  eligible for, because recomputing tells you the state now, not that it changed. A refresh
+  compares, writes a `core.Notification` for schemes that just opened, and the list screen shows a
+  banner naming them. Dismissing marks the notification read on the server, so it stays dismissed
+  on another device and survives a reload.
+- **The first refresh notifies nothing** - everything is new then, and a notice saying so is noise.
+  Losing eligibility does not notify either; that belongs on the scheme, not in a banner.
+  Mutation-checked both ways: notifying on the first run fails 5 tests, notifying on a loss fails 1.
+- **core does not call into a module.** A profile edit emits `farmer.profile_updated` on the
+  coordination outbox and `yojanamitra.handlers` consumes it - the project's own cross-module
+  route. Tested end to end: the PATCH writes the event, the handler rebuilds the snapshot, and a
+  profile deleted before the drain does not raise.
+- **`operational_area` is now editable** on the profile, with its own unit, validated as a pair.
+  Until this round the size rules asked for a figure no screen could supply and the list's deep
+  link led to a page without the field. Tested through the API, including that an area without a
+  unit is refused.
+
+### 360 px, both languages, six captures
+`scrollWidth` 360 and every interactive element >= 44 px on all of them, no console or page errors:
+the grouped list, the list with the not-eligible group expanded, and the profile with the new
+field, in Marathi and Hindi, plus the Marathi detail screen and declarations sheet.
+
+### What is still not done
+- **Translation quality.** ~200 strings per language written by me, not reviewed by a native
+  speaker. This is the one task on the project nobody else can do.
+- The round 1 known-untested list (submit behaviour, typing, validation messages) is unchanged.
+- `index-*.js` is at 191 KB gzip, 97% of the non-map budget. Split it before adding a dependency.

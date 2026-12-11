@@ -90,3 +90,8 @@ export interface Coverage {
   last_updated: string | null
   directory_url: string
 }
+
+export interface NewlyEligible {
+  id: string
+  scheme_codes: string[]
+}

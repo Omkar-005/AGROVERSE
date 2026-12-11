@@ -9,10 +9,10 @@ One platform, five modules, one coordination layer, one database (Django 5 + Rea
 | kisanmandi | farmer-buyer marketplace | Phase 2 (built; verified on a Postgres shim, not yet under Docker) |
 | khetisadhan | shared machinery and storage: catalogue, availability, geographic search, bookings with provider approval, storage capacity | Phase 3 (built; DB-level exclusion proof pending Docker, see docs/VERIFY_ON_DOCKER.md) |
 | fasalmitra | crop plans: a harvest date tied to the sales, machinery and labour bookings that depend on it | Phase 4 (built; a date change flags dependent bookings for re-confirmation) |
-| avsheshsetu | agricultural residue to industry | Phase 5 (not started) |
-| yojanamitra | government scheme discovery | Phase 6 (not started) |
+| avsheshsetu | agricultural residue to industry | Phase 5 (built; batches traced to the harvest and farms they came from) |
+| yojanamitra | government scheme discovery | Phase 6 (built; three-valued eligibility over 6 sourced schemes, never says "eligible") |
 
-Phase 1 (foundation: identity, farms, FPO consent, coordination outbox, React shell) and Phase 2 (kisanmandi marketplace) are built. See **[docs/TEST_STATUS.md](docs/TEST_STATUS.md)** for exactly what has and has not been run: nothing is described as passing unless it was.
+All six phases are built. The database integrity claims are proven in CI against a real PostGIS image, not asserted. See **[docs/TEST_STATUS.md](docs/TEST_STATUS.md)** for exactly what has and has not been run: nothing is described as passing unless it was.
 
 ## Quick start
 

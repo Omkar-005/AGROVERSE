@@ -64,6 +64,9 @@ class SchemeViewSet(
                     for g in eligibility.GROUPS
                 ],
                 "coverage": services.coverage(),
+                # "These opened since you last looked" - unread, so it survives a reload and is
+                # dismissed by marking the notification read, not by a flag on this response.
+                "newly_eligible": services.unread_newly_eligible(self.farmer),
             }
         )
 

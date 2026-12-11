@@ -143,20 +143,25 @@ class FarmerProfileSerializer(serializers.ModelSerializer):
     land_area_unit = serializers.SlugRelatedField(
         slug_field="code", queryset=Unit.objects.all(), required=False, allow_null=True
     )
+    operational_area_unit = serializers.SlugRelatedField(
+        slug_field="code", queryset=Unit.objects.all(), required=False, allow_null=True
+    )
 
     class Meta:
         model = FarmerProfile
         fields = [
             "id", "name", "phone", "village", "district", "land_area", "land_area_unit",
-            "is_demo_data", "created_at",
+            "operational_area", "operational_area_unit", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_demo_data", "created_at"]
 
     def validate(self, attrs):
-        area = attrs.get("land_area", getattr(self.instance, "land_area", None))
-        unit = attrs.get("land_area_unit", getattr(self.instance, "land_area_unit", None))
-        if (area is None) != (unit is None):
-            raise serializers.ValidationError("land_area and land_area_unit go together.")
+        for field in ("land_area", "operational_area"):
+            area = attrs.get(field, getattr(self.instance, field, None))
+            unit_field = f"{field}_unit"
+            unit = attrs.get(unit_field, getattr(self.instance, unit_field, None))
+            if (area is None) != (unit is None):
+                raise serializers.ValidationError(f"{field} and {unit_field} go together.")
         return attrs
 
     def update(self, instance, validated_data):

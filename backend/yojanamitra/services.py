@@ -143,8 +143,67 @@ def record_declarations(farmer: FarmerProfile, answers: dict[str, str]) -> list[
             defaults={"answer": answer, "declared_at": now},
         )
         saved.append(row)
+
+    # Answering a question is the commonest way a scheme opens, so the comparison runs here, in
+    # the same transaction as the answers it is based on.
+    transaction.on_commit(lambda: refresh_eligibility(farmer))
     return saved
 
 
 def declarations_for(farmer: FarmerProfile) -> dict[str, SchemeDeclaration]:
     return {row.question_code: row for row in farmer.scheme_declarations.all()}
+
+
+NEWLY_ELIGIBLE_KIND = "schemes.newly_eligible"
+
+
+def refresh_eligibility(farmer: FarmerProfile) -> list[str]:
+    """Recompute, compare with the stored snapshot, and notify about schemes that just opened.
+
+    Returns the scheme codes that became eligible since the last refresh. The first refresh for a
+    farmer notifies nothing: everything is new then, and a notice saying so would be noise rather
+    than news.
+    """
+    from core import services as core_services
+
+    from .models import SchemeEligibilitySnapshot
+
+    eligible = sorted(
+        scheme.code
+        for scheme, evaluation in evaluate_all(farmer)
+        if evaluation.group == eligibility.GROUP_POTENTIALLY_ELIGIBLE
+    )
+
+    snapshot = SchemeEligibilitySnapshot.objects.filter(farmer=farmer).first()
+    first_time = snapshot is None
+    before = set(snapshot.eligible_codes) if snapshot else set()
+    newly = [code for code in eligible if code not in before]
+
+    SchemeEligibilitySnapshot.objects.update_or_create(
+        farmer=farmer,
+        defaults={"eligible_codes": eligible, "computed_at": timezone.now()},
+    )
+
+    if newly and not first_time:
+        names = ", ".join(newly)
+        core_services.notify(
+            farmer.user,
+            NEWLY_ELIGIBLE_KIND,
+            # Title and body are stored text with no language attached; the screen renders from
+            # the payload's i18n key instead, so a Marathi phone never shows an English sentence.
+            title=f"{len(newly)} more schemes",
+            body=names,
+            i18n_key="schemes.newlyEligible",
+            scheme_codes=newly,
+        )
+    return newly
+
+
+def unread_newly_eligible(farmer: FarmerProfile) -> list[dict]:
+    """Unread "these schemes just opened" notices, for the banner on the list screen."""
+    from core.models import Notification
+
+    rows = Notification.objects.filter(
+        user=farmer.user, kind=NEWLY_ELIGIBLE_KIND, read_at__isnull=True
+    ).order_by("-created_at")
+    return [{"id": str(n.pk), "scheme_codes": n.payload.get("scheme_codes", [])} for n in rows]

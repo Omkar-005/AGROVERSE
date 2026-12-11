@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -10,7 +10,8 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { api } from '../../lib/api'
 import { dateOnly } from '../../lib/format'
 import { summaryTone } from './summary'
-import type { Coverage, Evaluation, GroupSummary, RuleResult } from './types'
+import { Button } from '../../components/ui/Button'
+import type { Coverage, Evaluation, GroupSummary, NewlyEligible, RuleResult } from './types'
 
 /** Where a missing piece of the profile is actually fixed. */
 const PROFILE_LINK: Record<string, { to: string; labelKey: string }> = {
@@ -79,24 +80,60 @@ function SchemeCard({ row }: { row: Evaluation }) {
 
 export function SchemesPage() {
   const { t, i18n } = useTranslation()
+  const qc = useQueryClient()
   const [showRejected, setShowRejected] = useState(false)
 
   const list = useQuery({
     queryKey: ['schemes', 'eligibility'],
     queryFn: () =>
-      api<{ schemes: Evaluation[]; groups: GroupSummary[]; coverage: Coverage }>(
-        '/schemes/eligibility/',
-      ),
+      api<{
+        schemes: Evaluation[]
+        groups: GroupSummary[]
+        coverage: Coverage
+        newly_eligible: NewlyEligible[]
+      }>('/schemes/eligibility/'),
+  })
+
+  // Dismissing marks the notification read on the server, so it stays dismissed on the next
+  // phone and does not come back on a reload.
+  const dismiss = useMutation({
+    mutationFn: (id: string) => api(`/notifications/${id}/mark-read/`, { method: 'POST' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['schemes'] }),
   })
 
   const rows = list.data?.schemes ?? []
   const groups = list.data?.groups ?? []
   const coverage = list.data?.coverage
+  const newly = list.data?.newly_eligible ?? []
+  const newlyNames = newly
+    .flatMap((n) => n.scheme_codes)
+    .map((code) => rows.find((r) => r.scheme.code === code))
+    .filter((r): r is Evaluation => Boolean(r))
+    .map((r) => t(r.scheme.name_i18n_key))
 
   return (
     <div className="space-y-4">
       <PageHeader title={t('schemes.title')} />
       <p className="muted">{t('schemes.subtitle')}</p>
+
+      {/* "Adding your details made you eligible for N more schemes" - the binding spec's notice. */}
+      {newly.length > 0 && newlyNames.length > 0 && (
+        <Card className="space-y-2 border-2 border-leaf">
+          <p className="font-semibold">
+            {t('schemes.newlyEligible', { count: newlyNames.length })}
+          </p>
+          <p className="text-sm">{newlyNames.join(', ')}</p>
+          <p className="text-sm muted">{t('schemes.newlyEligibleHint')}</p>
+          <Button
+            variant="secondary"
+            block
+            loading={dismiss.isPending}
+            onClick={() => newly.forEach((n) => dismiss.mutate(n.id))}
+          >
+            {t('schemes.dismiss')}
+          </Button>
+        </Card>
+      )}
 
       {list.isLoading && <SkeletonCards />}
       {list.isError && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
