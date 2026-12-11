@@ -351,3 +351,35 @@ field, in Marathi and Hindi, plus the Marathi detail screen and declarations she
   speaker. This is the one task on the project nobody else can do.
 - The round 1 known-untested list (submit behaviour, typing, validation messages) is unchanged.
 - `index-*.js` is at 191 KB gzip, 97% of the non-map budget. Split it before adding a dependency.
+
+## Phase 6 round 4 (2026-12-11): the entry chunk split, and a budget that fails the build
+
+Round 3 recorded that `index-*.js` was 191 KB gzip, 97% of the 300 KB per-screen budget, and that
+the next dependency would not fit. Measured where that went, by building each package into its own
+chunk: react-dom 41 KB, zod 23 KB, i18next 17 KB, router 23 KB, react-hook-form 13 KB, tanstack
+11 KB, app code 52 KB.
+
+**zod and react-hook-form are 36 KB between them and are used only on screens with a form.** They
+were in the entry chunk because several lazy routes share them, so rollup hoisted them to the
+common chunk and every read-only screen paid for them. Split into `vendor-forms`, they now load
+with the first form the farmer opens.
+
+| Screen | Before | After | Budget |
+|---|---|---|---|
+| Read-only (scheme list, residue list, plans) | 197 KB | **163 KB** | 300 KB |
+| With a form | 197 KB | 200 KB | 300 KB |
+| With the map | 242 KB | 207 KB | 300 KB |
+| A form and the map | 242 KB | 245 KB | 300 KB |
+| Fonts, first load | 152 KB | 152 KB | 200 KB |
+
+Headroom on the common case goes from 3 KB to 137 KB.
+
+- **`npm run budget` now fails the build**, and it runs in CI in a new `frontend` job alongside
+  typecheck, tests and build. It checks the chunks it expects are present and the build is not
+  truncated BEFORE it checks any limit, because a budget check that finds no files passes
+  trivially. Both paths proven by breaking them: a budget lowered below the real size exits 1, a
+  missing chunk exits 2 with the chunk named.
+- The CI frontend job also fails if fewer than 260 tests collect, the same guard the backend job
+  has.
+- Verified after the split: 270 frontend tests pass, `tsc` clean, and the five Marathi captures
+  re-taken in a real Chrome render with no console or page errors.
