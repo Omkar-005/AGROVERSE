@@ -11,4 +11,5 @@ urlpatterns = [
     path("api/v1/equipment/", include("khetisadhan.urls")),
     path("api/v1/plans/", include("fasalmitra.urls")),
     path("api/v1/residue/", include("avsheshsetu.urls")),
+    path("api/v1/schemes/", include("yojanamitra.urls")),
 ]

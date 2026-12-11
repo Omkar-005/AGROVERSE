@@ -112,6 +112,15 @@ class FarmerProfile(BaseModel):
     district = models.CharField(max_length=100, blank=True)
     land_area = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
     land_area_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True)
+    # Owned area and operational holding are different quantities and the schemes test the second.
+    # Operational holding = owned + leased in - leased out (Agriculture Census size classes, PIB
+    # Release ID 2085181). Owned area decides the size test in neither direction: land leased out
+    # can put an owner of 3 ha below a threshold, and land leased in can put an owner of 1 ha above
+    # it. Optional, because most farmers will not fill it in; absent, size rules answer UNKNOWN.
+    operational_area = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    operational_area_unit = models.ForeignKey(
+        Unit, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         constraints = [
@@ -123,6 +132,15 @@ class FarmerProfile(BaseModel):
             models.CheckConstraint(
                 condition=Q(land_area__isnull=True) | Q(land_area__gte=0),
                 name="farmerprofile_area_nonneg",
+            ),
+            models.CheckConstraint(
+                condition=(Q(operational_area__isnull=True) & Q(operational_area_unit__isnull=True))
+                | (Q(operational_area__isnull=False) & Q(operational_area_unit__isnull=False)),
+                name="farmerprofile_operational_area_has_unit",
+            ),
+            models.CheckConstraint(
+                condition=Q(operational_area__isnull=True) | Q(operational_area__gte=0),
+                name="farmerprofile_operational_area_nonneg",
             ),
         ]
 
