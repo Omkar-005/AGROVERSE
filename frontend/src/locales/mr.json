@@ -297,7 +297,9 @@
   "units": {
     "kg": "किलो",
     "quintal": "क्विंटल",
-    "tonne": "टन"
+    "tonne": "टन",
+    "hectare": "हेक्टर",
+    "acre": "एकर"
   },
   "market": {
     "tabs": {
@@ -885,6 +887,39 @@
       "pm_kisan": "पीएम-किसान पोर्टलवर, मोबाईल अ‍ॅपवर, किंवा आपले सरकार सेवा केंद्रात",
       "pm_kusum": "महाराष्ट्र राज्य अंमलबजावणी यंत्रणेमार्फत, अर्ज सुरू झाल्यावर",
       "pmfby": "तुमच्या बँकेत, आपले सरकार सेवा केंद्रात, किंवा पीक विमा पोर्टलवर, हंगामाच्या शेवटच्या तारखेपूर्वी"
-    }
+    },
+    "groups": {
+      "emptyEligible": "अजून एकही नाही. एखाद्या योजनेवरील प्रश्नांची उत्तरे द्या, म्हणजे ही यादी भरेल.",
+      "potentially_eligible_one": "तुम्ही {{count}} योजनेसाठी पात्र असू शकता",
+      "potentially_eligible_other": "तुम्ही {{count}} योजनांसाठी पात्र असू शकता",
+      "more_info_required_one": "{{count}} योजनेसाठी तुमच्याकडून आणखी काही हवे आहे",
+      "more_info_required_other": "{{count}} योजनांसाठी तुमच्याकडून आणखी काही हवे आहे",
+      "not_eligible_one": "{{count}} योजनेसाठी तुम्ही पात्र नाही",
+      "not_eligible_other": "{{count}} योजनांसाठी तुम्ही पात्र नाही"
+    },
+    "showNotEligible": "या दाखवा",
+    "hideNotEligible": "या लपवा",
+    "gap": "तुमचे: {{value}} {{unit}}. योजनेची मर्यादा: {{limit}} {{unit}}.",
+    "gapLabels": {
+      "operational_area": "लागवडीखालील क्षेत्र"
+    },
+    "periods": {
+      "per_year": "वर्षाला"
+    },
+    "benefitValue": "{{period}} {{value}} रुपये",
+    "missingProfile": {
+      "operational_area": "तुमचे लागवडीखालील क्षेत्र हवे आहे",
+      "farms": "तुमची शेती अजून नोंदलेली नाही"
+    },
+    "fixProfile": "तुमचे प्रोफाइल उघडा",
+    "addFarm": "तुमची शेती नोंदवा",
+    "coverage": "{{count}} योजनांचा समावेश, {{states}} आणि केंद्र, शेवटचे अद्ययावत {{date}}",
+    "coverageHint": "ही भारतातील सर्व योजनांची यादी नाही. संपूर्ण यादी myScheme वर आहे.",
+    "coverageLink": "myScheme उघडा",
+    "missingAnswers_one": "{{count}} प्रश्नाचे उत्तर बाकी",
+    "missingAnswers_other": "{{count}} प्रश्नांची उत्तरे बाकी"
+  },
+  "states": {
+    "maharashtra": "महाराष्ट्र"
   }
 }

@@ -11,7 +11,10 @@ and the page produced **no console error and no page error**.
 
 | File | What it shows |
 |---|---|
-| schemes-list-360-mr.png | Scheme list, six schemes, one summary pill each, five-tab bottom nav |
+| schemes-list-360-mr.png | Grouped list: the three groups with their counts, benefit value on PM-KISAN, the coverage line, not-eligible collapsed |
+| schemes-list-360-hi.png | The same list in Hindi |
+| schemes-list-not-eligible-expanded-360-mr.png | Not-eligible group expanded, showing the failed rule and the numeric gap |
+| schemes-list-not-eligible-expanded-360-hi.png | The same, in Hindi |
 | scheme-detail-pm-kisan-360-mr.png | PM-KISAN detail: summary, both warnings, per-rule verdicts with clauses, benefits, documents, where to apply, "not known here", source |
 | declarations-sheet-360-mr.png | The self-declaration sheet: family-scoped questions, radio options, "skip for now" |
 
@@ -20,6 +23,17 @@ and the page produced **no console error and no page error**.
 The farmer's bottom nav is now full at five tabs: मुख्यपृष्ठ, बाजार, शेतकाम, अवशेष, योजना. Each
 label is on one line at 360 px in Marathi, which was the check recorded as a Phase 6 note. There is
 no room for a sixth; `src/lib/roles.ts` says so and `roles.test.ts` asserts the count.
+
+## Two defects these screenshots found
+
+Both are fixed, and both were invisible in the test suite:
+
+1. **Plural forms.** The group headings read "1 योजनांसाठी" (plural) for a count of one. i18next
+   prefers a bare key over `_one`/`_other`, so the bare key had to go; `locales.test.ts` now fails
+   if a counted heading has a bare key or is missing either plural form, in any language.
+2. **An untranslated state name.** The coverage line read "Maharashtra आणि केंद्र". State names
+   now go through `states.*`, with the raw name as a deliberate fallback so adding a state to the
+   registry can never blank the line.
 
 ## Fixture artefacts, not bugs
 

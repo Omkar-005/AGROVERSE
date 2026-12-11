@@ -33,6 +33,26 @@ LIKELY_ELIGIBLE_SELF_DECLARED = "likely_eligible_self_declared"
 
 SUMMARIES = (NOT_ELIGIBLE, MORE_INFO_NEEDED, ACTION_NEEDED, LIKELY_ELIGIBLE_SELF_DECLARED)
 
+# The screen shows three groups in this order (Phase 6 spec, DECISIONS.md). The engine keeps four
+# summaries because "a prerequisite is not done" and "an answer is missing" are different things to
+# say to a farmer; the screen folds both into one group, and each row still says which it is.
+GROUP_POTENTIALLY_ELIGIBLE = "potentially_eligible"
+GROUP_MORE_INFO_REQUIRED = "more_info_required"
+GROUP_NOT_ELIGIBLE = "not_eligible"
+GROUPS = (GROUP_POTENTIALLY_ELIGIBLE, GROUP_MORE_INFO_REQUIRED, GROUP_NOT_ELIGIBLE)
+GROUP_ORDER = {g: i for i, g in enumerate(GROUPS)}
+SUMMARY_GROUP = {
+    LIKELY_ELIGIBLE_SELF_DECLARED: GROUP_POTENTIALLY_ELIGIBLE,
+    MORE_INFO_NEEDED: GROUP_MORE_INFO_REQUIRED,
+    ACTION_NEEDED: GROUP_MORE_INFO_REQUIRED,
+    NOT_ELIGIBLE: GROUP_NOT_ELIGIBLE,
+}
+GROUP_I18N = {
+    GROUP_POTENTIALLY_ELIGIBLE: "schemes.groups.potentially_eligible",
+    GROUP_MORE_INFO_REQUIRED: "schemes.groups.more_info_required",
+    GROUP_NOT_ELIGIBLE: "schemes.groups.not_eligible",
+}
+
 SUMMARY_I18N = {
     NOT_ELIGIBLE: "schemes.summary.not_eligible",
     MORE_INFO_NEEDED: "schemes.summary.more_info_needed",
@@ -53,6 +73,7 @@ class Evaluation:
     scheme_code: str
     summary: str
     summary_i18n_key: str
+    group: str = GROUP_MORE_INFO_REQUIRED
     results: tuple[RuleResult, ...] = ()
     warning_i18n_keys: tuple[str, ...] = ()
     # Questions and profile fields that would move this result forward, in rule order.
@@ -95,6 +116,7 @@ def evaluate_scheme(scheme, ctx: FarmerContext) -> Evaluation:
             scheme_code=scheme.code,
             summary=MORE_INFO_NEEDED,
             summary_i18n_key=SUMMARY_I18N[MORE_INFO_NEEDED],
+            group=SUMMARY_GROUP[MORE_INFO_NEEDED],
             results=(),
             warning_i18n_keys=(INCOMPLETE_SOURCE_WARNING,),
         )
@@ -116,6 +138,7 @@ def evaluate_scheme(scheme, ctx: FarmerContext) -> Evaluation:
         scheme_code=scheme.code,
         summary=summary,
         summary_i18n_key=SUMMARY_I18N[summary],
+        group=SUMMARY_GROUP[summary],
         results=tuple(results),
         warning_i18n_keys=tuple(warnings),
         needs_questions=_ordered_unique(r.needs_question for r in results if r.outcome != PASS),

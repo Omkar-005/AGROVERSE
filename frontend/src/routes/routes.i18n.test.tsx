@@ -4,7 +4,8 @@
  * reach it, in each of the three languages, and checks PRESENCE before absence: no render error, no
  * console.error, <main> and a nav landmark, a heading (or the not-found alert), at least MIN_CHARS of
  * text. Only then does it scan visible text and the text-bearing attributes (placeholder, aria-label,
- * title, alt) for key-shaped strings. i18n is strict here (lib/i18n.ts): a missing key throws.
+ * title, alt) for key-shaped strings, and again after expanding every collapsed disclosure, since a
+ * collapsed section renders none of its strings. i18n is strict here (lib/i18n.ts): a missing key throws.
  *
  * CLICK-ONLY SHEETS. A sheet opens only after a click, so the route render alone never sees it. For
  * every distinct button label on a route this file mounts the route afresh, clicks the button, and
@@ -219,6 +220,19 @@ describe('no raw translation key reaches any route', () => {
       expect(main!.textContent, "React Router's default error page rendered").not.toMatch(/Unexpected Application Error/)
       // ...then ABSENCE.
       expect(leakedKeys(document.body, (k) => i18n.exists(k)).join(' | '), 'raw keys on screen').toBe('')
+      // ...including anything hidden behind a disclosure. A collapsed section renders nothing,
+      // so its strings would never be scanned: expand every aria-expanded=false control and scan
+      // again. (The not-eligible scheme group is collapsed by default.)
+      const expanders = [...main!.querySelectorAll<HTMLElement>('[aria-expanded="false"]')]
+      for (const btn of expanders) await click(btn)
+      if (expanders.length) {
+        const after = (main!.textContent ?? '').replace(/\s/g, '').length
+        expect(after, 'expanding a disclosure rendered nothing').toBeGreaterThan(chars)
+        expect(
+          leakedKeys(document.body, (k) => i18n.exists(k)).join(' | '),
+          'raw keys inside an expanded disclosure',
+        ).toBe('')
+      }
       // ...and every sheet reachable by clicking, each in a fresh mount.
       expect((await openEverySheet(path, role, lang)).join(' ## '), 'sheet problems').toBe('')
     }, 20000)

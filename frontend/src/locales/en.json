@@ -297,7 +297,9 @@
   "units": {
     "kg": "kg",
     "quintal": "quintal",
-    "tonne": "tonne"
+    "tonne": "tonne",
+    "hectare": "hectare",
+    "acre": "acre"
   },
   "market": {
     "tabs": {
@@ -885,6 +887,39 @@
       "pm_kisan": "On the PM-KISAN portal, the mobile app, or a Common Service Centre",
       "pm_kusum": "Through the Maharashtra State Implementing Agency, when it opens applications",
       "pmfby": "At your bank, a Common Service Centre, or on the crop insurance portal, before the season's cut-off date"
-    }
+    },
+    "groups": {
+      "emptyEligible": "None yet. Answer the questions on a scheme and this list fills in.",
+      "potentially_eligible_one": "You may be eligible for {{count}} scheme",
+      "potentially_eligible_other": "You may be eligible for {{count}} schemes",
+      "more_info_required_one": "{{count}} scheme needs more from you",
+      "more_info_required_other": "{{count}} schemes need more from you",
+      "not_eligible_one": "{{count}} scheme you do not qualify for",
+      "not_eligible_other": "{{count}} schemes you do not qualify for"
+    },
+    "showNotEligible": "Show these",
+    "hideNotEligible": "Hide these",
+    "gap": "Yours: {{value}} {{unit}}. Scheme limit: {{limit}} {{unit}}.",
+    "gapLabels": {
+      "operational_area": "Cultivated area"
+    },
+    "periods": {
+      "per_year": "a year"
+    },
+    "benefitValue": "Rs {{value}} {{period}}",
+    "missingProfile": {
+      "operational_area": "Your cultivated area is needed",
+      "farms": "Your farm is not recorded yet"
+    },
+    "fixProfile": "Open your profile",
+    "addFarm": "Add your farm",
+    "coverage": "{{count}} schemes covered, {{states}} and central, last updated {{date}}",
+    "coverageHint": "This is not every scheme in India. The full directory is myScheme.",
+    "coverageLink": "Open myScheme",
+    "missingAnswers_one": "{{count}} question left to answer",
+    "missingAnswers_other": "{{count}} questions left to answer"
+  },
+  "states": {
+    "maharashtra": "Maharashtra"
   }
 }

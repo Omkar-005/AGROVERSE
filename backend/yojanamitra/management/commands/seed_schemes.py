@@ -147,6 +147,11 @@ SCHEMES: list[dict] = [
         "recheck_before": None,
         "apply_url": "https://pmkisan.gov.in/",
         "benefits": ["rs_6000_three_instalments", "dbt_to_aadhaar_seeded_account"],
+        # The only scheme here that publishes an AMOUNT rather than a percentage subsidy. Sorting
+        # inside a group uses it; every other scheme leaves it null and sorts after, rather than
+        # being given a guessed figure that would outrank a real one.
+        "benefit_value_rs": "6000.00",
+        "benefit_period_i18n_key": "schemes.periods.per_year",
         "documents": ["aadhaar", "land_record", "bank_passbook"],
         "unknowns": ["amendments_after_2020_not_checked", "no_application_dates_stated"],
         "rules": [
@@ -299,6 +304,10 @@ class Command(BaseCommand):
                     "benefit_i18n_keys": [f"schemes.benefits.{code}.{k}" for k in spec["benefits"]],
                     "document_i18n_keys": [f"schemes.documents.{k}" for k in spec["documents"]],
                     "unknown_i18n_keys": [f"schemes.unknowns.{code}.{k}" for k in spec["unknowns"]],
+                    "benefit_value_rs": spec.get("benefit_value_rs"),
+                    "benefit_period_i18n_key": spec.get("benefit_period_i18n_key", ""),
+                    # No scheme in the registry publishes a closing date; see each one's unknowns.
+                    "deadline": spec.get("deadline"),
                     "is_demo_data": False,
                 },
             )

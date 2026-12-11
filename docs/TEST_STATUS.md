@@ -269,3 +269,50 @@ skips are real assertions here as they are in CI.
 - **The known-untested list above is unchanged** (submit behaviour, typing, validation).
 - **Open design question**, recorded in `docs/screenshots/phase6/README.md`: each rule line shows
   its source clause as untranslated English, and a Marathi card can carry five of them.
+
+## Phase 6 round 2 (2026-12-11): the binding display spec, and the bundle budget
+
+Round 1 built the engine but shipped an ungrouped list. `docs/DECISIONS.md` "Phase 6 spec: scheme
+recommendations (user directive, binding)" asks for three ordered groups with counts, sorting by
+published benefit value then deadline, the numeric gap on a failure, a deep link to the field that
+is missing, and a coverage line. That is now implemented.
+
+- **Backend: 246 passed, 0 skipped, 0 failed** (7 new). `ruff` clean, `makemigrations --check`
+  reports no changes.
+- **Frontend: 270 passed**, `tsc` clean, build succeeds.
+- **Every scheme is returned, grouped and ordered by the server**, so the screen cannot invent an
+  order: group, then published benefit value (nulls last), then deadline (nulls last), then name.
+  Tested that the groups are contiguous and in order and that a scheme with no published value
+  never sorts above one with a value.
+- **Coverage line** is counted from what is seeded and dated from the most recent source actually
+  read, never from today; a test asserts both and that the myScheme link is present.
+- **A farmer who has answered nothing has zero schemes in the eligible group** - a regression test
+  for the worst possible failure of this screen.
+
+### Bundle budget (CLAUDE.md requires this after every phase; round 1 skipped it)
+Measured on the production build, gzip, which is what is transferred.
+
+| Screen | JS + CSS | Budget |
+|---|---|---|
+| First load (index js + css) | 197 KB | 300 KB |
+| Schemes list | 198 KB | 300 KB |
+| Scheme detail | 199 KB | 300 KB |
+| Any screen with the map | 242 KB | 300 KB |
+
+Fonts: 152 KB total (Mukta Devanagari 400/600 = 126 KB, Latin 400/600 = 27 KB), against the 200 KB
+first-load budget. Within budget, but `index-*.js` at 191 KB gzip is 97% of the non-map budget on
+its own: the next sizeable dependency will not fit, and the chunk should be split before one is
+added.
+
+### 360 px verified in BOTH languages this round
+Real Chrome, production build, `scrollWidth` exactly 360 and every interactive element >= 44 px on
+all six captures, no console or page errors. Marathi and Hindi. See
+`docs/screenshots/phase6/README.md`, including the two defects the captures found (plural forms,
+untranslated state name) which the test suite had not.
+
+### Still open
+- Translation quality: 190 strings per language written by me, not reviewed by a native speaker.
+- "Recompute on profile change and notify when an edit opens new schemes" from the binding spec is
+  NOT built. The list recomputes on every load, but nothing notifies a farmer that an edit made
+  them eligible for something new. This is the one part of that spec still outstanding.
+- The known-untested list from round 1 is unchanged.

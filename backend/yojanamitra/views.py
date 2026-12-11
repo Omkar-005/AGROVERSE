@@ -15,8 +15,8 @@ from rest_framework.response import Response
 from core.constants import RoleCode
 from core.permissions import roles_required
 
+from . import eligibility, services
 from . import serializers as sz
-from . import services
 
 
 class SchemeViewSet(
@@ -45,9 +45,27 @@ class SchemeViewSet(
     @extend_schema(request=None, responses=dict)
     @action(detail=False, methods=["get"])
     def eligibility(self, request):
-        """Every scheme evaluated for the signed-in farmer, context built once."""
+        """Every scheme evaluated for the signed-in farmer, grouped and ordered for the screen.
+
+        Every scheme in the registry is returned: no top-N cap, no ranking cutoff, no opaque
+        score. The ordering is the Phase 6 spec's - group, then published benefit value, then
+        deadline, then name - and it is computed here so the screen cannot invent one.
+        """
         pairs = services.evaluate_all(self.farmer)
-        return Response({"schemes": [sz.evaluation_payload(s, e) for s, e in pairs]})
+        payload = [sz.evaluation_payload(s, e) for s, e in pairs]
+        counts = {g: 0 for g in eligibility.GROUPS}
+        for row in payload:
+            counts[row["group"]] += 1
+        return Response(
+            {
+                "schemes": payload,
+                "groups": [
+                    {"code": g, "i18n_key": eligibility.GROUP_I18N[g], "count": counts[g]}
+                    for g in eligibility.GROUPS
+                ],
+                "coverage": services.coverage(),
+            }
+        )
 
     @extend_schema(request=None, responses=dict)
     @action(detail=True, methods=["get"], url_path="eligibility")

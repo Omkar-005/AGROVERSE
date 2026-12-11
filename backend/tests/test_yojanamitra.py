@@ -444,3 +444,99 @@ def test_there_is_no_apply_endpoint():
     scheme_paths = [r for r in all_routes if "schemes/" in r]
     assert len(scheme_paths) >= 4, all_routes
     assert not [r for r in scheme_paths if "apply" in r], scheme_paths
+
+
+# --------------------------------------------------------------------------------------------
+# The Phase 6 display contract: three groups, ordered, counted, with a numeric gap and coverage
+# --------------------------------------------------------------------------------------------
+
+
+def test_every_scheme_appears_exactly_once_with_a_group(schemes, farmer_a):
+    """No top-N cap, no ranking cutoff: every scheme in the registry is shown."""
+    FarmFactory(owner=farmer_a)
+    c = client_for(farmer_a.user)
+    data = c.get("/api/v1/schemes/eligibility/").data
+    codes = [row["scheme"]["code"] for row in data["schemes"]]
+    assert sorted(codes) == sorted(schemes)
+    assert len(codes) == len(set(codes))
+    assert all(row["group"] in eligibility.GROUPS for row in data["schemes"])
+
+
+def test_the_three_groups_come_back_in_the_specified_order_with_counts(schemes, farmer_a):
+    FarmFactory(owner=farmer_a)
+    answer_all(farmer_a, family_income_tax="yes")
+    c = client_for(farmer_a.user)
+    data = c.get("/api/v1/schemes/eligibility/").data
+
+    assert [g["code"] for g in data["groups"]] == list(eligibility.GROUPS)
+    counts = {g["code"]: g["count"] for g in data["groups"]}
+    assert sum(counts.values()) == len(data["schemes"])
+    # The income-tax answer disqualifies PM-KISAN, so that group is not empty.
+    assert counts[eligibility.GROUP_NOT_ELIGIBLE] >= 1
+    by_code = {row["scheme"]["code"]: row for row in data["schemes"]}
+    assert by_code["pm_kisan"]["group"] == eligibility.GROUP_NOT_ELIGIBLE
+
+
+def test_schemes_arrive_grouped_then_by_benefit_value(schemes, farmer_a):
+    """Group order first; inside a group, a published amount sorts above one with none."""
+    FarmFactory(owner=farmer_a)
+    c = client_for(farmer_a.user)
+    rows = c.get("/api/v1/schemes/eligibility/").data["schemes"]
+
+    positions = [eligibility.GROUP_ORDER[r["group"]] for r in rows]
+    assert positions == sorted(positions), "groups are not contiguous and in order"
+
+    for group in eligibility.GROUPS:
+        inside = [r for r in rows if r["group"] == group]
+        valued = [i for i, r in enumerate(inside) if r["scheme"]["benefit_value_rs"] is not None]
+        unvalued = [i for i, r in enumerate(inside) if r["scheme"]["benefit_value_rs"] is None]
+        if valued and unvalued:
+            assert max(valued) < min(unvalued), f"{group}: a scheme with no value sorted first"
+
+
+def test_a_failed_size_rule_carries_the_numeric_gap(db):
+    """ "You do not qualify" is not enough: the screen must be able to say by how much."""
+    from yojanamitra import rules
+
+    outcome = rules.evaluate(
+        "operational_area_below", _ctx(operational="2.400"), {"threshold_ha": "2.0"}
+    )
+    assert outcome.outcome == FAIL
+    assert outcome.gap == {
+        "value": "2.400",
+        "limit": "2.0",
+        "unit_i18n_key": "units.hectare",
+        "label_i18n_key": "schemes.gapLabels.operational_area",
+    }
+
+
+def test_a_passing_size_rule_has_no_gap(db):
+    from yojanamitra import rules
+
+    outcome = rules.evaluate(
+        "operational_area_below", _ctx(operational="1.000"), {"threshold_ha": "2.0"}
+    )
+    assert outcome.outcome == PASS
+    assert outcome.gap is None
+
+
+def test_coverage_counts_what_is_seeded_and_dates_it_from_the_sources(schemes, farmer_a):
+    FarmFactory(owner=farmer_a)
+    c = client_for(farmer_a.user)
+    coverage = c.get("/api/v1/schemes/eligibility/").data["coverage"]
+
+    assert coverage["count"] == len(schemes)
+    assert coverage["central_count"] == sum(1 for s in schemes.values() if s.level == "central")
+    assert coverage["states"] == ["Maharashtra"]
+    # Dated from the most recent source actually read, never from today.
+    assert coverage["last_updated"] == max(s.source_read_on for s in schemes.values())
+    assert coverage["last_updated"] < timezone.now().date() + timedelta(days=1)
+    assert "myscheme.gov.in" in coverage["directory_url"]
+
+
+def test_a_farmer_who_answers_nothing_sees_no_scheme_in_the_eligible_group(schemes, farmer_a):
+    """An empty profile must never produce an eligible result - unknown is not a pass."""
+    c = client_for(farmer_a.user)
+    data = c.get("/api/v1/schemes/eligibility/").data
+    counts = {g["code"]: g["count"] for g in data["groups"]}
+    assert counts[eligibility.GROUP_POTENTIALLY_ELIGIBLE] == 0

@@ -150,7 +150,11 @@ const ruleResult = (key: string, outcome: string, extra: Record<string, unknown>
   rule_code: 'declaration', outcome, message_i18n_key: key, params: RULE_PARAMS,
   source_clause: 'PM-KISAN Operational Guidelines 4.1(b)(v)', needs_question: 'family_income_tax',
   needs_profile_field: null, remediable: false, self_declared: outcome !== 'unknown',
-  declared_at: outcome !== 'unknown' ? '2026-12-11T10:00:00Z' : null, ...extra,
+  declared_at: outcome !== 'unknown' ? '2026-12-11T10:00:00Z' : null,
+  gap: outcome === 'fail'
+    ? { value: '2.400', limit: '2.0', unit_i18n_key: 'units.hectare', label_i18n_key: 'schemes.gapLabels.operational_area' }
+    : null,
+  ...extra,
 })
 
 /** Every rule message and every question verdict, so the detail page renders them all at least once. */
@@ -169,6 +173,9 @@ const schemeOf = (s: { code: string; benefits: string[]; documents: string[]; un
   level: s.code.startsWith('mahadbt') ? 'state' : 'central', state: s.code.startsWith('mahadbt') ? 'Maharashtra' : '',
   status: 'active', source_citation: 'Demo citation of the published guideline', source_read_on: '2026-12-11',
   recheck_before: null, apply_route_i18n_key: `schemes.apply.${s.code}`, apply_url: 'https://example.gov.in/',
+  benefit_value_rs: s.code === 'pm_kisan' ? '6000.00' : null,
+  benefit_period_i18n_key: s.code === 'pm_kisan' ? 'schemes.periods.per_year' : '',
+  deadline: null,
   benefit_i18n_keys: s.benefits.map((b) => `schemes.benefits.${s.code}.${b}`),
   document_i18n_keys: s.documents.map((d) => `schemes.documents.${d}`),
   unknown_i18n_keys: s.unknowns.map((u) => `schemes.unknowns.${s.code}.${u}`),
@@ -176,10 +183,16 @@ const schemeOf = (s: { code: string; benefits: string[]; documents: string[]; un
 })
 
 const SUMMARIES = ['likely_eligible_self_declared', 'more_info_needed', 'action_needed', 'not_eligible']
+const GROUP_OF: Record<string, string> = {
+  likely_eligible_self_declared: 'potentially_eligible', more_info_needed: 'more_info_required',
+  action_needed: 'more_info_required', not_eligible: 'not_eligible',
+}
+const GROUP_ORDER = ['potentially_eligible', 'more_info_required', 'not_eligible']
 const evaluationOf = (s: ReturnType<typeof seededSchemes>[number], i: number) => ({
   scheme: schemeOf(s),
   summary: SUMMARIES[i % SUMMARIES.length],
   summary_i18n_key: `schemes.summary.${SUMMARIES[i % SUMMARIES.length]}`,
+  group: GROUP_OF[SUMMARIES[i % SUMMARIES.length]],
   warning_i18n_keys: ['schemes.warning.self_declared_recovery', 'schemes.warning.incomplete_source'],
   needs_questions: SCHEME_QUESTIONS.map((q) => q.code),
   needs_profile_fields: ['operational_area'],
@@ -187,6 +200,17 @@ const evaluationOf = (s: ReturnType<typeof seededSchemes>[number], i: number) =>
 })
 
 const SCHEME_EVALUATIONS = SCHEME_SEED.map(evaluationOf)
+  .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group))
+const SCHEME_GROUPS = GROUP_ORDER.map((code) => ({
+  code, i18n_key: `schemes.groups.${code}`,
+  count: SCHEME_EVALUATIONS.filter((e) => e.group === code).length,
+}))
+const SCHEME_COVERAGE = {
+  count: SCHEME_EVALUATIONS.length,
+  central_count: SCHEME_EVALUATIONS.filter((e) => e.scheme.level === 'central').length,
+  states: ['Maharashtra'], last_updated: '2026-12-11',
+  directory_url: 'https://www.myscheme.gov.in/',
+}
 const QUESTION_PAYLOAD = SCHEME_QUESTIONS.map((q, i) => ({
   code: q.code, i18n_key: `schemes.questions.${q.code}`, help_i18n_key: `schemes.questions.${q.code}_help`,
   answers: q.answers, source_clause: 'PM-KISAN Operational Guidelines 4.1', family_scoped: q.family,
@@ -223,7 +247,9 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   if (p === '/residue/batches/r1/trace/') return Promise.resolve(trace)
   if (p === '/equipment/resources/') return Promise.resolve(page(CATEGORIES.map(resource)))
   if (p === '/equipment/categories/') return Promise.resolve(CATEGORIES.map((c) => ({ ...c, name: c.code })))
-  if (p === '/schemes/eligibility/') return Promise.resolve({ schemes: SCHEME_EVALUATIONS })
+  if (p === '/schemes/eligibility/') {
+    return Promise.resolve({ schemes: SCHEME_EVALUATIONS, groups: SCHEME_GROUPS, coverage: SCHEME_COVERAGE })
+  }
   if (p === '/schemes/questions/') return Promise.resolve({ questions: QUESTION_PAYLOAD })
   if (/^\/schemes\/[a-z0-9_]+\/eligibility\/$/.test(p)) {
     const code = p.split('/')[2]

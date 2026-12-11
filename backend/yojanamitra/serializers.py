@@ -19,7 +19,8 @@ class SchemeSerializer(serializers.ModelSerializer):
             "id", "code", "name", "name_i18n_key", "summary_i18n_key", "authority", "level",
             "state", "status", "source_citation", "source_read_on", "recheck_before",
             "apply_route_i18n_key", "apply_url", "benefit_i18n_keys", "document_i18n_keys",
-            "unknown_i18n_keys", "is_demo_data",
+            "unknown_i18n_keys", "benefit_value_rs", "benefit_period_i18n_key", "deadline",
+            "is_demo_data",
         ]  # fmt: skip
         read_only_fields = fields
 
@@ -56,6 +57,7 @@ def rule_result_payload(result) -> dict:
         "remediable": result.remediable,
         "self_declared": result.self_declared,
         "declared_at": result.declared_at,
+        "gap": result.gap,
     }
 
 
@@ -64,6 +66,7 @@ def evaluation_payload(scheme, evaluation) -> dict:
         "scheme": SchemeSerializer(scheme).data,
         "summary": evaluation.summary,
         "summary_i18n_key": evaluation.summary_i18n_key,
+        "group": evaluation.group,
         "warning_i18n_keys": list(evaluation.warning_i18n_keys),
         "needs_questions": list(evaluation.needs_questions),
         "needs_profile_fields": list(evaluation.needs_profile_fields),

@@ -51,6 +51,22 @@ describe('locales', () => {
     for (const r of ['farmer','fpo','agri_buyer','industrial_buyer','machinery_provider','labour_provider','scheme_admin','platform_admin'])
       expect(E[`roles.${r}`]).toBeTruthy()
   })
+  it('every counted heading has both plural forms and no bare key', () => {
+    // A bare key beats the plural forms in i18next, so "1 योजनांसाठी" (plural) would render for a
+    // count of one. These are the keys the UI calls with a count.
+    const counted = [
+      'schemes.groups.potentially_eligible', 'schemes.groups.more_info_required',
+      'schemes.groups.not_eligible', 'schemes.missingAnswers',
+    ]
+    for (const [name, set] of [['en', E], ['hi', H], ['mr', M]] as const)
+      for (const k of counted) {
+        expect(set[`${k}_one`], `${name}: ${k}_one`).toBeTruthy()
+        expect(set[`${k}_other`], `${name}: ${k}_other`).toBeTruthy()
+        expect(set[k], `${name}: ${k} must not exist as a bare key`).toBeUndefined()
+        expect(set[`${k}_one`], `${name}: ${k}_one differs from _other`).not.toBe(set[`${k}_other`])
+      }
+  })
+
   it('every scheme question has all five strings in every language', () => {
     // Read the catalogue from Python, not from the locale files, so a question added in the
     // backend with no translation cannot hide by being absent from both sides.

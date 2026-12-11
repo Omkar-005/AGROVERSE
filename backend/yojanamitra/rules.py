@@ -40,6 +40,9 @@ class RuleResult:
     # True when the only evidence is the farmer's own declaration, which the State may later check.
     self_declared: bool = False
     declared_at: datetime | None = None
+    # For a numeric FAIL: what the farmer has against what the scheme allows, so the screen can say
+    # "your 2.4 ha against the scheme's 2 ha limit" instead of only "you do not qualify".
+    gap: dict | None = None
 
 
 @dataclass
@@ -187,6 +190,14 @@ def operational_area_below(ctx: FarmerContext, params: dict) -> RuleResult:
             ),
             source_clause=source_clause,
             params={"threshold_ha": str(threshold), "area_ha": str(ctx.operational_area_ha)},
+            gap=None
+            if below
+            else {
+                "value": str(ctx.operational_area_ha),
+                "limit": str(threshold),
+                "unit_i18n_key": "units.hectare",
+                "label_i18n_key": "schemes.gapLabels.operational_area",
+            },
         )
 
     return RuleResult(

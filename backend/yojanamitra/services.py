@@ -5,6 +5,7 @@ other module and publishes no events: telling a farmer what they may be eligible
 nothing anywhere else in the platform.
 """
 
+from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
@@ -57,10 +58,50 @@ def evaluate_scheme(farmer: FarmerProfile, scheme: Scheme) -> eligibility.Evalua
     return eligibility.evaluate_scheme(scheme, build_context(farmer))
 
 
+def _sort_key(pair: tuple[Scheme, eligibility.Evaluation]):
+    """Group order first, then the Phase 6 spec's order inside a group.
+
+    Inside a group: published benefit value descending, then deadline ascending, then name. A
+    scheme with no published value or date sorts last rather than being given an invented one -
+    most schemes publish a percentage subsidy, not an amount, and a guess here would push real
+    figures below it.
+    """
+    scheme, evaluation = pair
+    has_value = scheme.benefit_value_rs is not None
+    has_deadline = scheme.deadline is not None
+    return (
+        eligibility.GROUP_ORDER[evaluation.group],
+        0 if has_value else 1,
+        -scheme.benefit_value_rs if has_value else 0,
+        0 if has_deadline else 1,
+        scheme.deadline if has_deadline else date.max,
+        scheme.name,
+    )
+
+
 def evaluate_all(farmer: FarmerProfile) -> list[tuple[Scheme, eligibility.Evaluation]]:
-    """Evaluate every seeded scheme against one farmer, building the context only once."""
+    """Every seeded scheme evaluated against one farmer, in the order the screen shows them."""
     ctx = build_context(farmer)
-    return [(scheme, eligibility.evaluate_scheme(scheme, ctx)) for scheme in schemes_queryset()]
+    pairs = [(scheme, eligibility.evaluate_scheme(scheme, ctx)) for scheme in schemes_queryset()]
+    return sorted(pairs, key=_sort_key)
+
+
+def coverage() -> dict:
+    """The coverage line under the list. Counts what is seeded; claims nothing wider.
+
+    `last_updated` is the most recent date a source was actually read, not today, so the line
+    cannot quietly age into a false claim of freshness.
+    """
+    rows = list(schemes_queryset())
+    read_dates = [s.source_read_on for s in rows if s.source_read_on]
+    states = sorted({s.state for s in rows if s.state})
+    return {
+        "count": len(rows),
+        "central_count": sum(1 for s in rows if s.level == Scheme.CENTRAL),
+        "states": states,
+        "last_updated": max(read_dates) if read_dates else None,
+        "directory_url": "https://www.myscheme.gov.in/",
+    }
 
 
 def declaration_catalogue() -> tuple[questions.Question, ...]:

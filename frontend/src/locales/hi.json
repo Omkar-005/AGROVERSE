@@ -297,7 +297,9 @@
   "units": {
     "kg": "किलो",
     "quintal": "क्विंटल",
-    "tonne": "टन"
+    "tonne": "टन",
+    "hectare": "हेक्टेयर",
+    "acre": "एकड़"
   },
   "market": {
     "tabs": {
@@ -885,6 +887,39 @@
       "pm_kisan": "पीएम-किसान पोर्टल पर, मोबाइल ऐप पर, या कॉमन सर्विस सेंटर पर",
       "pm_kusum": "महाराष्ट्र राज्य कार्यान्वयन एजेंसी के माध्यम से, जब आवेदन खुलें",
       "pmfby": "अपने बैंक में, कॉमन सर्विस सेंटर पर, या फसल बीमा पोर्टल पर, मौसम की अंतिम तिथि से पहले"
-    }
+    },
+    "groups": {
+      "emptyEligible": "अभी कोई नहीं। किसी योजना के प्रश्नों के उत्तर दें, तो यह सूची भर जाएगी।",
+      "potentially_eligible_one": "आप {{count}} योजना के लिए पात्र हो सकते हैं",
+      "potentially_eligible_other": "आप {{count}} योजनाओं के लिए पात्र हो सकते हैं",
+      "more_info_required_one": "{{count}} योजना के लिए आपसे कुछ और चाहिए",
+      "more_info_required_other": "{{count}} योजनाओं के लिए आपसे कुछ और चाहिए",
+      "not_eligible_one": "{{count}} योजना के लिए आप पात्र नहीं हैं",
+      "not_eligible_other": "{{count}} योजनाओं के लिए आप पात्र नहीं हैं"
+    },
+    "showNotEligible": "ये दिखाएँ",
+    "hideNotEligible": "ये छिपाएँ",
+    "gap": "आपका: {{value}} {{unit}}. योजना की सीमा: {{limit}} {{unit}}.",
+    "gapLabels": {
+      "operational_area": "जोता क्षेत्र"
+    },
+    "periods": {
+      "per_year": "साल में"
+    },
+    "benefitValue": "{{period}} {{value}} रुपये",
+    "missingProfile": {
+      "operational_area": "आपका जोता क्षेत्र चाहिए",
+      "farms": "आपकी खेती अभी दर्ज नहीं है"
+    },
+    "fixProfile": "अपना प्रोफ़ाइल खोलें",
+    "addFarm": "अपनी खेती दर्ज करें",
+    "coverage": "{{count}} योजनाएँ शामिल, {{states}} और केंद्र, अंतिम अद्यतन {{date}}",
+    "coverageHint": "यह भारत की सभी योजनाओं की सूची नहीं है। पूरी सूची myScheme पर है।",
+    "coverageLink": "myScheme खोलें",
+    "missingAnswers_one": "{{count}} प्रश्न का उत्तर बाकी",
+    "missingAnswers_other": "{{count}} प्रश्नों के उत्तर बाकी"
+  },
+  "states": {
+    "maharashtra": "महाराष्ट्र"
   }
 }

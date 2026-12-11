@@ -54,6 +54,12 @@ class Scheme(BaseModel):
     recheck_before = models.DateField(null=True, blank=True)
 
     status = models.CharField(max_length=10, choices=STATUSES, default=STATUS_UNKNOWN)
+    # Sorting inside a group is by published benefit value, then deadline (Phase 6 spec). Both are
+    # null for most schemes, because most publish a percentage subsidy or no date at all, and an
+    # invented figure here would sort real schemes below a guess. Nulls sort last.
+    benefit_value_rs = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    benefit_period_i18n_key = models.CharField(max_length=120, blank=True)
+    deadline = models.DateField(null=True, blank=True)
     # Where to apply, in the farmer's own hands. This module never submits anything.
     apply_route_i18n_key = models.CharField(max_length=120, blank=True)
     apply_url = models.URLField(blank=True)
