@@ -8,6 +8,9 @@ real PostGIS".** Record each result in `docs/TEST_STATUS.md` (date, commit SHA, 
 
 Needs: Docker with Compose v2, git, a browser. Start from a clean checkout of `main`.
 
+## Moved to CI (proven, no longer Docker-only)
+Former steps 2 (extensions), 3 (EXCLUDE double-booking constraint, raw insert refused), 4 (PostGIS matching), 5 (geographic search) and 10 (automatic outbox drain) are now proven by the `db-integrity` workflow on a real `postgis/postgis:16-3.4` service container: https://github.com/Omkar-005/AGROVERSE/actions/runs/48781325002. Step numbers below are unchanged, so the gaps are intentional.
+
 ## 0. Stack up
 ```
 git clone https://github.com/Omkar-005/AGROVERSE.git && cd AGROVERSE
@@ -22,42 +25,6 @@ make test
 ```
 Expect: `All checks passed!`, then zero failures and **zero skips**. Previously on the shim: 1 expected failure
 (extensions test) and 3 skips (PostGIS matching, EXCLUDE row, geographic search). Any remaining skip is a finding.
-
-## 2. The extensions test
-```
-docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test backend \
-  pytest -q tests/test_roles_seed.py::test_postgis_and_btree_gist_created_by_migration
-```
-Expect: 1 passed.
-
-## 3. Phase 3 gate (invariant 2, in the database)
-```
-docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test backend \
-  pytest -q -rs tests/test_khetisadhan.py
-```
-Expect: all pass, no skips. The two that matter:
-`test_database_refuses_two_confirmed_bookings_over_one_interval` (raw ORM insert is refused with
-`IntegrityError` by `booking_no_overlap_when_confirmed`) and `test_api_returns_409_naming_the_conflicting_window`.
-Also confirm the constraint exists:
-```
-docker compose exec db psql -U agroverse -d agroverse -c "\d khetisadhan_booking" | grep -i exclude
-```
-Expect a line `"booking_no_overlap_when_confirmed" EXCLUDE USING gist (resource_id WITH =, tstzrange(...) WITH &&) WHERE ...`.
-(Use the DB user/name from `docker-compose.yml` if they differ.)
-
-## 4. PostGIS matching test (Phase 2)
-```
-docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test backend \
-  pytest -q -rs tests/test_kisanmandi.py -k "matches_are_ranked"
-```
-Expect: 1 passed (was skipped on the shim).
-
-## 5. Geographic search test (Phase 3)
-```
-docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test backend \
-  pytest -q -rs tests/test_khetisadhan.py -k geographic
-```
-Expect: 1 passed (nearest first, 50 km radius excludes Delhi, `distance_km` set).
 
 ## 6. Match-results manual test (Phase 2 screen, never run)
 `make seed`, then follow the exact steps in `docs/TEST_STATUS.md` under "Match results (manual test)". Record
@@ -98,9 +65,6 @@ docker compose run --rm --no-deps -e DJANGO_SETTINGS_MODULE=config.settings.test
 Do not kill it blind. Run it with `pytest --timeout=300` (or `py-spy dump --pid <pytest pid>`), copy the traceback
 into `docs/TEST_STATUS.md` under "Stalled run", then kill. The earlier stall is unreproduced; the suspicion is
 row-lock tests contending under the shim.
-
-## 10. Phase 5: automatic outbox drain (UNRUN)
-Batch creation after `harvest.completed`, with Celery beat draining the outbox on its 10 s interval, no manual drain: complete a harvest through `POST /api/v1/plans/{id}/complete-harvest/` and expect a residue batch within about 10 s with no `drain_outbox()` call. Status wording until this is run: "batch creation verified with a manual drain; automatic drain unverified."
 
 ## 11. Payment ledger trigger and CHECK on the real image
 Run `pytest tests/test_money.py -q` under compose. The local shim is genuine PostgreSQL 16 and already runs the trigger and CHECK (the raw-SQL overpayment test passes there), so this step only confirms the same on the PostGIS image. Expected: all pass, including `test_the_database_itself_refuses_an_overpayment_that_bypasses_the_service_layer`.

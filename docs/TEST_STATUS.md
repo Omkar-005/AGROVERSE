@@ -149,7 +149,7 @@ Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipmen
 |---|---|---|
 | 1 Foundation | register, login, farm with map point, persists; other farmer blocked; FPO consent/revocation; test_boundaries | passes on shim (browser run + tests); real: unrun |
 | 2 kisanmandi | no overselling under concurrent confirmation | passes on shim; matching + real run: unrun |
-| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | **PASSED EXCEPT DATABASE** (accepted by the user): API 409 naming the window, concurrent approvals and capacity pass on the shim; 360px Marathi pass done; the constraint is in the migration but the raw-insert refusal is UNPROVEN until `docs/VERIFY_ON_DOCKER.md` step 3 |
+| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | **PASSED** (database part proven in CI after the user accepted it as open): API 409 naming the window, concurrent approvals and capacity pass on the shim; 360px Marathi pass done; the constraint is in the migration but the raw-insert refusal is PROVEN in CI (see "Proven in CI", run 48781325002) |
 | 4 fasalmitra | harvest date change flags bookings for re-confirmation | passes on shim (backend gate test + mutation check) and viewed at 360px in Marathi end to end (plan, change date, provider reconfirm); real: unrun |
 | 5 avsheshsetu | residue batch traces to harvest operation and farms | not started |
 | 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |
@@ -219,11 +219,16 @@ Observation, not changed: a buyer on an open offer sees both "Withdraw offer" an
 - Frontend: vitest 260 passed (10 files), tsc clean, build ok. Backend untouched this round (195 passed, 4 skipped on the previous run).
 - Hosted PostGIS run: NOT DONE, blocked on a Supabase sign-in (see BLOCKERS.md). The four skips are unchanged.
 
-## Still unproven (state this in every status)
-- **Double-booking EXCLUDE constraint: UNPROVEN.** btree_gist is bundled with PostgreSQL 16 but its DLL is blocked by a Windows Application Control policy on this machine (exact error in BLOCKERS.md). The service-layer check is tested; the database constraint has never executed.
-- **PostGIS ordering (`ST_Distance` / `ST_DWithin`): UNPROVEN**, same cause.
-- **Automatic outbox drain (Celery beat every 10 s): UNPROVEN**; the drain is tested by calling it directly.
-- Four skips in the backend suite are these items.
+## Proven in CI (2026-12-11): the former "still unproven" list
+Evidence: GitHub Actions workflow `db-integrity`, run https://github.com/Omkar-005/AGROVERSE/actions/runs/48781325002, commit "ci: lower the sanity floor to 190", `postgis/postgis:16-3.4` service container (PostgreSQL 16.4, PostGIS 3.4, btree_gist 1.7). Counts are from the junit report in the log.
+- **Full backend suite on real PostGIS: 200 passed, 0 skipped, 0 failed** (`REQUIRE_NO_SKIPS=1`, so a missing capability fails rather than skips; the four former environmental skips are now real assertions). Also in the job: `makemigrations --check`, `ruff format --check`, `ruff check`.
+- **Double-booking EXCLUDE constraint: PROVEN.** `test_raw_sql_insert_of_an_overlapping_confirmed_exclusive_booking_is_rejected_by_postgres` clones a confirmed booking with a plain `INSERT ... SELECT` (no ORM, no service) and PostgreSQL rejects it; the log line: `RAW INSERT REJECTED BY DATABASE: conflicting key value violates exclusion constraint "booking_no_overlap_when_confirmed"`. A control insert with a later interval is accepted.
+- **Mutation check for it (job `exclude-constraint-mutation`):** with the constraint dropped from the test database, both gate tests fail with DID NOT RAISE (`2 failed`), and the job passes only because they fail.
+- **PostGIS ordering (`ST_Distance` / `ST_DWithin`): PROVEN**: both geographic tests pass on PostGIS 3.4.
+- **Automatic outbox drain: PROVEN** (job `outbox-beat`): Celery worker with beat, no manual drain; the event is confirmed pending and no batch exists, then the residue batch appears 9 s after the harvest (interval 10 s). The proof script is grepped in CI to ensure it never calls `drain_outbox`.
+- **Mutation check for it (job `outbox-without-beat-control`):** the same worker without beat; the proof fails ("no residue batch within 35s"), and the job passes only because it does.
+- Two bugs in my own workflow were found by the first runs and fixed: `if cmd | tee` tested tee's status (needed `pipefail`), and a sanity floor set one above the real test count.
+- Local Windows runs are unchanged (195 passed, 4 skipped on the shim; the skips remain on that machine only); CI is the record for these items.
 
 ## Known untested (recorded decision, 2026-12-11)
 Accepted as a gap until the scheme data is done; do not expand coverage here before then.
