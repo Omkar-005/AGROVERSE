@@ -468,8 +468,23 @@ fails if any is accepted), `check --deploy` must emit no `security.*` line, both
 images must build, and the real stack must come up and serve a healthy `/healthz`, serve the SPA,
 fall back to it for client-side routes, and seed the scheme registry against a live database.
 
-- **Backend: 263 passed, 0 skipped, 0 failed** (255 before, 8 new). `ruff` clean, no drift.
+- **Backend: 269 passed, 0 skipped, 0 failed** (255 before, 14 new). `ruff` clean, no drift.
 - **Frontend: 284 passed**, `tsc` clean.
+
+### The bug CI found by booting the stack
+The first run of the `production` job failed, and the reason was worth the job on its own:
+`SECURE_SSL_REDIRECT` was returning **301 to the container's own health check**, which probes
+over plain HTTP from inside the network. The backend would have been marked unhealthy for ever
+behind any load balancer and never received a single request - while being perfectly fine. Fixed
+with `SECURE_REDIRECT_EXEMPT` for the health path only, and pinned by a test that also checks
+nothing else is exempt, since an exemption matching the whole site would satisfy a naive test
+while disabling the redirect entirely.
+
+Those settings tests run in a **fresh subprocess**, not by reloading the module: `CACHES` is
+built in `base` from `CACHE_URL` at import time and `from .base import *` re-binds from the
+module already in `sys.modules`, so an in-process reload leaves prod looking at the cache the
+test process started with. Two versions of that test failed for that reason while the rule under
+test was correct.
 
 ### Still not production-ready, and no amount of code fixes it
 Listed in full at the end of `docs/DEPLOYMENT.md`: no SMS provider is wired (codes go to the

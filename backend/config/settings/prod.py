@@ -42,6 +42,11 @@ CSRF_TRUSTED_ORIGINS = env.list(  # noqa: F405
 # turns every security decision below into a no-op.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)  # noqa: F405
+# The health check is the one exception, and it is not optional. A load balancer, and Docker's
+# own HEALTHCHECK, probe over plain HTTP from inside the network: redirected to HTTPS they get a
+# 301, never a 200, and the service is marked unhealthy for ever and never receives traffic.
+# This was caught by booting the real stack in CI, not by reading the settings.
+SECURE_REDIRECT_EXEMPT = [r"^api/v1/healthz/$"]
 # One year, with subdomains and preload. Start lower (e.g. 3600) on a new domain: HSTS cannot be
 # taken back quickly, and a mistake locks users out of a host that cannot yet serve HTTPS.
 SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=31536000)  # noqa: F405

@@ -85,7 +85,7 @@ jobs:
           s = r if r.tag == "testsuite" else r.find("testsuite")
           tests, fail, err, skip = (int(s.get(k)) for k in ("tests", "failures", "errors", "skipped"))
           print(f"COUNTS: {tests - fail - err - skip} passed, {skip} skipped, {fail + err} failed ({tests} total)")
-          assert tests >= 250, "implausibly few tests ran"
+          assert tests >= 265, "implausibly few tests ran"
           assert skip == 0 and fail + err == 0
           PY
 

@@ -16,6 +16,10 @@ Two things make these tests trustworthy rather than decorative:
     asserts the override landed before trusting any 429 that follows.
 """
 
+import os
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -148,3 +152,86 @@ class TestHealth:
             assert_rate("anon", "1/min")
             statuses = [client.get(HEALTH_URL).status_code for _ in range(5)]
         assert statuses == [200] * 5, statuses
+
+
+class TestProductionSettings:
+    """What production settings do, checked the only way that is honest: in a fresh process.
+
+    Reloading `config.settings.prod` in-process does not work. CACHES is built in `base` from
+    CACHE_URL at import time, and `from .base import *` re-binds from the module already in
+    sys.modules, so a reload leaves prod looking at the cache the test process started with -
+    which is how a test of "production refuses a per-process cache" can fail while the rule is
+    perfectly correct. A subprocess has no such history, and it is also exactly how the setting
+    behaves on a real boot.
+
+    The three refusals (dev key, wildcard host, per-process cache) are exercised the same way in
+    the `production` CI job, which then goes on to boot the real stack.
+    """
+
+    @staticmethod
+    def in_fresh_process(code: str, **environment) -> subprocess.CompletedProcess:
+        env = {
+            **os.environ,
+            "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+            "DJANGO_SECRET_KEY": "x" * 64,
+            "DJANGO_ALLOWED_HOSTS": "agroverse.test",
+            "CACHE_URL": "redis://valkey:6379/1",
+            **environment,
+        }
+        return subprocess.run(
+            [sys.executable, "-c", code],
+            env=env,
+            cwd=Path(__file__).resolve().parent.parent,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def test_the_health_check_is_exempt_from_the_https_redirect(self):
+        """Otherwise every probe gets a 301 and the service is never marked healthy.
+
+        A load balancer and Docker's own HEALTHCHECK probe over plain HTTP from inside the
+        network. With SECURE_SSL_REDIRECT on and no exemption they get a 301, never a 200, and
+        the container is restarted for ever while being perfectly fine. CI caught this by
+        booting the real stack; this test is so it cannot come back.
+        """
+        result = self.in_fresh_process(
+            "import re, django; django.setup();"
+            "from django.conf import settings as s;"
+            "print('REDIRECT', s.SECURE_SSL_REDIRECT);"
+            "print('HEALTHZ', any(re.compile(p).match('api/v1/healthz/')"
+            " for p in s.SECURE_REDIRECT_EXEMPT));"
+            "print('OTHER', any(re.compile(p).match('api/v1/farmers/me/')"
+            " for p in s.SECURE_REDIRECT_EXEMPT))"
+        )
+        assert result.returncode == 0, result.stderr
+        assert "REDIRECT True" in result.stdout, result.stdout
+        assert "HEALTHZ True" in result.stdout, result.stdout
+        # An exemption matching the whole site would satisfy the line above while turning the
+        # redirect off entirely.
+        assert "OTHER False" in result.stdout, result.stdout
+
+    def test_a_good_environment_starts(self):
+        """Presence before absence: the refusals below mean nothing if nothing is accepted."""
+        result = self.in_fresh_process(
+            "import django; django.setup();"
+            "from django.conf import settings as s;"
+            "print('DEBUG', s.DEBUG, 'HOSTS', s.ALLOWED_HOSTS, 'HSTS', s.SECURE_HSTS_SECONDS)"
+        )
+        assert result.returncode == 0, result.stderr
+        assert "DEBUG False" in result.stdout
+        assert "HSTS 31536000" in result.stdout
+
+    @pytest.mark.parametrize(
+        ("field", "value", "message"),
+        [
+            ("DJANGO_SECRET_KEY", "insecure-dev-key-change-me-0123456789abcdef", "SECRET_KEY"),
+            ("DJANGO_SECRET_KEY", "short", "SECRET_KEY"),
+            ("DJANGO_ALLOWED_HOSTS", "*", "ALLOWED_HOSTS"),
+            ("CACHE_URL", "locmemcache://whatever", "CACHE_URL"),
+        ],
+    )
+    def test_production_refuses_to_start_on_a_bad_configuration(self, field, value, message):
+        result = self.in_fresh_process("import django; django.setup()", **{field: value})
+        assert result.returncode != 0, f"{field}={value} was accepted"
+        assert message in result.stderr, result.stderr
