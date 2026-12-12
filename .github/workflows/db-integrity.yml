@@ -244,7 +244,7 @@ jobs:
             const total = r.numTotalTests, passed = r.numPassedTests, failed = r.numFailedTests;
             console.log('COUNTS: ' + passed + ' passed, ' + failed + ' failed (' + total + ' total)');
             if (failed > 0) process.exit(1);
-            if (total < 260) { console.error('implausibly few tests collected'); process.exit(1); }
+            if (total < 280) { console.error('implausibly few tests collected'); process.exit(1); }
           "
       - name: Build
         run: npm run build
