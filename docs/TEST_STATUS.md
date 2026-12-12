@@ -230,12 +230,17 @@ Evidence: GitHub Actions workflow `db-integrity`, run https://github.com/Omkar-0
 - Two bugs in my own workflow were found by the first runs and fixed: `if cmd | tee` tested tee's status (needed `pipefail`), and a sanity floor set one above the real test count.
 - Local Windows runs are unchanged (195 passed, 4 skipped on the shim; the skips remain on that machine only); CI is the record for these items.
 
-## Known untested (recorded decision, 2026-12-11)
-Accepted as a gap until the scheme data is done; do not expand coverage here before then.
-- What happens after a sheet is submitted (success toast, list refresh, closing).
-- Typing into sheet fields and client-side validation messages.
-- Submit-body tests exist for only three sheets (BookingSheet, ResourceSheet, PaymentSheet), and only in English. The other 18 sheets have no submit test.
-- Hindi/Marathi layout of sheets other than those viewed at 360 px (see screenshot folders).
+## Known untested (recorded 2026-12-11, mostly CLOSED 2026-12-12)
+- ~~Submit-body tests exist for only three sheets. The other 18 have no submit test.~~ **Closed**
+  by `src/routes/sheets.submit.test.tsx`: 21 of 22 sheets now have their untouched-submit
+  behaviour pinned. See the round 5 entry below.
+- **Still open:** what happens AFTER a successful submit (toast, list refresh, the sheet closing)
+  beyond the three sheets with their own component tests.
+- **Still open:** typing into a field and the validation message that appears. The new file proves
+  a form refuses an empty submit; it does not read the message the farmer is shown.
+- **Still open:** `equipment.availability`'s submit path, recorded with its reason in
+  `NOT_REACHABLE_HERE` in that file.
+- **Still open:** Hindi/Marathi layout of sheets other than those captured at 360 px.
 
 ## Phase 6 round 1 (2026-12-11): yojanamitra eligibility engine
 Written on branch `phase-6`. Run locally against **real PostgreSQL 16.16 with PostGIS 3.4.2 and
@@ -383,3 +388,33 @@ Headroom on the common case goes from 3 KB to 137 KB.
   has.
 - Verified after the split: 270 frontend tests pass, `tsc` clean, and the five Marathi captures
   re-taken in a real Chrome render with no console or page errors.
+
+## Phase 6 round 5 (2026-12-12): what every sheet does when submitted untouched
+
+`routes.i18n.test.tsx` opens all 22 sheets and checks their strings; it never pressed their submit.
+`sheets.submit.test.tsx` does, for every role that can reach each route, and judges the result
+against a declared outcome. Three outcomes, and declaring one is a decision the author has to
+make - a sheet that opens but is not declared fails the file.
+
+| Outcome | Sheets | Meaning |
+|---|---|---|
+| `blocked` | 17 | the form refused; no mutating request left the app |
+| `confirms` | 2 | nothing to fill in (delete a farm, buy a lot), so submitting IS the action |
+| `prefilled` | 4 | opens holding valid values, so one tap is deliberate, not an accident |
+
+The `prefilled` four were a finding, not an assumption. Running the file the first time showed
+`payments.record`, `offers.counter`, `plans.attach` and `listings.placeOrder` all sending a real
+body on an untouched submit - each because the sheet opens holding sensible values (the amount
+still owed, the offer's own terms, the only booking there is, a quantity of one). That is good
+behaviour for a farmer in a field, and it is now pinned as deliberate rather than left ambiguous.
+`payments.record` recording the full outstanding amount on one tap is safe only because the
+overpayment CHECK constraint sits underneath it.
+
+- **Frontend: 284 passed** (270 before, 14 new), `tsc` clean.
+- Presence before absence throughout: the route must render buttons, the sheet must open with a
+  title that is declared, show real text, and expose a submit control, before any verdict.
+- Mutation-checked both directions: declaring a blocked sheet as a confirm fails with "nothing was
+  sent"; declaring a prefilled sheet as blocked fails with the body it actually sent.
+- This file takes ~80 s of the suite's ~126 s, because every button that opens no sheet still
+  waits to find out. That is the price of covering all of them and it is recorded here so nobody
+  wonders later.
