@@ -250,3 +250,94 @@ jobs:
         run: npm run build
       - name: Bundle budget (CLAUDE.md - 300 KB per screen, 200 KB fonts)
         run: npm run budget
+
+  production:
+    name: production - settings hardening and the real stack boots
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Production settings must refuse a bad configuration
+        working-directory: backend
+        run: |
+          python -m pip install -q -r requirements.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq gdal-bin libgdal-dev libgeos-dev
+          set +e
+          # Each of these must FAIL to start. A production process that boots on the dev key,
+          # on a wildcard host, or on a per-process cache is the thing prod.py exists to stop.
+          for case in "dev-key" "wildcard-host" "locmem-cache"; do
+            case $case in
+              dev-key)        KEY="insecure-dev-key-change-me-0123456789abcdef"; HOSTS="agroverse.test"; CACHE="redis://localhost:6379/1" ;;
+              wildcard-host)  KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(64))')"; HOSTS="*"; CACHE="redis://localhost:6379/1" ;;
+              locmem-cache)   KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(64))')"; HOSTS="agroverse.test"; CACHE="locmemcache://x" ;;
+            esac
+            DJANGO_SETTINGS_MODULE=config.settings.prod DJANGO_SECRET_KEY="$KEY" \
+              DJANGO_ALLOWED_HOSTS="$HOSTS" CACHE_URL="$CACHE" \
+              python -c "import django; django.setup()" 2>/dev/null
+            if [ $? -eq 0 ]; then echo "FAIL: $case was accepted"; exit 1; fi
+            echo "ok: $case refused"
+          done
+          set -e
+
+      - name: No security warning from check --deploy
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_ALLOWED_HOSTS: agroverse.test
+          CACHE_URL: redis://localhost:6379/1
+          POSTGRES_HOST: localhost
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(64))')"
+          python manage.py check --deploy 2>&1 | tee /tmp/deploy.txt || true
+          # Presence before absence: the check must actually have run before "no warnings" means
+          # anything. Then fail on any security.* line.
+          grep -q "System check identified" /tmp/deploy.txt || { echo "check --deploy did not run"; exit 1; }
+          if grep -E "\(security\.(W|E)[0-9]+\)" /tmp/deploy.txt; then
+            echo "security warnings above must be fixed in config/settings/prod.py"; exit 1
+          fi
+          echo "no security warnings"
+
+      - name: Build the production images
+        run: |
+          docker build -t agroverse-backend:prod --target prod ./backend
+          docker build -t agroverse-web:prod --target prod ./frontend
+
+      - name: The production stack boots and reports healthy
+        run: |
+          cat > .env <<'ENV'
+          POSTGRES_DB=agroverse
+          POSTGRES_USER=agroverse
+          POSTGRES_PASSWORD=ci-only-not-a-secret
+          DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+          WEB_PORT=8080
+          ENV
+          echo "DJANGO_SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(64))')" >> .env
+          docker compose -f docker-compose.prod.yml up -d --build
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8080/api/v1/healthz/ > /tmp/health.json 2>/dev/null; then break; fi
+            sleep 5
+          done
+          cat /tmp/health.json
+          python3 -c "
+          import json,sys
+          h = json.load(open('/tmp/health.json'))
+          assert h['status'] == 'ok', h
+          assert h['checks'] == {'database': 'ok', 'cache': 'ok'}, h
+          print('EVIDENCE: the production stack serves a healthy /healthz')
+          "
+          # The SPA is served, and an unknown path falls back to it rather than 404ing.
+          curl -fsS http://localhost:8080/ | grep -q "<div id=\"root\"" \
+            || { echo "nginx did not serve the SPA"; exit 1; }
+          curl -fsS http://localhost:8080/schemes | grep -q "<div id=\"root\"" \
+            || { echo "SPA fallback for client-side routes is broken"; exit 1; }
+          # Migrations ran on start, so the scheme seed must work against a live database.
+          docker compose -f docker-compose.prod.yml exec -T backend python manage.py seed_schemes
+          echo "EVIDENCE: migrations applied and the scheme registry seeded"
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 80
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down -v

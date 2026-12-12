@@ -418,3 +418,61 @@ overpayment CHECK constraint sits underneath it.
 - This file takes ~80 s of the suite's ~126 s, because every button that opens no sheet still
   waits to find out. That is the price of covering all of them and it is recorded here so nobody
   wonders later.
+
+## Production readiness (2026-12-12)
+
+The build was feature-complete and tested; it was not deployable. This closes that, and
+`docs/DEPLOYMENT.md` is the runbook. What changed and what is proven:
+
+### Rate limiting, which was missing entirely
+`core/otp.py` already capped codes per PHONE per hour and wrong attempts per challenge. Nothing
+capped a single SOURCE, so one caller could walk a list of numbers, one request each, and never
+trip a limit. Per-source scopes now sit on the three unauthenticated endpoints: `otp_request`
+5/min, `otp_verify` 10/min, `anon` 60/min, `user` 600/min, all configurable.
+
+`tests/test_throttling.py` (8 tests) proves them, and proving them was the hard part:
+`SimpleRateThrottle.THROTTLE_RATES` is bound to the rates dict at import, so `override_settings`
+plus `api_settings.reload()` leaves the throttle using the rates the process started with - the
+test passes while exercising nothing. Three rewrites of this file passed for that reason before
+the cause was found. Every test now asserts the override reached the throttle before trusting any
+429, and each uses its own source address so no test inherits another's tally.
+
+### Settings that refuse to start rather than start insecurely
+`config/settings/prod.py` raises on a short or default secret key, a missing or wildcard
+`DJANGO_ALLOWED_HOSTS`, and a `CACHE_URL` still pointing at the per-process cache - that last one
+because throttle tallies live in the cache, so a per-process cache gives every gunicorn worker
+its own count and multiplies every rate limit by the worker count. HSTS, SSL redirect, secure
+cookies, referrer policy and `X-Frame-Options: DENY` are set; `check --deploy` now reports no
+`security.*` warning at all, where it previously reported three.
+
+### A health endpoint that means something
+`/api/v1/healthz/` touches the database and the cache and returns 503 if either fails, rather
+than returning 200 because the process is up. Unauthenticated and explicitly unthrottled, because
+a balancer polls it every few seconds and has no credentials.
+
+### Deployable artefacts
+Multi-stage Dockerfiles with a `prod` target: non-root user, static files collected at build
+time, no build toolchain in the running image, gunicorn with worker recycling. The frontend prod
+image builds the SPA and hands it to nginx, which also proxies `/api` so there is no CORS to get
+wrong. `docker-compose.prod.yml` mounts no source, publishes only nginx, gives every secret a
+required-with-no-default, and splits worker and beat into separate containers with beat pinned to
+one replica.
+
+### Two real schema defects found on the way
+The OpenAPI schema had two different components both called `PaymentDeclare`, one silently
+winning, and two endpoints generating the same `operationId`. Both fixed.
+
+### Proven in CI, not asserted
+A new `production` job: the three bad configurations above must each FAIL to start (and the job
+fails if any is accepted), `check --deploy` must emit no `security.*` line, both production
+images must build, and the real stack must come up and serve a healthy `/healthz`, serve the SPA,
+fall back to it for client-side routes, and seed the scheme registry against a live database.
+
+- **Backend: 263 passed, 0 skipped, 0 failed** (255 before, 8 new). `ruff` clean, no drift.
+- **Frontend: 284 passed**, `tsc` clean.
+
+### Still not production-ready, and no amount of code fixes it
+Listed in full at the end of `docs/DEPLOYMENT.md`: no SMS provider is wired (codes go to the
+log), the Marathi and Hindi are unreviewed by a native speaker, there has been no penetration
+test and no load test, no pilot has run, scheme data goes stale and must be re-read each season,
+and nothing is backed up until someone sets up the job.

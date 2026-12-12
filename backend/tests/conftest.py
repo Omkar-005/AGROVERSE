@@ -78,3 +78,13 @@ def django_db_setup(django_db_setup, django_db_blocker):
             c.execute(
                 "ALTER TABLE khetisadhan_booking DROP CONSTRAINT booking_no_overlap_when_confirmed"
             )
+
+
+@pytest.fixture(autouse=True)
+def clear_throttle_cache():
+    """Throttle counters live in the cache and would otherwise leak between tests."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()

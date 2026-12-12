@@ -307,7 +307,7 @@ class DispatchSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True, max_length=300)
 
 
-class PaymentDeclareSerializer(serializers.Serializer):
+class OrderPaymentDeclareSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
     method = serializers.ChoiceField(choices=Payment.METHODS)
     upi_reference = serializers.CharField(required=False, allow_blank=True, max_length=60)

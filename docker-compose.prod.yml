@@ -1,0 +1,124 @@
+# Production stack. `docker compose -f docker-compose.prod.yml up -d --build`.
+# See docs/DEPLOYMENT.md. Differences from docker-compose.yml that matter:
+#   - gunicorn and nginx, not runserver and Vite;
+#   - no source mounted into any container, so what runs is what was built;
+#   - no ports published except nginx, so the database and Valkey are unreachable from outside;
+#   - every secret comes from the environment and none has a default.
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Written by the backup job; see docs/DEPLOYMENT.md.
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    # Throttle tallies and sessions live here. Persistence is off on purpose: losing them costs
+    # a farmer one re-login, and an unprotected dump on disk is not worth that.
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  backend: &backend
+    build:
+      context: ./backend
+      target: prod
+    restart: unless-stopped
+    environment: &backend-env
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY, 50+ random characters}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?set DJANGO_ALLOWED_HOSTS to the real hosts}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-INFO}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: db
+      CACHE_URL: redis://valkey:6379/1
+      CELERY_BROKER_URL: redis://valkey:6379/0
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+      # No SMS provider is wired. Until one is, codes go to the log and a human reads them -
+      # which is fine for a pilot and must be replaced before a public launch.
+      OTP_BACKEND: ${OTP_BACKEND:-core.otp.ConsoleOTPBackend}
+      NTFY_BASE_URL: ${NTFY_BASE_URL:-}
+    volumes:
+      # Farmer documents. Never served directly; Django hands out signed URLs.
+      - private_media:/app/private_media
+    depends_on:
+      db:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/healthz/', timeout=5).status==200 else 1)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # The worker and beat run as separate containers so one can be restarted or scaled without the
+  # other, and so a crash loop in either is visible on its own.
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "config", "inspect", "ping", "-d", "celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  beat:
+    <<: *backend
+    # One beat, never two: a second scheduler double-fires every periodic task, which here means
+    # the outbox drains twice and residue batches can be created twice.
+    deploy:
+      replicas: 1
+    command: ["celery", "-A", "config", "beat", "-l", "info"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'celery.*beat' > /dev/null"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      target: prod
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/index.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  pgdata:
+  private_media:

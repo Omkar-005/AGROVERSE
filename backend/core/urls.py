@@ -15,6 +15,7 @@ router.register("roles", views.RoleViewSet, basename="role")
 router.register("units", views.UnitViewSet, basename="unit")
 
 urlpatterns = [
+    path("healthz/", views.HealthView.as_view(), name="healthz"),
     path("auth/otp/request/", views.OTPRequestView.as_view(), name="otp-request"),
     path("auth/register/", views.RegisterView.as_view(), name="register"),
     path("auth/login/", views.LoginView.as_view(), name="login"),

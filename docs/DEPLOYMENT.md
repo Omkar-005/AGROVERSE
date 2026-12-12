@@ -1,0 +1,161 @@
+# Deploying AGROVERSE
+
+One server, Docker Compose, no vendor account. This file is the whole runbook.
+
+Read the last section first if you are deciding whether to put real farmers on this.
+
+## What you need
+
+- A Linux host with Docker and the Compose plugin. 2 vCPU and 4 GB RAM is enough for a pilot.
+- A domain name pointing at it.
+- Something terminating TLS in front: Caddy, nginx, or a load balancer. The stack listens on
+  plain HTTP on one port and expects to sit behind it.
+
+## First deploy
+
+```bash
+git clone https://github.com/Omkar-005/AGROVERSE.git
+cd AGROVERSE
+cp .env.example .env
+```
+
+Fill in the production block of `.env`. Three values have no default and the application will
+refuse to start without them:
+
+```bash
+python3 -c "import secrets; print('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(64))" >> .env
+# then edit .env and set DJANGO_ALLOWED_HOSTS and POSTGRES_PASSWORD
+```
+
+Then:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec backend python manage.py seed_schemes
+docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser
+```
+
+Migrations run automatically when the backend container starts. `seed_schemes` loads the scheme
+registry from the sources recorded in `SCHEME_SOURCES.md`; it is safe to re-run.
+
+Check it came up:
+
+```bash
+curl -fsS http://localhost:8080/api/v1/healthz/ | python3 -m json.tool
+```
+
+`{"status": "ok", "checks": {"database": "ok", "cache": "ok"}}` and nothing else is healthy. The
+endpoint returns 503 if either check fails, so a load balancer can use it directly.
+
+## TLS in front
+
+The simplest terminator, with automatic certificates:
+
+```caddy
+agroverse.example.in {
+    reverse_proxy localhost:8080
+}
+```
+
+Caddy sets `X-Forwarded-Proto` and `X-Forwarded-For` itself. **Whatever you use must set both on
+every request.** Django decides its HTTPS behaviour from the first, and counts per-source rate
+limits using the second; a terminator that does not set them makes every caller look like one
+address and every request look like plain HTTP.
+
+## Updating
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+The backend container migrates on start. Check the health endpoint afterwards. Roll back by
+checking out the previous tag and running the same command; a migration that has already applied
+is not undone by this, so take a backup first (below) if the release contains one.
+
+## Backups
+
+Nothing here is backed up for you. The database is the only thing that cannot be rebuilt from the
+repository, and `private_media` holds farmer documents.
+
+```bash
+# Database, daily. Keep these off this machine.
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > "backups/agroverse-$(date +%F).dump"
+
+# Farmer documents
+docker run --rm -v agroverse_private_media:/data -v "$PWD/backups:/out" alpine \
+  tar czf "/out/private-media-$(date +%F).tar.gz" -C /data .
+```
+
+Restoring a dump:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < backups/agroverse-DATE.dump
+```
+
+**Test the restore before you need it.** A backup nobody has restored is a hope, not a backup.
+
+## Operating it
+
+```bash
+# Logs. Everything is structured lines on stdout; there is no log file to rotate.
+docker compose -f docker-compose.prod.yml logs -f backend
+docker compose -f docker-compose.prod.yml logs -f worker beat
+
+# Is the outbox draining? A number that keeps climbing means beat or the worker is stuck.
+docker compose -f docker-compose.prod.yml exec backend python manage.py shell -c \
+  "from coordination.models import CoordinationEvent; print(CoordinationEvent.objects.filter(processed_at__isnull=True).count())"
+
+# Login codes, until an SMS provider is wired
+docker compose -f docker-compose.prod.yml logs backend | grep 'AGROVERSE OTP'
+```
+
+**Never run two `beat` containers.** A second scheduler double-fires every periodic task, which
+here means the outbox drains twice and residue batches can be created twice. The compose file
+pins it to one replica; do not scale it.
+
+Scaling the web tier is `WEB_CONCURRENCY` in `.env` (gunicorn workers) and
+`docker compose -f docker-compose.prod.yml up -d --scale worker=N` for background work.
+
+## Security notes
+
+`config/settings/prod.py` refuses to start on a misconfiguration rather than starting insecurely:
+a short or default secret key, a missing or wildcard `DJANGO_ALLOWED_HOSTS`, or a `CACHE_URL`
+still pointing at the per-process cache. That last one matters more than it looks: throttle
+tallies live in the cache, so a per-process cache gives every gunicorn worker its own count and
+multiplies every rate limit by the number of workers.
+
+Rate limits are per source and sit on top of the per-phone caps in `core/otp.py`:
+
+| Scope | Default | What it stops |
+|---|---|---|
+| `otp_request` | 5/min | one source walking a list of phone numbers |
+| `otp_verify` | 10/min | guessing codes across many numbers |
+| `anon` | 60/min | everything else unauthenticated |
+| `user` | 600/min | a runaway client |
+
+Farmer documents are never served directly. Django issues signed, expiring URLs, and every admin
+read of a farmer document writes an `AuditLog` row with a reason code.
+
+## Before real farmers use this
+
+Honest list. The platform is feature-complete and tested; these are the things that are not
+code, and shipping without them would be shipping a demo with real people's data in it.
+
+1. **No SMS provider is wired.** Login codes go to the container log. A pilot where the FPO
+   officer reads codes to farmers is workable; a public launch is not, and wiring one means an
+   `OTPBackend` implementation and a vendor account.
+2. **The Marathi and Hindi have not been reviewed by a native speaker.** The strings are in
+   `docs/i18n_review.md`. Tests prove every key exists in all three languages and that none leak
+   to the screen; nothing proves the wording is right.
+3. **No penetration test and no load test.** The invariants are proven under concurrency in CI
+   and the rate limits are tested, but nobody has attacked this or measured it under load.
+4. **No pilot has run.** Every impact figure in the submission is a published baseline, not a
+   measured result, and the documentation says so.
+5. **Scheme data goes stale.** Each scheme in `SCHEME_SOURCES.md` carries the date it was read
+   and, where the facts move seasonally, a re-check date. Re-read them before each season rather
+   than trusting the registry indefinitely. PMFBY cut-off dates and Maharashtra's notified crops
+   are the first to change.
+6. **Nothing is backed up until you set up the job above.**

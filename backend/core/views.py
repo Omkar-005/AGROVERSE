@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core import signing
-from django.db import IntegrityError, transaction
+from django.core.cache import cache
+from django.db import IntegrityError, connection, transaction
 from django.http import FileResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -63,8 +64,15 @@ def tokens_for(user: User) -> dict:
 
 
 class OTPRequestView(APIView):
+    """Issue a login code.
+
+    `core.otp` already caps codes per phone per hour and wrong attempts per challenge. The scope
+    here is the other half: a per-IP ceiling, so one source cannot walk a list of numbers.
+    """
+
     permission_classes = [AllowAny]
     authentication_classes: list = []
+    throttle_scope = "otp_request"
 
     @extend_schema(request=OTPRequestSerializer, responses={202: None})
     def post(self, request):
@@ -80,6 +88,7 @@ class OTPRequestView(APIView):
 class RegisterView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
+    throttle_scope = "otp_verify"
 
     @extend_schema(request=RegisterSerializer, responses={201: MeSerializer})
     def post(self, request):
@@ -105,6 +114,7 @@ class RegisterView(APIView):
 class LoginView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
+    throttle_scope = "otp_verify"
 
     @extend_schema(request=LoginSerializer, responses={200: MeSerializer})
     def post(self, request):
@@ -455,3 +465,36 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             n.read_at = timezone.now()
             n.save(update_fields=["read_at", "updated_at"])
         return Response(self.get_serializer(n).data)
+
+
+class HealthView(APIView):
+    """Liveness and readiness for a load balancer, in one unauthenticated endpoint.
+
+    It touches the database and the cache rather than returning a bare 200, because a process
+    that is up but cannot reach either is not ready to take traffic. Throttling is disabled: a
+    balancer polls this every few seconds and must never be rate-limited away.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes: list = []
+
+    @extend_schema(responses={200: None, 503: None})
+    def get(self, request):
+        checks = {}
+        try:
+            with connection.cursor() as cur:
+                cur.execute("SELECT 1")
+                cur.fetchone()
+            checks["database"] = "ok"
+        except Exception as exc:  # pragma: no cover - only on a broken deployment
+            checks["database"] = f"error: {exc.__class__.__name__}"
+        try:
+            cache.set("healthz", "1", 5)
+            checks["cache"] = "ok" if cache.get("healthz") == "1" else "error: readback failed"
+        except Exception as exc:  # pragma: no cover
+            checks["cache"] = f"error: {exc.__class__.__name__}"
+
+        healthy = all(v == "ok" for v in checks.values())
+        code = status.HTTP_200_OK if healthy else status.HTTP_503_SERVICE_UNAVAILABLE
+        return Response({"status": "ok" if healthy else "degraded", "checks": checks}, status=code)

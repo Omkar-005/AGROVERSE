@@ -37,8 +37,8 @@ from .serializers import (
     ListingSerializer,
     OfferSerializer,
     OrderCreateSerializer,
+    OrderPaymentDeclareSerializer,
     OrderSerializer,
-    PaymentDeclareSerializer,
     PaymentSerializer,
     RequirementMatchSerializer,
     RequirementSerializer,
@@ -413,11 +413,11 @@ class OrderViewSet(
     def cancel(self, request, pk=None):
         return self._act(request, "cancel")
 
-    @extend_schema(request=PaymentDeclareSerializer, responses=PaymentSerializer)
+    @extend_schema(request=OrderPaymentDeclareSerializer, responses=PaymentSerializer)
     @action(detail=True, methods=["post"], url_path="payments")
     def declare_payment(self, request, pk=None):
         order = self.get_object()
-        s = PaymentDeclareSerializer(data=request.data)
+        s = OrderPaymentDeclareSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
         pay = services.declare_payment(

@@ -102,6 +102,29 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 50,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    # Per-IP ceilings. core/otp.py already limits codes per PHONE and wrong attempts per
+    # challenge; these limit what one source can do across MANY phones, which is the hole a
+    # per-phone limit leaves open - enumerating numbers, or hammering login with a list.
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("THROTTLE_ANON", default="60/min"),
+        "user": env("THROTTLE_USER", default="600/min"),
+        "otp_request": env("THROTTLE_OTP_REQUEST", default="5/min"),
+        "otp_verify": env("THROTTLE_OTP_VERIFY", default="10/min"),
+    },
+}
+
+# Throttling counts in the cache, so with the default per-process cache each worker keeps its own
+# tally and the real limit is multiplied by the number of workers. Production must point
+# CACHE_URL at Valkey; config/settings/prod.py refuses to start if it does not.
+CACHES = {
+    "default": env.cache_url(
+        "CACHE_URL", default="locmemcache://agroverse-local"
+    )  # redis://valkey:6379/1 in production
 }
 
 SIMPLE_JWT = {

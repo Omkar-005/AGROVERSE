@@ -17,10 +17,10 @@ from . import services
 from .models import AvailabilityWindow, Booking, Resource, ResourceCategory
 from .serializers import (
     AcknowledgeSerializer,
+    BookingPaymentDeclareSerializer,
     BookingSerializer,
     CategorySerializer,
     DecisionSerializer,
-    PaymentDeclareSerializer,
     QuoteSerializer,
     ResourceSerializer,
     WindowSerializer,
@@ -243,12 +243,12 @@ class BookingViewSet(
     def complete(self, request, pk=None):
         return self._act(request, services.complete_booking)
 
-    @extend_schema(request=PaymentDeclareSerializer, responses=BookingSerializer)
+    @extend_schema(request=BookingPaymentDeclareSerializer, responses=BookingSerializer)
     @action(detail=True, methods=["post"], url_path="payments")
     @idempotent
     def payments(self, request, pk=None):
         booking = self.get_object()
-        s = PaymentDeclareSerializer(data=request.data)
+        s = BookingPaymentDeclareSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
         services.declare_booking_payment(

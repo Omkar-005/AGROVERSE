@@ -70,7 +70,7 @@ class SchemeViewSet(
             }
         )
 
-    @extend_schema(request=None, responses=dict)
+    @extend_schema(request=None, responses=dict, operation_id="schemes_one_eligibility_retrieve")
     @action(detail=True, methods=["get"], url_path="eligibility")
     def scheme_eligibility(self, request, code=None):
         scheme = self.get_object()
