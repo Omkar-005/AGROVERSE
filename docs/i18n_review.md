@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 552 per language.
+Strings: 753 per language.
 
 ## Marathi (मराठी)
 
@@ -53,7 +53,7 @@ Strings: 552 per language.
 | `common.close` | Close | बंद करा |
 | `common.back` | Back | मागे |
 
-### nav (15)
+### nav (16)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -72,6 +72,7 @@ Strings: 552 per language.
 | `nav.equipment` | Equipment | अवजारे |
 | `nav.work` | Work | शेतकाम |
 | `nav.residue` | Residue | अवशेष |
+| `nav.schemes` | Schemes | योजना |
 
 ### auth (19)
 
@@ -136,7 +137,7 @@ Strings: 552 per language.
 | `welcome.title` | Welcome, {{name}} | स्वागत आहे, {{name}} |
 | `welcome.body` | Your account is ready. Tools for your role arrive as each AGROVERSE module goes live. | तुमचे खाते तयार आहे. तुमच्या भूमिकेची साधने प्रत्येक AGROVERSE मॉड्यूल सुरू झाल्यावर मिळतील. |
 
-### profile (7)
+### profile (9)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -147,6 +148,8 @@ Strings: 552 per language.
 | `profile.landArea` | Total land area | एकूण जमीन क्षेत्र |
 | `profile.unit` | Unit | एकक |
 | `profile.saved` | Profile saved. | प्रोफाइल जतन झाली. |
+| `profile.operationalArea` | Cultivated area (owned plus leased in, minus leased out) | लागवडीखालील क्षेत्र (मालकीचे अधिक कराराने घेतलेले, वजा कराराने दिलेले) |
+| `profile.operationalAreaHint` | Government size limits are on this, not on the land you own. Leave it blank if you are not sure. | सरकारी क्षेत्र मर्यादा यावर असतात, तुमच्या मालकीच्या जमिनीवर नाही. खात्री नसल्यास रिकामे ठेवा. |
 
 ### farms (31)
 
@@ -345,13 +348,15 @@ Strings: 552 per language.
 | `home.stat.visibleFarms` | Farms you can see | तुम्हाला दिसणारी शेते |
 | `home.stat.visibleListings` | Listings you can see | तुम्हाला दिसणाऱ्या नोंदी |
 
-### units (3)
+### units (5)
 
 | Key | English | Marathi |
 |---|---|---|
 | `units.kg` | kg | किलो |
 | `units.quintal` | quintal | क्विंटल |
 | `units.tonne` | tonne | टन |
+| `units.hectare` | hectare | हेक्टर |
+| `units.acre` | acre | एकर |
 
 ### market (5)
 
@@ -717,6 +722,212 @@ Strings: 552 per language.
 | `residue.save` | Save quantity | प्रमाण जतन करा |
 | `residue.saved` | Quantity saved | प्रमाण जतन केले |
 
+### schemes (195)
+
+| Key | English | Marathi |
+|---|---|---|
+| `schemes.title` | Government schemes | सरकारी योजना |
+| `schemes.subtitle` | What you may qualify for, and what each one needs | तुम्ही कशासाठी पात्र असू शकता आणि प्रत्येकासाठी काय लागते |
+| `schemes.empty` | No schemes recorded yet | अजून कोणतीही योजना नोंदलेली नाही |
+| `schemes.emptyHint` | Schemes are added only after their official document has been read | अधिकृत कागदपत्र वाचल्यानंतरच योजना जोडली जाते |
+| `schemes.open` | Open | उघडा |
+| `schemes.back` | Back to schemes | योजनांकडे परत |
+| `schemes.answerQuestions` | Answer the questions | प्रश्नांची उत्तरे द्या |
+| `schemes.answerMore` | Answer a few more questions | आणखी काही प्रश्नांची उत्तरे द्या |
+| `schemes.skipForNow` | Skip for now | आत्ता नको |
+| `schemes.save` | Save answers | उत्तरे जतन करा |
+| `schemes.saved` | Answers saved | उत्तरे जतन झाली |
+| `schemes.questionsTitle` | Your answers | तुमची उत्तरे |
+| `schemes.questionsIntro` | These are your own answers. Nobody checks them here, and you can change them any time. | ही तुमची स्वतःची उत्तरे आहेत. इथे कोणी ती तपासत नाही, आणि तुम्ही ती कधीही बदलू शकता. |
+| `schemes.answered` | Answered | उत्तर दिले |
+| `schemes.notAnswered` | Not answered | उत्तर दिले नाही |
+| `schemes.answeredOn` | Answered on {{date}} | {{date}} रोजी उत्तर दिले |
+| `schemes.yes` | Yes | होय |
+| `schemes.no` | No | नाही |
+| `schemes.employment.none` | Nobody | कोणीही नाही |
+| `schemes.employment.group_d_mts` | Yes, Group D / Class IV / Multi Tasking Staff only | होय, फक्त गट ड / वर्ग चार / बहुउद्देशीय कर्मचारी |
+| `schemes.employment.other` | Yes, some other government or PSU post | होय, इतर सरकारी किंवा सार्वजनिक उपक्रमातील पद |
+| `schemes.whatYouNeed` | Documents you will need | लागणारी कागदपत्रे |
+| `schemes.whereToApply` | Where to apply | अर्ज कुठे करायचा |
+| `schemes.weDoNotApply` | AGROVERSE does not send your application. You apply on the government portal yourself. | AGROVERSE तुमचा अर्ज पाठवत नाही. अर्ज तुम्हीच सरकारी पोर्टलवर करायचा आहे. |
+| `schemes.openPortal` | Open the official portal | अधिकृत पोर्टल उघडा |
+| `schemes.benefit` | What you get | काय मिळते |
+| `schemes.whyThis` | Why this answer | हे उत्तर का |
+| `schemes.notKnownHere` | Not known here | इथे माहीत नाही |
+| `schemes.notKnownHereHint` | These facts were not in the document we read, so this app does not state them. | आम्ही वाचलेल्या कागदपत्रात या गोष्टी नव्हत्या, म्हणून हे अ‍ॅप त्या सांगत नाही. |
+| `schemes.source` | Source | स्रोत |
+| `schemes.readOn` | Read on {{date}} | {{date}} रोजी वाचले |
+| `schemes.clause` | Clause: {{clause}} | कलम: {{clause}} |
+| `schemes.level.central` | Central scheme | केंद्र सरकारची योजना |
+| `schemes.level.state` | State scheme | राज्य सरकारची योजना |
+| `schemes.summary.likely_eligible_self_declared` | You look eligible, by your own answers | तुमच्याच उत्तरांनुसार तुम्ही पात्र दिसता |
+| `schemes.summary.not_eligible` | You do not qualify for this one | या योजनेसाठी तुम्ही पात्र नाही |
+| `schemes.summary.more_info_needed` | A few answers are still missing | अजून काही उत्तरे बाकी आहेत |
+| `schemes.summary.action_needed` | Nothing stops you — one step is left to do | काहीही अडवत नाही — एक गोष्ट करायची बाकी आहे |
+| `schemes.warning.self_declared_recovery` | Your answers are not verified. The State checks them. If an answer is wrong, money already paid to you can be recovered later. | तुमची उत्तरे तपासलेली नाहीत. सरकार ती तपासते. उत्तर चुकीचे असल्यास, मिळालेले पैसे नंतर परत मागितले जाऊ शकतात. |
+| `schemes.warning.incomplete_source` | Some parts of this scheme were not in the document we read. They are listed below as not known. | या योजनेतील काही भाग आम्ही वाचलेल्या कागदपत्रात नव्हते. ते खाली 'माहीत नाही' म्हणून दिले आहेत. |
+| `schemes.rules.has_cultivable_land_pass` | You have {{farms}} farm(s) recorded | तुमची {{farms}} शेती नोंदलेली आहे |
+| `schemes.rules.has_cultivable_land_unknown` | Add your farm so we can check this | हे तपासण्यासाठी तुमची शेती नोंदवा |
+| `schemes.rules.operational_area_below_pass` | Your cultivated area of {{area_ha}} ha is under the {{threshold_ha}} ha limit | तुमचे {{area_ha}} हेक्टर लागवडीखालील क्षेत्र {{threshold_ha}} हेक्टरच्या मर्यादेत आहे |
+| `schemes.rules.operational_area_below_fail` | Your cultivated area of {{area_ha}} ha is over the {{threshold_ha}} ha limit | तुमचे {{area_ha}} हेक्टर लागवडीखालील क्षेत्र {{threshold_ha}} हेक्टरच्या मर्यादेपेक्षा जास्त आहे |
+| `schemes.rules.operational_area_below_unknown` | This limit of {{threshold_ha}} ha is on the land you actually cultivate, not the land you own. Tell us your cultivated area and we can check it. | ही {{threshold_ha}} हेक्टरची मर्यादा तुम्ही प्रत्यक्ष कसत असलेल्या जमिनीवर आहे, मालकीच्या जमिनीवर नाही. तुमचे लागवडीखालील क्षेत्र सांगा, म्हणजे आम्ही तपासू शकू. |
+| `schemes.rules.state_allocation_dependent_unknown` | Places under this scheme are given out by the State agency against a quota, so nobody can tell you in advance that you will get one. You may apply. | या योजनेतील जागा राज्य यंत्रणा कोट्यानुसार देते, त्यामुळे तुम्हाला ती मिळेलच हे आधी कोणीही सांगू शकत नाही. तुम्ही अर्ज करू शकता. |
+| `schemes.rules.needs_state_notification_unknown` | This depends on the list the State notifies each season. We have not read that list, so we cannot say. | हे राज्य दर हंगामात जाहीर करत असलेल्या यादीवर अवलंबून आहे. ती यादी आम्ही वाचलेली नाही, त्यामुळे आम्ही सांगू शकत नाही. |
+| `schemes.rules.premium_cap_only_unknown` | Your premium cannot be more than {{cap_percent}}% of the insured sum, but the exact amount depends on the season's rate, which we do not have. | तुमचा हप्ता विमा रकमेच्या {{cap_percent}}% पेक्षा जास्त असू शकत नाही, पण नेमकी रक्कम त्या हंगामाच्या दरावर अवलंबून आहे, जो आमच्याकडे नाही. |
+| `schemes.rules.question_missing` | This scheme asks something this app does not yet ask you | ही योजना असे काही विचारते जे हे अ‍ॅप अजून तुम्हाला विचारत नाही |
+| `schemes.agencies.maharashtra_sia` | the Maharashtra State Implementing Agency | महाराष्ट्र राज्य अंमलबजावणी यंत्रणा |
+| `schemes.notifications.notified_crop_and_area` | the crops and areas notified for this season | या हंगामासाठी जाहीर केलेली पिके आणि क्षेत्रे |
+| `schemes.questions.institutional_holder` | Is this land held by an institution - a trust, society, company or temple - rather than by you or your family? | ही जमीन तुमच्या किंवा तुमच्या कुटुंबाच्या नावावर नसून एखाद्या संस्थेच्या - ट्रस्ट, सोसायटी, कंपनी किंवा देवस्थान - नावावर आहे का? |
+| `schemes.questions.institutional_holder_help` | Land in the name of an organisation is not eligible, even if you farm it. | संस्थेच्या नावावरील जमीन पात्र नाही, तुम्ही ती कसत असलात तरी. |
+| `schemes.questions.institutional_holder_pass` | The land is not held by an institution | जमीन संस्थेच्या नावावर नाही |
+| `schemes.questions.institutional_holder_fail` | Land held by an institution is excluded | संस्थेच्या नावावरील जमीन वगळली जाते |
+| `schemes.questions.institutional_holder_unknown` | Tell us whether the land is held by an institution | जमीन संस्थेच्या नावावर आहे का ते सांगा |
+| `schemes.questions.family_political_office` | Do you, your spouse, or any minor child in your family hold, or have you ever held, a post such as MP, MLA, MLC, Minister, Mayor or District Panchayat Chairperson? | तुम्ही, तुमचे पती किंवा पत्नी, किंवा तुमच्या कुटुंबातील कोणतेही अल्पवयीन मूल खासदार, आमदार, विधान परिषद सदस्य, मंत्री, महापौर किंवा जिल्हा पंचायत अध्यक्ष अशा पदावर आहात का, किंवा कधी होता का? |
+| `schemes.questions.family_political_office_help` | Past holders count, not only present ones. | आताचेच नव्हे, तर पूर्वीचे पदाधिकारीही यात येतात. |
+| `schemes.questions.family_political_office_pass` | Nobody in the family holds such a post | कुटुंबातील कोणीही अशा पदावर नाही |
+| `schemes.questions.family_political_office_fail` | A family member holds or held such a post, which is excluded | कुटुंबातील एक सदस्य अशा पदावर आहे किंवा होता, त्यामुळे वगळले जाते |
+| `schemes.questions.family_political_office_unknown` | Tell us whether anyone in the family holds such a post | कुटुंबातील कोणी अशा पदावर आहे का ते सांगा |
+| `schemes.questions.family_govt_employment` | Does anyone in your family - you, your spouse, or a minor child - work, or did they work, for the Central or State Government, a public sector undertaking, or a local body? | तुमच्या कुटुंबातील कोणी - तुम्ही, तुमचे पती किंवा पत्नी, किंवा अल्पवयीन मूल - केंद्र किंवा राज्य सरकार, सार्वजनिक उपक्रम, किंवा स्थानिक स्वराज्य संस्थेत नोकरी करता का, किंवा केली होती का? |
+| `schemes.questions.family_govt_employment_help` | Group D, Class IV and Multi Tasking Staff are allowed. Choose that option if it applies - it does not disqualify you. | गट ड, वर्ग चार आणि बहुउद्देशीय कर्मचारी यांना परवानगी आहे. लागू असल्यास तोच पर्याय निवडा - त्याने तुम्ही अपात्र होत नाही. |
+| `schemes.questions.family_govt_employment_pass` | No disqualifying government post in the family | कुटुंबात अपात्र ठरवणारे सरकारी पद नाही |
+| `schemes.questions.family_govt_employment_fail` | A family member holds a government or public sector post, which is excluded | कुटुंबातील एक सदस्य सरकारी किंवा सार्वजनिक उपक्रमातील पदावर आहे, त्यामुळे वगळले जाते |
+| `schemes.questions.family_govt_employment_unknown` | Tell us about government work in the family | कुटुंबातील सरकारी नोकरीबद्दल सांगा |
+| `schemes.questions.family_pension_10k` | Does anyone in your family - you, your spouse, or a minor child - receive a government pension of Rs 10,000 a month or more? | तुमच्या कुटुंबातील कोणाला - तुम्हाला, तुमच्या पती किंवा पत्नीला, किंवा अल्पवयीन मुलाला - दरमहा दहा हजार रुपये किंवा त्याहून अधिक सरकारी निवृत्तिवेतन मिळते का? |
+| `schemes.questions.family_pension_10k_help` | Pensions of Group D, Class IV and Multi Tasking Staff do not count. | गट ड, वर्ग चार आणि बहुउद्देशीय कर्मचाऱ्यांचे निवृत्तिवेतन यात धरले जात नाही. |
+| `schemes.questions.family_pension_10k_pass` | No such pension in the family | कुटुंबात असे निवृत्तिवेतन नाही |
+| `schemes.questions.family_pension_10k_fail` | A pension of Rs 10,000 a month or more in the family is excluded | कुटुंबातील दरमहा दहा हजार रुपये किंवा अधिक निवृत्तिवेतन वगळले जाते |
+| `schemes.questions.family_pension_10k_unknown` | Tell us about pensions in the family | कुटुंबातील निवृत्तिवेतनाबद्दल सांगा |
+| `schemes.questions.family_income_tax` | Did you, your spouse, or any minor child in your family pay income tax last year? | तुम्ही, तुमचे पती किंवा पत्नी, किंवा तुमच्या कुटुंबातील कोणतेही अल्पवयीन मूल यांनी गेल्या वर्षी आयकर भरला का? |
+| `schemes.questions.family_income_tax_help` | This is the single most common reason money is recovered later. Answer carefully. | पैसे नंतर परत मागितले जाण्याचे हेच सर्वात मोठे कारण आहे. काळजीपूर्वक उत्तर द्या. |
+| `schemes.questions.family_income_tax_pass` | Nobody in the family paid income tax last year | कुटुंबातील कोणीही गेल्या वर्षी आयकर भरला नाही |
+| `schemes.questions.family_income_tax_fail` | A family member paid income tax last year, which is excluded | कुटुंबातील एका सदस्याने गेल्या वर्षी आयकर भरला, त्यामुळे वगळले जाते |
+| `schemes.questions.family_income_tax_unknown` | Tell us about income tax in the family | कुटुंबातील आयकराबद्दल सांगा |
+| `schemes.questions.family_registered_professional` | Is anyone in your family - you, your spouse, or a minor child - a registered doctor, engineer, lawyer, chartered accountant or architect in practice? | तुमच्या कुटुंबातील कोणी - तुम्ही, तुमचे पती किंवा पत्नी, किंवा अल्पवयीन मूल - नोंदणीकृत डॉक्टर, अभियंता, वकील, सनदी लेखापाल किंवा वास्तुविशारद म्हणून व्यवसाय करता का? |
+| `schemes.questions.family_registered_professional_help` | Only those registered with a professional body and actually practising. | फक्त व्यावसायिक संस्थेत नोंदणी असलेले आणि प्रत्यक्ष व्यवसाय करणारे. |
+| `schemes.questions.family_registered_professional_pass` | No practising registered professional in the family | कुटुंबात व्यवसाय करणारा नोंदणीकृत व्यावसायिक नाही |
+| `schemes.questions.family_registered_professional_fail` | A practising registered professional in the family is excluded | कुटुंबातील व्यवसाय करणारा नोंदणीकृत व्यावसायिक वगळला जातो |
+| `schemes.questions.family_registered_professional_unknown` | Tell us about registered professionals in the family | कुटुंबातील नोंदणीकृत व्यावसायिकांबद्दल सांगा |
+| `schemes.questions.family_nri` | Is anyone in your family - you, your spouse, or a minor child - a Non-Resident Indian under the Income Tax Act? | तुमच्या कुटुंबातील कोणी - तुम्ही, तुमचे पती किंवा पत्नी, किंवा अल्पवयीन मूल - आयकर कायद्यानुसार अनिवासी भारतीय आहे का? |
+| `schemes.questions.family_nri_help` | This applies to farmers being newly added to the scheme portal. | हे योजनेच्या पोर्टलवर नव्याने नोंद होणाऱ्या शेतकऱ्यांना लागू आहे. |
+| `schemes.questions.family_nri_pass` | Nobody in the family is a Non-Resident Indian | कुटुंबातील कोणीही अनिवासी भारतीय नाही |
+| `schemes.questions.family_nri_fail` | A Non-Resident Indian in the family is excluded | कुटुंबातील अनिवासी भारतीय वगळला जातो |
+| `schemes.questions.family_nri_unknown` | Tell us whether anyone in the family is a Non-Resident Indian | कुटुंबातील कोणी अनिवासी भारतीय आहे का ते सांगा |
+| `schemes.questions.land_record_seeded` | Has your land record been entered on the scheme portal? | तुमची जमीन नोंद योजनेच्या पोर्टलवर नोंदवली आहे का? |
+| `schemes.questions.land_record_seeded_help` | Your talathi or the Common Service Centre can do this if it is not done. | झाले नसेल तर तुमचे तलाठी किंवा आपले सरकार सेवा केंद्र हे करू शकते. |
+| `schemes.questions.land_record_seeded_pass` | Land record entered on the portal | जमीन नोंद पोर्टलवर नोंदवली आहे |
+| `schemes.questions.land_record_seeded_fail` | Get your land record entered on the portal first | आधी तुमची जमीन नोंद पोर्टलवर नोंदवून घ्या |
+| `schemes.questions.land_record_seeded_unknown` | Tell us whether your land record is on the portal | तुमची जमीन नोंद पोर्टलवर आहे का ते सांगा |
+| `schemes.questions.aadhaar_seeded_bank` | Is your bank account linked to your Aadhaar? | तुमचे बँक खाते आधारशी जोडलेले आहे का? |
+| `schemes.questions.aadhaar_seeded_bank_help` | Scheme money is sent only to an Aadhaar-linked account. Your bank branch can link it. | योजनेचे पैसे फक्त आधारशी जोडलेल्या खात्यात येतात. तुमची बँक शाखा ते जोडून देऊ शकते. |
+| `schemes.questions.aadhaar_seeded_bank_pass` | Bank account is linked to Aadhaar | बँक खाते आधारशी जोडलेले आहे |
+| `schemes.questions.aadhaar_seeded_bank_fail` | Link your bank account to Aadhaar first | आधी तुमचे बँक खाते आधारशी जोडा |
+| `schemes.questions.aadhaar_seeded_bank_unknown` | Tell us whether your bank account is linked to Aadhaar | तुमचे बँक खाते आधारशी जोडलेले आहे का ते सांगा |
+| `schemes.questions.ekyc_done` | Have you completed e-KYC for the scheme? | तुम्ही योजनेसाठी ई-केवायसी पूर्ण केली आहे का? |
+| `schemes.questions.ekyc_done_help` | It can be done by OTP on the portal, or at a Common Service Centre. | ती पोर्टलवर ओटीपीने किंवा आपले सरकार सेवा केंद्रात करता येते. |
+| `schemes.questions.ekyc_done_pass` | e-KYC is complete | ई-केवायसी पूर्ण आहे |
+| `schemes.questions.ekyc_done_fail` | Complete your e-KYC first | आधी तुमची ई-केवायसी पूर्ण करा |
+| `schemes.questions.ekyc_done_unknown` | Tell us whether your e-KYC is complete | तुमची ई-केवायसी पूर्ण आहे का ते सांगा |
+| `schemes.questions.tenant_or_sharecropper_documents` | Do you have the land papers for the field you want to insure - a 7/12 extract, or a written tenancy or sharecropping agreement? | तुम्हाला ज्या शेताचा विमा काढायचा आहे त्याची कागदपत्रे तुमच्याकडे आहेत का - सातबारा उतारा, किंवा लेखी कूळ किंवा बटाई करार? |
+| `schemes.questions.tenant_or_sharecropper_documents_help` | Tenants and sharecroppers are covered, but the agreement must be on paper. | कूळ आणि बटाईदार यांनाही संरक्षण आहे, पण करार कागदावर असावा लागतो. |
+| `schemes.questions.tenant_or_sharecropper_documents_pass` | You have the land papers | तुमच्याकडे जमिनीची कागदपत्रे आहेत |
+| `schemes.questions.tenant_or_sharecropper_documents_fail` | Get the land papers or a written agreement first | आधी जमिनीची कागदपत्रे किंवा लेखी करार मिळवा |
+| `schemes.questions.tenant_or_sharecropper_documents_unknown` | Tell us whether you have the land papers | तुमच्याकडे जमिनीची कागदपत्रे आहेत का ते सांगा |
+| `schemes.documents.aadhaar` | Aadhaar card | आधार कार्ड |
+| `schemes.documents.land_record` | Land record | जमिनीचा उतारा |
+| `schemes.documents.seven_twelve` | 7/12 extract | सातबारा उतारा |
+| `schemes.documents.eight_a` | 8-A extract | आठ-अ उतारा |
+| `schemes.documents.photo` | Passport photo | पासपोर्ट फोटो |
+| `schemes.documents.bank_passbook` | Bank passbook copy | बँक पासबुकची प्रत |
+| `schemes.documents.id_proof` | Identity proof | ओळखपत्र |
+| `schemes.documents.caste` | Caste certificate, if you are claiming that category | तुम्ही त्या प्रवर्गाचा दावा करत असाल तर जातीचा दाखला |
+| `schemes.documents.quotation` | Quotation and testing certificate for the machine | यंत्राचे दरपत्रक आणि चाचणी प्रमाणपत्र |
+| `schemes.documents.self_declaration` | Self declaration | स्वयंघोषणापत्र |
+| `schemes.documents.land_record_or_tenancy` | Land record, or a written tenancy or sharecropping agreement | जमिनीचा उतारा, किंवा लेखी कूळ अथवा बटाई करार |
+| `schemes.documents.sowing_declaration` | Declaration of the crop sown | पेरलेल्या पिकाची घोषणा |
+| `schemes.names.smam` | Farm machinery subsidy (SMAM) | शेती यंत्र अनुदान (SMAM) |
+| `schemes.names.pmksy_pdmc` | Drip and sprinkler subsidy (Per Drop More Crop) | ठिबक व तुषार सिंचन अनुदान (पर ड्रॉप मोअर क्रॉप) |
+| `schemes.names.mahadbt_mechanization` | Maharashtra farm mechanization (MahaDBT) | महाराष्ट्र कृषी यांत्रिकीकरण (महाडीबीटी) |
+| `schemes.names.pm_kisan` | PM-KISAN income support | पीएम-किसान उत्पन्न आधार |
+| `schemes.names.pm_kusum` | PM-KUSUM solar pumps and plants | पीएम-कुसुम सौर पंप व प्रकल्प |
+| `schemes.names.pmfby` | PMFBY crop insurance | पीएमएफबीवाय पीक विमा |
+| `schemes.summaries.smam` | Part of the cost of a tractor or farm machine, paid by the government | ट्रॅक्टर किंवा शेती यंत्राच्या किमतीचा काही भाग सरकार देते |
+| `schemes.summaries.pmksy_pdmc` | Part of the cost of micro irrigation, paid by the government | सूक्ष्म सिंचनाच्या खर्चाचा काही भाग सरकार देते |
+| `schemes.summaries.mahadbt_mechanization` | The State's own machinery subsidy, applied for on MahaDBT | राज्याचे स्वतःचे यंत्र अनुदान, महाडीबीटीवर अर्ज करायचा |
+| `schemes.summaries.pm_kisan` | Rs 6,000 a year, paid straight into your bank account in three parts | वर्षाला सहा हजार रुपये, तीन हप्त्यांत थेट तुमच्या बँक खात्यात |
+| `schemes.summaries.pm_kusum` | Help with a solar irrigation pump, or with solarising the pump you already have | सौर सिंचन पंपासाठी, किंवा तुमचा सध्याचा पंप सौरऊर्जेवर आणण्यासाठी मदत |
+| `schemes.summaries.pmfby` | Insurance against crop loss, with most of the premium paid by the government | पीक नुकसानीविरुद्ध विमा, बहुतांश हप्ता सरकार भरते |
+| `schemes.benefits.smam.rate_small_marginal` | 50% of the machine cost for small and marginal farmers, farmers from Scheduled Castes and Tribes, and women farmers | लहान व अत्यल्प भूधारक, अनुसूचित जाती व जमातीचे शेतकरी आणि महिला शेतकरी यांना यंत्राच्या किमतीच्या 50% |
+| `schemes.benefits.smam.rate_other` | 40% of the machine cost for all other farmers | इतर सर्व शेतकऱ्यांना यंत्राच्या किमतीच्या 40% |
+| `schemes.benefits.smam.machine_ceiling_annexure` | Each machine has its own maximum, listed in the guideline's annexure | प्रत्येक यंत्रासाठी वेगळी कमाल मर्यादा आहे, ती मार्गदर्शक सूचनांच्या परिशिष्टात आहे |
+| `schemes.benefits.pmksy_pdmc.rate_small_marginal_55` | 55% for small and marginal farmers | लहान व अत्यल्प भूधारक शेतकऱ्यांना 55% |
+| `schemes.benefits.pmksy_pdmc.rate_other_45` | 45% for all other farmers | इतर सर्व शेतकऱ्यांना 45% |
+| `schemes.benefits.pmksy_pdmc.unit_cost_ceilings` | Maximum amounts depend on the crop spacing | कमाल रक्कम पिकाच्या अंतरावर अवलंबून असते |
+| `schemes.benefits.mahadbt_mechanization.one_component_only` | Subsidy for one item only - either a tractor or an implement, not both | अनुदान फक्त एकाच गोष्टीसाठी - ट्रॅक्टर किंवा अवजार, दोन्ही नाही |
+| `schemes.benefits.mahadbt_mechanization.ten_year_repeat_bar` | Once you take an item, you cannot apply for the same one again for ten years | एकदा एखादी गोष्ट घेतल्यावर तीच पुन्हा दहा वर्षे मागता येत नाही |
+| `schemes.benefits.pm_kisan.rs_6000_three_instalments` | Rs 6,000 a year in three instalments of Rs 2,000 | वर्षाला सहा हजार रुपये, दोन हजारांच्या तीन हप्त्यांत |
+| `schemes.benefits.pm_kisan.dbt_to_aadhaar_seeded_account` | Paid directly into an Aadhaar-linked bank account | आधारशी जोडलेल्या बँक खात्यात थेट जमा |
+| `schemes.benefits.pm_kusum.component_a` | Component A: a solar plant of up to 2 MW on your own land, with the power bought by the distribution company | घटक अ: तुमच्या जमिनीवर दोन मेगावॅटपर्यंतचा सौर प्रकल्प, वीज वितरण कंपनी विकत घेते |
+| `schemes.benefits.pm_kusum.component_b` | Component B: a stand-alone solar irrigation pump | घटक ब: स्वतंत्र सौर सिंचन पंप |
+| `schemes.benefits.pm_kusum.component_c` | Component C: solar power for a pump already on the grid | घटक क: वीजजोडणी असलेल्या पंपासाठी सौरऊर्जा |
+| `schemes.benefits.pm_kusum.cfa_30_or_50` | The centre pays 30% of the benchmark cost, or 50% in the North Eastern and hill states | केंद्र सरकार प्रमाणित खर्चाच्या 30% देते, ईशान्येकडील व डोंगराळ राज्यांत 50% |
+| `schemes.benefits.pmfby.yield_loss_cover` | Covers yield loss from drought, flood, pests, disease, storm, hail and lightning fire | दुष्काळ, पूर, कीड, रोग, वादळ, गारपीट आणि विजेमुळे लागलेली आग यामुळे होणारे उत्पादन नुकसान भरून निघते |
+| `schemes.benefits.pmfby.optional_addons` | Your State may add cover for prevented sowing, mid-season loss, post-harvest loss and local calamities | तुमचे राज्य पेरणी न होणे, हंगामातील नुकसान, काढणीनंतरचे नुकसान आणि स्थानिक आपत्ती यासाठी वाढीव संरक्षण देऊ शकते |
+| `schemes.benefits.pmfby.premium_caps` | You pay at most 2% of the insured sum for kharif food and oilseed crops, 1.5% for rabi, and 5% for commercial and horticultural crops - or the season's rate, whichever is lower | खरीप अन्नधान्य व तेलबिया पिकांसाठी विमा रकमेच्या जास्तीत जास्त 2%, रब्बीसाठी 1.5%, आणि नगदी व फळपिकांसाठी 5% - किंवा त्या हंगामाचा दर, यांतील कमी तो |
+| `schemes.unknowns.smam.machine_ceilings_not_transcribed` | The per-machine maximum amounts | प्रत्येक यंत्रासाठीची कमाल रक्कम |
+| `schemes.unknowns.smam.no_closing_date` | The last date to apply | अर्ज करण्याची शेवटची तारीख |
+| `schemes.unknowns.smam.threshold_not_stated` | The exact land limit used for the higher rate | जास्त दरासाठी वापरली जाणारी नेमकी जमीन मर्यादा |
+| `schemes.unknowns.pmksy_pdmc.application_route_not_found` | Where exactly to apply | अर्ज नेमका कुठे करायचा |
+| `schemes.unknowns.mahadbt_mechanization.subsidy_percent_not_published` | How much of the cost the State pays | खर्चाचा किती भाग राज्य देते |
+| `schemes.unknowns.mahadbt_mechanization.portal_reopening_date` | When the farmer portal reopens | शेतकरी पोर्टल कधी पुन्हा सुरू होईल |
+| `schemes.unknowns.pm_kisan.amendments_after_2020_not_checked` | Whether the exclusion list changed after March 2020 | मार्च 2020 नंतर वगळण्याची यादी बदलली का |
+| `schemes.unknowns.pm_kisan.no_application_dates_stated` | Any last date to apply | अर्जाची शेवटची तारीख |
+| `schemes.unknowns.pm_kusum.no_end_date` | When the scheme closes | योजना कधी बंद होते |
+| `schemes.unknowns.pm_kusum.maharashtra_state_share_unknown` | How much Maharashtra adds to the central share | केंद्राच्या वाट्यात महाराष्ट्र किती भर घालते |
+| `schemes.unknowns.pm_kusum.maharashtra_application_route_unknown` | Where in Maharashtra to apply | महाराष्ट्रात अर्ज कुठे करायचा |
+| `schemes.unknowns.pm_kusum.no_per_farmer_limits_stated` | Any limit per farmer | प्रत्येक शेतकऱ्यासाठीची मर्यादा |
+| `schemes.unknowns.pmfby.maharashtra_notified_crops_unknown` | Which crops and areas Maharashtra has notified this season | या हंगामात महाराष्ट्राने कोणती पिके व क्षेत्रे जाहीर केली आहेत |
+| `schemes.unknowns.pmfby.maharashtra_cutoff_dates_unknown` | The last date to enrol in your district | तुमच्या जिल्ह्यात नोंदणीची शेवटची तारीख |
+| `schemes.unknowns.pmfby.sum_insured_unknown` | The insured sum per hectare for your crop | तुमच्या पिकासाठी हेक्टरी विमा रक्कम |
+| `schemes.unknowns.pmfby.insurer_unknown` | Which insurance company covers your district | तुमच्या जिल्ह्यासाठी कोणती विमा कंपनी आहे |
+| `schemes.apply.smam` | Register with Aadhaar on the farm machinery DBT portal | शेती यंत्र डीबीटी पोर्टलवर आधारसह नोंदणी करा |
+| `schemes.apply.pmksy_pdmc` | Through your State agriculture department; MahaDBT lists it for Maharashtra | तुमच्या राज्याच्या कृषी विभागामार्फत; महाराष्ट्रासाठी महाडीबीटीवर ती दिसते |
+| `schemes.apply.mahadbt_mechanization` | On MahaDBT, with your Farmer ID and an OTP | महाडीबीटीवर, तुमचा शेतकरी आयडी आणि ओटीपी वापरून |
+| `schemes.apply.pm_kisan` | On the PM-KISAN portal, the mobile app, or a Common Service Centre | पीएम-किसान पोर्टलवर, मोबाईल अ‍ॅपवर, किंवा आपले सरकार सेवा केंद्रात |
+| `schemes.apply.pm_kusum` | Through the Maharashtra State Implementing Agency, when it opens applications | महाराष्ट्र राज्य अंमलबजावणी यंत्रणेमार्फत, अर्ज सुरू झाल्यावर |
+| `schemes.apply.pmfby` | At your bank, a Common Service Centre, or on the crop insurance portal, before the season's cut-off date | तुमच्या बँकेत, आपले सरकार सेवा केंद्रात, किंवा पीक विमा पोर्टलवर, हंगामाच्या शेवटच्या तारखेपूर्वी |
+| `schemes.groups.emptyEligible` | None yet. Answer the questions on a scheme and this list fills in. | अजून एकही नाही. एखाद्या योजनेवरील प्रश्नांची उत्तरे द्या, म्हणजे ही यादी भरेल. |
+| `schemes.groups.potentially_eligible_one` | You may be eligible for {{count}} scheme | तुम्ही {{count}} योजनेसाठी पात्र असू शकता |
+| `schemes.groups.potentially_eligible_other` | You may be eligible for {{count}} schemes | तुम्ही {{count}} योजनांसाठी पात्र असू शकता |
+| `schemes.groups.more_info_required_one` | {{count}} scheme needs more from you | {{count}} योजनेसाठी तुमच्याकडून आणखी काही हवे आहे |
+| `schemes.groups.more_info_required_other` | {{count}} schemes need more from you | {{count}} योजनांसाठी तुमच्याकडून आणखी काही हवे आहे |
+| `schemes.groups.not_eligible_one` | {{count}} scheme you do not qualify for | {{count}} योजनेसाठी तुम्ही पात्र नाही |
+| `schemes.groups.not_eligible_other` | {{count}} schemes you do not qualify for | {{count}} योजनांसाठी तुम्ही पात्र नाही |
+| `schemes.showNotEligible` | Show these | या दाखवा |
+| `schemes.hideNotEligible` | Hide these | या लपवा |
+| `schemes.gap` | Yours: {{value}} {{unit}}. Scheme limit: {{limit}} {{unit}}. | तुमचे: {{value}} {{unit}}. योजनेची मर्यादा: {{limit}} {{unit}}. |
+| `schemes.gapLabels.operational_area` | Cultivated area | लागवडीखालील क्षेत्र |
+| `schemes.periods.per_year` | a year | वर्षाला |
+| `schemes.benefitValue` | Rs {{value}} {{period}} | {{period}} {{value}} रुपये |
+| `schemes.missingProfile.operational_area` | Your cultivated area is needed | तुमचे लागवडीखालील क्षेत्र हवे आहे |
+| `schemes.missingProfile.farms` | Your farm is not recorded yet | तुमची शेती अजून नोंदलेली नाही |
+| `schemes.fixProfile` | Open your profile | तुमचे प्रोफाइल उघडा |
+| `schemes.addFarm` | Add your farm | तुमची शेती नोंदवा |
+| `schemes.coverage` | {{count}} schemes covered, {{states}} and central, last updated {{date}} | {{count}} योजनांचा समावेश, {{states}} आणि केंद्र, शेवटचे अद्ययावत {{date}} |
+| `schemes.coverageHint` | This is not every scheme in India. The full directory is myScheme. | ही भारतातील सर्व योजनांची यादी नाही. संपूर्ण यादी myScheme वर आहे. |
+| `schemes.coverageLink` | Open myScheme | myScheme उघडा |
+| `schemes.missingAnswers_one` | {{count}} question left to answer | {{count}} प्रश्नाचे उत्तर बाकी |
+| `schemes.missingAnswers_other` | {{count}} questions left to answer | {{count}} प्रश्नांची उत्तरे बाकी |
+| `schemes.newlyEligible_one` | A new scheme has opened for you | तुमच्यासाठी एक नवी योजना उपलब्ध झाली आहे |
+| `schemes.newlyEligible_other` | {{count}} new schemes have opened for you | तुमच्यासाठी {{count}} नव्या योजना उपलब्ध झाल्या आहेत |
+| `schemes.newlyEligibleHint` | Your last answer changed what you qualify for. | तुमच्या शेवटच्या उत्तरामुळे तुम्ही कशासाठी पात्र आहात ते बदलले. |
+| `schemes.dismiss` | Got it | समजले |
+
+### states (1)
+
+| Key | English | Marathi |
+|---|---|---|
+| `states.maharashtra` | Maharashtra | महाराष्ट्र |
+
 ## Hindi (हिन्दी)
 
 ### app (2)
@@ -762,7 +973,7 @@ Strings: 552 per language.
 | `common.close` | Close | बंद करें |
 | `common.back` | Back | वापस |
 
-### nav (15)
+### nav (16)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -781,6 +992,7 @@ Strings: 552 per language.
 | `nav.equipment` | Equipment | उपकरण |
 | `nav.work` | Work | खेती-काम |
 | `nav.residue` | Residue | अवशेष |
+| `nav.schemes` | Schemes | योजनाएँ |
 
 ### auth (19)
 
@@ -845,7 +1057,7 @@ Strings: 552 per language.
 | `welcome.title` | Welcome, {{name}} | स्वागत है, {{name}} |
 | `welcome.body` | Your account is ready. Tools for your role arrive as each AGROVERSE module goes live. | आपका खाता तैयार है। आपकी भूमिका के औज़ार हर AGROVERSE मॉड्यूल के शुरू होने पर मिलेंगे। |
 
-### profile (7)
+### profile (9)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -856,6 +1068,8 @@ Strings: 552 per language.
 | `profile.landArea` | Total land area | कुल भूमि क्षेत्र |
 | `profile.unit` | Unit | इकाई |
 | `profile.saved` | Profile saved. | प्रोफ़ाइल सहेजी गई। |
+| `profile.operationalArea` | Cultivated area (owned plus leased in, minus leased out) | जोता क्षेत्र (मालिकाना जमा पट्टे पर लिया, घटा पट्टे पर दिया) |
+| `profile.operationalAreaHint` | Government size limits are on this, not on the land you own. Leave it blank if you are not sure. | सरकारी क्षेत्र सीमाएँ इसी पर होती हैं, आपकी मालिकाना ज़मीन पर नहीं। निश्चित न हों तो खाली छोड़ें। |
 
 ### farms (31)
 
@@ -1054,13 +1268,15 @@ Strings: 552 per language.
 | `home.stat.visibleFarms` | Farms you can see | दिखने वाले खेत |
 | `home.stat.visibleListings` | Listings you can see | दिखने वाली सूचियाँ |
 
-### units (3)
+### units (5)
 
 | Key | English | Hindi |
 |---|---|---|
 | `units.kg` | kg | किलो |
 | `units.quintal` | quintal | क्विंटल |
 | `units.tonne` | tonne | टन |
+| `units.hectare` | hectare | हेक्टेयर |
+| `units.acre` | acre | एकड़ |
 
 ### market (5)
 
@@ -1425,3 +1641,209 @@ Strings: 552 per language.
 | `residue.quantity` | Quantity | मात्रा |
 | `residue.save` | Save quantity | मात्रा सहेजें |
 | `residue.saved` | Quantity saved | मात्रा सहेजी गई |
+
+### schemes (195)
+
+| Key | English | Hindi |
+|---|---|---|
+| `schemes.title` | Government schemes | सरकारी योजनाएँ |
+| `schemes.subtitle` | What you may qualify for, and what each one needs | आप किसके लिए पात्र हो सकते हैं और हर एक के लिए क्या चाहिए |
+| `schemes.empty` | No schemes recorded yet | अभी कोई योजना दर्ज नहीं है |
+| `schemes.emptyHint` | Schemes are added only after their official document has been read | आधिकारिक दस्तावेज़ पढ़ने के बाद ही योजना जोड़ी जाती है |
+| `schemes.open` | Open | खोलें |
+| `schemes.back` | Back to schemes | योजनाओं पर वापस |
+| `schemes.answerQuestions` | Answer the questions | प्रश्नों के उत्तर दें |
+| `schemes.answerMore` | Answer a few more questions | कुछ और प्रश्नों के उत्तर दें |
+| `schemes.skipForNow` | Skip for now | अभी छोड़ें |
+| `schemes.save` | Save answers | उत्तर सहेजें |
+| `schemes.saved` | Answers saved | उत्तर सहेजे गए |
+| `schemes.questionsTitle` | Your answers | आपके उत्तर |
+| `schemes.questionsIntro` | These are your own answers. Nobody checks them here, and you can change them any time. | ये आपके अपने उत्तर हैं। यहाँ कोई इन्हें नहीं जाँचता, और आप इन्हें कभी भी बदल सकते हैं। |
+| `schemes.answered` | Answered | उत्तर दिया |
+| `schemes.notAnswered` | Not answered | उत्तर नहीं दिया |
+| `schemes.answeredOn` | Answered on {{date}} | {{date}} को उत्तर दिया |
+| `schemes.yes` | Yes | हाँ |
+| `schemes.no` | No | नहीं |
+| `schemes.employment.none` | Nobody | कोई नहीं |
+| `schemes.employment.group_d_mts` | Yes, Group D / Class IV / Multi Tasking Staff only | हाँ, केवल ग्रुप डी / वर्ग चार / बहुउद्देशीय कर्मचारी |
+| `schemes.employment.other` | Yes, some other government or PSU post | हाँ, कोई अन्य सरकारी या सार्वजनिक उपक्रम का पद |
+| `schemes.whatYouNeed` | Documents you will need | ज़रूरी दस्तावेज़ |
+| `schemes.whereToApply` | Where to apply | आवेदन कहाँ करें |
+| `schemes.weDoNotApply` | AGROVERSE does not send your application. You apply on the government portal yourself. | AGROVERSE आपका आवेदन नहीं भेजता। आवेदन आपको स्वयं सरकारी पोर्टल पर करना है। |
+| `schemes.openPortal` | Open the official portal | आधिकारिक पोर्टल खोलें |
+| `schemes.benefit` | What you get | क्या मिलता है |
+| `schemes.whyThis` | Why this answer | यह उत्तर क्यों |
+| `schemes.notKnownHere` | Not known here | यहाँ ज्ञात नहीं |
+| `schemes.notKnownHereHint` | These facts were not in the document we read, so this app does not state them. | हमने जो दस्तावेज़ पढ़ा उसमें ये बातें नहीं थीं, इसलिए यह ऐप इन्हें नहीं बताता। |
+| `schemes.source` | Source | स्रोत |
+| `schemes.readOn` | Read on {{date}} | {{date}} को पढ़ा |
+| `schemes.clause` | Clause: {{clause}} | खंड: {{clause}} |
+| `schemes.level.central` | Central scheme | केंद्र सरकार की योजना |
+| `schemes.level.state` | State scheme | राज्य सरकार की योजना |
+| `schemes.summary.likely_eligible_self_declared` | You look eligible, by your own answers | आपके अपने उत्तरों के अनुसार आप पात्र लगते हैं |
+| `schemes.summary.not_eligible` | You do not qualify for this one | इस योजना के लिए आप पात्र नहीं हैं |
+| `schemes.summary.more_info_needed` | A few answers are still missing | कुछ उत्तर अभी बाकी हैं |
+| `schemes.summary.action_needed` | Nothing stops you — one step is left to do | कुछ नहीं रोकता — एक काम बाकी है |
+| `schemes.warning.self_declared_recovery` | Your answers are not verified. The State checks them. If an answer is wrong, money already paid to you can be recovered later. | आपके उत्तर सत्यापित नहीं हैं। सरकार उन्हें जाँचती है। उत्तर गलत होने पर, मिल चुका पैसा बाद में वापस लिया जा सकता है। |
+| `schemes.warning.incomplete_source` | Some parts of this scheme were not in the document we read. They are listed below as not known. | इस योजना के कुछ हिस्से हमारे पढ़े दस्तावेज़ में नहीं थे। वे नीचे 'ज्ञात नहीं' के रूप में दिए हैं। |
+| `schemes.rules.has_cultivable_land_pass` | You have {{farms}} farm(s) recorded | आपकी {{farms}} खेती दर्ज है |
+| `schemes.rules.has_cultivable_land_unknown` | Add your farm so we can check this | इसे जाँचने के लिए अपनी खेती दर्ज करें |
+| `schemes.rules.operational_area_below_pass` | Your cultivated area of {{area_ha}} ha is under the {{threshold_ha}} ha limit | आपका {{area_ha}} हेक्टेयर जोता क्षेत्र {{threshold_ha}} हेक्टेयर की सीमा के भीतर है |
+| `schemes.rules.operational_area_below_fail` | Your cultivated area of {{area_ha}} ha is over the {{threshold_ha}} ha limit | आपका {{area_ha}} हेक्टेयर जोता क्षेत्र {{threshold_ha}} हेक्टेयर की सीमा से अधिक है |
+| `schemes.rules.operational_area_below_unknown` | This limit of {{threshold_ha}} ha is on the land you actually cultivate, not the land you own. Tell us your cultivated area and we can check it. | यह {{threshold_ha}} हेक्टेयर की सीमा आपकी वास्तव में जोती जाने वाली ज़मीन पर है, मालिकाना ज़मीन पर नहीं। अपना जोता क्षेत्र बताइए, तब हम जाँच सकेंगे। |
+| `schemes.rules.state_allocation_dependent_unknown` | Places under this scheme are given out by the State agency against a quota, so nobody can tell you in advance that you will get one. You may apply. | इस योजना की जगहें राज्य एजेंसी कोटे के अनुसार देती है, इसलिए पहले से कोई नहीं कह सकता कि आपको मिलेगी। आप आवेदन कर सकते हैं। |
+| `schemes.rules.needs_state_notification_unknown` | This depends on the list the State notifies each season. We have not read that list, so we cannot say. | यह राज्य द्वारा हर मौसम में अधिसूचित सूची पर निर्भर है। वह सूची हमने नहीं पढ़ी, इसलिए हम नहीं बता सकते। |
+| `schemes.rules.premium_cap_only_unknown` | Your premium cannot be more than {{cap_percent}}% of the insured sum, but the exact amount depends on the season's rate, which we do not have. | आपका प्रीमियम बीमित राशि के {{cap_percent}}% से अधिक नहीं हो सकता, पर सटीक राशि उस मौसम की दर पर निर्भर है, जो हमारे पास नहीं है। |
+| `schemes.rules.question_missing` | This scheme asks something this app does not yet ask you | यह योजना ऐसा कुछ पूछती है जो यह ऐप अभी आपसे नहीं पूछता |
+| `schemes.agencies.maharashtra_sia` | the Maharashtra State Implementing Agency | महाराष्ट्र राज्य कार्यान्वयन एजेंसी |
+| `schemes.notifications.notified_crop_and_area` | the crops and areas notified for this season | इस मौसम के लिए अधिसूचित फसलें और क्षेत्र |
+| `schemes.questions.institutional_holder` | Is this land held by an institution - a trust, society, company or temple - rather than by you or your family? | क्या यह ज़मीन आपके या आपके परिवार के नाम पर न होकर किसी संस्था - ट्रस्ट, सोसायटी, कंपनी या मंदिर - के नाम पर है? |
+| `schemes.questions.institutional_holder_help` | Land in the name of an organisation is not eligible, even if you farm it. | संस्था के नाम की ज़मीन पात्र नहीं है, भले ही आप उसे जोतते हों। |
+| `schemes.questions.institutional_holder_pass` | The land is not held by an institution | ज़मीन संस्था के नाम पर नहीं है |
+| `schemes.questions.institutional_holder_fail` | Land held by an institution is excluded | संस्था के नाम की ज़मीन बाहर रखी जाती है |
+| `schemes.questions.institutional_holder_unknown` | Tell us whether the land is held by an institution | बताइए कि ज़मीन संस्था के नाम पर है या नहीं |
+| `schemes.questions.family_political_office` | Do you, your spouse, or any minor child in your family hold, or have you ever held, a post such as MP, MLA, MLC, Minister, Mayor or District Panchayat Chairperson? | क्या आप, आपके पति या पत्नी, या आपके परिवार का कोई नाबालिग बच्चा सांसद, विधायक, विधान परिषद सदस्य, मंत्री, महापौर या ज़िला पंचायत अध्यक्ष जैसे पद पर हैं, या कभी रहे हैं? |
+| `schemes.questions.family_political_office_help` | Past holders count, not only present ones. | केवल वर्तमान नहीं, पूर्व पदाधिकारी भी इसमें आते हैं। |
+| `schemes.questions.family_political_office_pass` | Nobody in the family holds such a post | परिवार में कोई ऐसे पद पर नहीं है |
+| `schemes.questions.family_political_office_fail` | A family member holds or held such a post, which is excluded | परिवार का एक सदस्य ऐसे पद पर है या था, इसलिए बाहर रखा जाता है |
+| `schemes.questions.family_political_office_unknown` | Tell us whether anyone in the family holds such a post | बताइए कि परिवार में कोई ऐसे पद पर है या नहीं |
+| `schemes.questions.family_govt_employment` | Does anyone in your family - you, your spouse, or a minor child - work, or did they work, for the Central or State Government, a public sector undertaking, or a local body? | क्या आपके परिवार में कोई - आप, आपके पति या पत्नी, या नाबालिग बच्चा - केंद्र या राज्य सरकार, सार्वजनिक उपक्रम, या स्थानीय निकाय में काम करता है, या करता था? |
+| `schemes.questions.family_govt_employment_help` | Group D, Class IV and Multi Tasking Staff are allowed. Choose that option if it applies - it does not disqualify you. | ग्रुप डी, वर्ग चार और बहुउद्देशीय कर्मचारी को अनुमति है। लागू हो तो वही विकल्प चुनें - इससे आप अपात्र नहीं होते। |
+| `schemes.questions.family_govt_employment_pass` | No disqualifying government post in the family | परिवार में अपात्र करने वाला सरकारी पद नहीं |
+| `schemes.questions.family_govt_employment_fail` | A family member holds a government or public sector post, which is excluded | परिवार का एक सदस्य सरकारी या सार्वजनिक उपक्रम के पद पर है, इसलिए बाहर रखा जाता है |
+| `schemes.questions.family_govt_employment_unknown` | Tell us about government work in the family | परिवार में सरकारी नौकरी के बारे में बताइए |
+| `schemes.questions.family_pension_10k` | Does anyone in your family - you, your spouse, or a minor child - receive a government pension of Rs 10,000 a month or more? | क्या आपके परिवार में किसी को - आपको, आपके पति या पत्नी को, या नाबालिग बच्चे को - हर महीने दस हज़ार रुपये या उससे अधिक सरकारी पेंशन मिलती है? |
+| `schemes.questions.family_pension_10k_help` | Pensions of Group D, Class IV and Multi Tasking Staff do not count. | ग्रुप डी, वर्ग चार और बहुउद्देशीय कर्मचारियों की पेंशन इसमें नहीं गिनी जाती। |
+| `schemes.questions.family_pension_10k_pass` | No such pension in the family | परिवार में ऐसी पेंशन नहीं |
+| `schemes.questions.family_pension_10k_fail` | A pension of Rs 10,000 a month or more in the family is excluded | परिवार में दस हज़ार रुपये महीना या अधिक पेंशन बाहर रखी जाती है |
+| `schemes.questions.family_pension_10k_unknown` | Tell us about pensions in the family | परिवार में पेंशन के बारे में बताइए |
+| `schemes.questions.family_income_tax` | Did you, your spouse, or any minor child in your family pay income tax last year? | क्या आपने, आपके पति या पत्नी ने, या आपके परिवार के किसी नाबालिग बच्चे ने पिछले साल आयकर भरा? |
+| `schemes.questions.family_income_tax_help` | This is the single most common reason money is recovered later. Answer carefully. | पैसा बाद में वापस लिए जाने का यही सबसे बड़ा कारण है। ध्यान से उत्तर दें। |
+| `schemes.questions.family_income_tax_pass` | Nobody in the family paid income tax last year | परिवार में किसी ने पिछले साल आयकर नहीं भरा |
+| `schemes.questions.family_income_tax_fail` | A family member paid income tax last year, which is excluded | परिवार के एक सदस्य ने पिछले साल आयकर भरा, इसलिए बाहर रखा जाता है |
+| `schemes.questions.family_income_tax_unknown` | Tell us about income tax in the family | परिवार में आयकर के बारे में बताइए |
+| `schemes.questions.family_registered_professional` | Is anyone in your family - you, your spouse, or a minor child - a registered doctor, engineer, lawyer, chartered accountant or architect in practice? | क्या आपके परिवार में कोई - आप, आपके पति या पत्नी, या नाबालिग बच्चा - पंजीकृत डॉक्टर, इंजीनियर, वकील, चार्टर्ड अकाउंटेंट या वास्तुकार के रूप में काम करता है? |
+| `schemes.questions.family_registered_professional_help` | Only those registered with a professional body and actually practising. | केवल वे जो पेशेवर संस्था में पंजीकृत हैं और वास्तव में काम कर रहे हैं। |
+| `schemes.questions.family_registered_professional_pass` | No practising registered professional in the family | परिवार में कोई कार्यरत पंजीकृत पेशेवर नहीं |
+| `schemes.questions.family_registered_professional_fail` | A practising registered professional in the family is excluded | परिवार में कार्यरत पंजीकृत पेशेवर बाहर रखा जाता है |
+| `schemes.questions.family_registered_professional_unknown` | Tell us about registered professionals in the family | परिवार में पंजीकृत पेशेवरों के बारे में बताइए |
+| `schemes.questions.family_nri` | Is anyone in your family - you, your spouse, or a minor child - a Non-Resident Indian under the Income Tax Act? | क्या आपके परिवार में कोई - आप, आपके पति या पत्नी, या नाबालिग बच्चा - आयकर अधिनियम के अनुसार अनिवासी भारतीय है? |
+| `schemes.questions.family_nri_help` | This applies to farmers being newly added to the scheme portal. | यह योजना पोर्टल पर नए जोड़े जा रहे किसानों पर लागू है। |
+| `schemes.questions.family_nri_pass` | Nobody in the family is a Non-Resident Indian | परिवार में कोई अनिवासी भारतीय नहीं |
+| `schemes.questions.family_nri_fail` | A Non-Resident Indian in the family is excluded | परिवार में अनिवासी भारतीय बाहर रखा जाता है |
+| `schemes.questions.family_nri_unknown` | Tell us whether anyone in the family is a Non-Resident Indian | बताइए कि परिवार में कोई अनिवासी भारतीय है या नहीं |
+| `schemes.questions.land_record_seeded` | Has your land record been entered on the scheme portal? | क्या आपका भूमि रिकॉर्ड योजना पोर्टल पर दर्ज हो चुका है? |
+| `schemes.questions.land_record_seeded_help` | Your talathi or the Common Service Centre can do this if it is not done. | न हुआ हो तो आपके पटवारी या कॉमन सर्विस सेंटर यह कर सकते हैं। |
+| `schemes.questions.land_record_seeded_pass` | Land record entered on the portal | भूमि रिकॉर्ड पोर्टल पर दर्ज है |
+| `schemes.questions.land_record_seeded_fail` | Get your land record entered on the portal first | पहले अपना भूमि रिकॉर्ड पोर्टल पर दर्ज कराइए |
+| `schemes.questions.land_record_seeded_unknown` | Tell us whether your land record is on the portal | बताइए कि आपका भूमि रिकॉर्ड पोर्टल पर है या नहीं |
+| `schemes.questions.aadhaar_seeded_bank` | Is your bank account linked to your Aadhaar? | क्या आपका बैंक खाता आधार से जुड़ा है? |
+| `schemes.questions.aadhaar_seeded_bank_help` | Scheme money is sent only to an Aadhaar-linked account. Your bank branch can link it. | योजना का पैसा केवल आधार से जुड़े खाते में आता है। आपकी बैंक शाखा इसे जोड़ सकती है। |
+| `schemes.questions.aadhaar_seeded_bank_pass` | Bank account is linked to Aadhaar | बैंक खाता आधार से जुड़ा है |
+| `schemes.questions.aadhaar_seeded_bank_fail` | Link your bank account to Aadhaar first | पहले अपना बैंक खाता आधार से जोड़िए |
+| `schemes.questions.aadhaar_seeded_bank_unknown` | Tell us whether your bank account is linked to Aadhaar | बताइए कि आपका बैंक खाता आधार से जुड़ा है या नहीं |
+| `schemes.questions.ekyc_done` | Have you completed e-KYC for the scheme? | क्या आपने योजना के लिए ई-केवाईसी पूरी की है? |
+| `schemes.questions.ekyc_done_help` | It can be done by OTP on the portal, or at a Common Service Centre. | यह पोर्टल पर ओटीपी से या कॉमन सर्विस सेंटर पर की जा सकती है। |
+| `schemes.questions.ekyc_done_pass` | e-KYC is complete | ई-केवाईसी पूरी है |
+| `schemes.questions.ekyc_done_fail` | Complete your e-KYC first | पहले अपनी ई-केवाईसी पूरी कीजिए |
+| `schemes.questions.ekyc_done_unknown` | Tell us whether your e-KYC is complete | बताइए कि आपकी ई-केवाईसी पूरी है या नहीं |
+| `schemes.questions.tenant_or_sharecropper_documents` | Do you have the land papers for the field you want to insure - a 7/12 extract, or a written tenancy or sharecropping agreement? | जिस खेत का बीमा कराना है उसके कागज़ आपके पास हैं - सात-बारह उतारा, या लिखित काश्तकारी या बटाई का करार? |
+| `schemes.questions.tenant_or_sharecropper_documents_help` | Tenants and sharecroppers are covered, but the agreement must be on paper. | काश्तकार और बटाईदार भी शामिल हैं, पर करार कागज़ पर होना चाहिए। |
+| `schemes.questions.tenant_or_sharecropper_documents_pass` | You have the land papers | आपके पास ज़मीन के कागज़ हैं |
+| `schemes.questions.tenant_or_sharecropper_documents_fail` | Get the land papers or a written agreement first | पहले ज़मीन के कागज़ या लिखित करार लीजिए |
+| `schemes.questions.tenant_or_sharecropper_documents_unknown` | Tell us whether you have the land papers | बताइए कि आपके पास ज़मीन के कागज़ हैं या नहीं |
+| `schemes.documents.aadhaar` | Aadhaar card | आधार कार्ड |
+| `schemes.documents.land_record` | Land record | भूमि रिकॉर्ड |
+| `schemes.documents.seven_twelve` | 7/12 extract | सात-बारह उतारा |
+| `schemes.documents.eight_a` | 8-A extract | आठ-अ उतारा |
+| `schemes.documents.photo` | Passport photo | पासपोर्ट फोटो |
+| `schemes.documents.bank_passbook` | Bank passbook copy | बैंक पासबुक की प्रति |
+| `schemes.documents.id_proof` | Identity proof | पहचान पत्र |
+| `schemes.documents.caste` | Caste certificate, if you are claiming that category | यदि आप उस वर्ग का दावा कर रहे हैं तो जाति प्रमाणपत्र |
+| `schemes.documents.quotation` | Quotation and testing certificate for the machine | मशीन का कोटेशन और परीक्षण प्रमाणपत्र |
+| `schemes.documents.self_declaration` | Self declaration | स्वघोषणा पत्र |
+| `schemes.documents.land_record_or_tenancy` | Land record, or a written tenancy or sharecropping agreement | भूमि रिकॉर्ड, या लिखित काश्तकारी अथवा बटाई करार |
+| `schemes.documents.sowing_declaration` | Declaration of the crop sown | बोई गई फसल की घोषणा |
+| `schemes.names.smam` | Farm machinery subsidy (SMAM) | कृषि यंत्र सब्सिडी (SMAM) |
+| `schemes.names.pmksy_pdmc` | Drip and sprinkler subsidy (Per Drop More Crop) | ड्रिप और स्प्रिंकलर सब्सिडी (पर ड्रॉप मोर क्रॉप) |
+| `schemes.names.mahadbt_mechanization` | Maharashtra farm mechanization (MahaDBT) | महाराष्ट्र कृषि यंत्रीकरण (महाडीबीटी) |
+| `schemes.names.pm_kisan` | PM-KISAN income support | पीएम-किसान आय सहायता |
+| `schemes.names.pm_kusum` | PM-KUSUM solar pumps and plants | पीएम-कुसुम सौर पंप और संयंत्र |
+| `schemes.names.pmfby` | PMFBY crop insurance | पीएमएफबीवाई फसल बीमा |
+| `schemes.summaries.smam` | Part of the cost of a tractor or farm machine, paid by the government | ट्रैक्टर या कृषि यंत्र की लागत का कुछ हिस्सा सरकार देती है |
+| `schemes.summaries.pmksy_pdmc` | Part of the cost of micro irrigation, paid by the government | सूक्ष्म सिंचाई की लागत का कुछ हिस्सा सरकार देती है |
+| `schemes.summaries.mahadbt_mechanization` | The State's own machinery subsidy, applied for on MahaDBT | राज्य की अपनी यंत्र सब्सिडी, महाडीबीटी पर आवेदन |
+| `schemes.summaries.pm_kisan` | Rs 6,000 a year, paid straight into your bank account in three parts | साल में छह हज़ार रुपये, तीन किस्तों में सीधे आपके बैंक खाते में |
+| `schemes.summaries.pm_kusum` | Help with a solar irrigation pump, or with solarising the pump you already have | सौर सिंचाई पंप के लिए, या आपके मौजूदा पंप को सौर ऊर्जा पर लाने के लिए मदद |
+| `schemes.summaries.pmfby` | Insurance against crop loss, with most of the premium paid by the government | फसल नुकसान के विरुद्ध बीमा, अधिकांश प्रीमियम सरकार भरती है |
+| `schemes.benefits.smam.rate_small_marginal` | 50% of the machine cost for small and marginal farmers, farmers from Scheduled Castes and Tribes, and women farmers | छोटे और सीमांत किसानों, अनुसूचित जाति व जनजाति के किसानों और महिला किसानों को मशीन की लागत का 50% |
+| `schemes.benefits.smam.rate_other` | 40% of the machine cost for all other farmers | बाकी सभी किसानों को मशीन की लागत का 40% |
+| `schemes.benefits.smam.machine_ceiling_annexure` | Each machine has its own maximum, listed in the guideline's annexure | हर मशीन की अपनी अधिकतम सीमा है, जो दिशानिर्देश के परिशिष्ट में है |
+| `schemes.benefits.pmksy_pdmc.rate_small_marginal_55` | 55% for small and marginal farmers | छोटे और सीमांत किसानों को 55% |
+| `schemes.benefits.pmksy_pdmc.rate_other_45` | 45% for all other farmers | बाकी सभी किसानों को 45% |
+| `schemes.benefits.pmksy_pdmc.unit_cost_ceilings` | Maximum amounts depend on the crop spacing | अधिकतम राशि फसल की दूरी पर निर्भर है |
+| `schemes.benefits.mahadbt_mechanization.one_component_only` | Subsidy for one item only - either a tractor or an implement, not both | सब्सिडी केवल एक चीज़ के लिए - ट्रैक्टर या उपकरण, दोनों नहीं |
+| `schemes.benefits.mahadbt_mechanization.ten_year_repeat_bar` | Once you take an item, you cannot apply for the same one again for ten years | एक बार कोई चीज़ लेने के बाद वही दस साल तक दोबारा नहीं माँगी जा सकती |
+| `schemes.benefits.pm_kisan.rs_6000_three_instalments` | Rs 6,000 a year in three instalments of Rs 2,000 | साल में छह हज़ार रुपये, दो हज़ार की तीन किस्तों में |
+| `schemes.benefits.pm_kisan.dbt_to_aadhaar_seeded_account` | Paid directly into an Aadhaar-linked bank account | आधार से जुड़े बैंक खाते में सीधे जमा |
+| `schemes.benefits.pm_kusum.component_a` | Component A: a solar plant of up to 2 MW on your own land, with the power bought by the distribution company | घटक ए: आपकी ज़मीन पर दो मेगावाट तक का सौर संयंत्र, बिजली वितरण कंपनी खरीदती है |
+| `schemes.benefits.pm_kusum.component_b` | Component B: a stand-alone solar irrigation pump | घटक बी: स्वतंत्र सौर सिंचाई पंप |
+| `schemes.benefits.pm_kusum.component_c` | Component C: solar power for a pump already on the grid | घटक सी: बिजली से जुड़े पंप के लिए सौर ऊर्जा |
+| `schemes.benefits.pm_kusum.cfa_30_or_50` | The centre pays 30% of the benchmark cost, or 50% in the North Eastern and hill states | केंद्र सरकार मानक लागत का 30% देता है, पूर्वोत्तर और पहाड़ी राज्यों में 50% |
+| `schemes.benefits.pmfby.yield_loss_cover` | Covers yield loss from drought, flood, pests, disease, storm, hail and lightning fire | सूखा, बाढ़, कीट, रोग, तूफान, ओलावृष्टि और बिजली से लगी आग से हुआ उपज नुकसान शामिल |
+| `schemes.benefits.pmfby.optional_addons` | Your State may add cover for prevented sowing, mid-season loss, post-harvest loss and local calamities | आपका राज्य बुवाई न होने, मौसम के बीच नुकसान, कटाई के बाद नुकसान और स्थानीय आपदा के लिए अतिरिक्त कवर जोड़ सकता है |
+| `schemes.benefits.pmfby.premium_caps` | You pay at most 2% of the insured sum for kharif food and oilseed crops, 1.5% for rabi, and 5% for commercial and horticultural crops - or the season's rate, whichever is lower | खरीफ अनाज और तिलहन फसलों के लिए बीमित राशि का अधिकतम 2%, रबी के लिए 1.5%, और वाणिज्यिक व बागवानी फसलों के लिए 5% - या उस मौसम की दर, जो कम हो |
+| `schemes.unknowns.smam.machine_ceilings_not_transcribed` | The per-machine maximum amounts | हर मशीन के लिए अधिकतम राशि |
+| `schemes.unknowns.smam.no_closing_date` | The last date to apply | आवेदन की अंतिम तिथि |
+| `schemes.unknowns.smam.threshold_not_stated` | The exact land limit used for the higher rate | अधिक दर के लिए प्रयुक्त सटीक भूमि सीमा |
+| `schemes.unknowns.pmksy_pdmc.application_route_not_found` | Where exactly to apply | आवेदन ठीक कहाँ करना है |
+| `schemes.unknowns.mahadbt_mechanization.subsidy_percent_not_published` | How much of the cost the State pays | लागत का कितना हिस्सा राज्य देता है |
+| `schemes.unknowns.mahadbt_mechanization.portal_reopening_date` | When the farmer portal reopens | किसान पोर्टल कब फिर खुलेगा |
+| `schemes.unknowns.pm_kisan.amendments_after_2020_not_checked` | Whether the exclusion list changed after March 2020 | क्या मार्च 2020 के बाद बहिष्करण सूची बदली |
+| `schemes.unknowns.pm_kisan.no_application_dates_stated` | Any last date to apply | आवेदन की अंतिम तिथि |
+| `schemes.unknowns.pm_kusum.no_end_date` | When the scheme closes | योजना कब बंद होती है |
+| `schemes.unknowns.pm_kusum.maharashtra_state_share_unknown` | How much Maharashtra adds to the central share | केंद्र के हिस्से में महाराष्ट्र कितना जोड़ता है |
+| `schemes.unknowns.pm_kusum.maharashtra_application_route_unknown` | Where in Maharashtra to apply | महाराष्ट्र में आवेदन कहाँ करना है |
+| `schemes.unknowns.pm_kusum.no_per_farmer_limits_stated` | Any limit per farmer | प्रति किसान कोई सीमा |
+| `schemes.unknowns.pmfby.maharashtra_notified_crops_unknown` | Which crops and areas Maharashtra has notified this season | इस मौसम में महाराष्ट्र ने कौन सी फसलें और क्षेत्र अधिसूचित किए हैं |
+| `schemes.unknowns.pmfby.maharashtra_cutoff_dates_unknown` | The last date to enrol in your district | आपके ज़िले में नामांकन की अंतिम तिथि |
+| `schemes.unknowns.pmfby.sum_insured_unknown` | The insured sum per hectare for your crop | आपकी फसल के लिए प्रति हेक्टेयर बीमित राशि |
+| `schemes.unknowns.pmfby.insurer_unknown` | Which insurance company covers your district | आपके ज़िले के लिए कौन सी बीमा कंपनी है |
+| `schemes.apply.smam` | Register with Aadhaar on the farm machinery DBT portal | कृषि यंत्र डीबीटी पोर्टल पर आधार के साथ पंजीकरण करें |
+| `schemes.apply.pmksy_pdmc` | Through your State agriculture department; MahaDBT lists it for Maharashtra | अपने राज्य के कृषि विभाग के माध्यम से; महाराष्ट्र के लिए महाडीबीटी पर दर्ज है |
+| `schemes.apply.mahadbt_mechanization` | On MahaDBT, with your Farmer ID and an OTP | महाडीबीटी पर, अपने किसान आईडी और ओटीपी से |
+| `schemes.apply.pm_kisan` | On the PM-KISAN portal, the mobile app, or a Common Service Centre | पीएम-किसान पोर्टल पर, मोबाइल ऐप पर, या कॉमन सर्विस सेंटर पर |
+| `schemes.apply.pm_kusum` | Through the Maharashtra State Implementing Agency, when it opens applications | महाराष्ट्र राज्य कार्यान्वयन एजेंसी के माध्यम से, जब आवेदन खुलें |
+| `schemes.apply.pmfby` | At your bank, a Common Service Centre, or on the crop insurance portal, before the season's cut-off date | अपने बैंक में, कॉमन सर्विस सेंटर पर, या फसल बीमा पोर्टल पर, मौसम की अंतिम तिथि से पहले |
+| `schemes.groups.emptyEligible` | None yet. Answer the questions on a scheme and this list fills in. | अभी कोई नहीं। किसी योजना के प्रश्नों के उत्तर दें, तो यह सूची भर जाएगी। |
+| `schemes.groups.potentially_eligible_one` | You may be eligible for {{count}} scheme | आप {{count}} योजना के लिए पात्र हो सकते हैं |
+| `schemes.groups.potentially_eligible_other` | You may be eligible for {{count}} schemes | आप {{count}} योजनाओं के लिए पात्र हो सकते हैं |
+| `schemes.groups.more_info_required_one` | {{count}} scheme needs more from you | {{count}} योजना के लिए आपसे कुछ और चाहिए |
+| `schemes.groups.more_info_required_other` | {{count}} schemes need more from you | {{count}} योजनाओं के लिए आपसे कुछ और चाहिए |
+| `schemes.groups.not_eligible_one` | {{count}} scheme you do not qualify for | {{count}} योजना के लिए आप पात्र नहीं हैं |
+| `schemes.groups.not_eligible_other` | {{count}} schemes you do not qualify for | {{count}} योजनाओं के लिए आप पात्र नहीं हैं |
+| `schemes.showNotEligible` | Show these | ये दिखाएँ |
+| `schemes.hideNotEligible` | Hide these | ये छिपाएँ |
+| `schemes.gap` | Yours: {{value}} {{unit}}. Scheme limit: {{limit}} {{unit}}. | आपका: {{value}} {{unit}}. योजना की सीमा: {{limit}} {{unit}}. |
+| `schemes.gapLabels.operational_area` | Cultivated area | जोता क्षेत्र |
+| `schemes.periods.per_year` | a year | साल में |
+| `schemes.benefitValue` | Rs {{value}} {{period}} | {{period}} {{value}} रुपये |
+| `schemes.missingProfile.operational_area` | Your cultivated area is needed | आपका जोता क्षेत्र चाहिए |
+| `schemes.missingProfile.farms` | Your farm is not recorded yet | आपकी खेती अभी दर्ज नहीं है |
+| `schemes.fixProfile` | Open your profile | अपना प्रोफ़ाइल खोलें |
+| `schemes.addFarm` | Add your farm | अपनी खेती दर्ज करें |
+| `schemes.coverage` | {{count}} schemes covered, {{states}} and central, last updated {{date}} | {{count}} योजनाएँ शामिल, {{states}} और केंद्र, अंतिम अद्यतन {{date}} |
+| `schemes.coverageHint` | This is not every scheme in India. The full directory is myScheme. | यह भारत की सभी योजनाओं की सूची नहीं है। पूरी सूची myScheme पर है। |
+| `schemes.coverageLink` | Open myScheme | myScheme खोलें |
+| `schemes.missingAnswers_one` | {{count}} question left to answer | {{count}} प्रश्न का उत्तर बाकी |
+| `schemes.missingAnswers_other` | {{count}} questions left to answer | {{count}} प्रश्नों के उत्तर बाकी |
+| `schemes.newlyEligible_one` | A new scheme has opened for you | आपके लिए एक नई योजना उपलब्ध हुई है |
+| `schemes.newlyEligible_other` | {{count}} new schemes have opened for you | आपके लिए {{count}} नई योजनाएँ उपलब्ध हुई हैं |
+| `schemes.newlyEligibleHint` | Your last answer changed what you qualify for. | आपके पिछले उत्तर से बदल गया कि आप किसके लिए पात्र हैं। |
+| `schemes.dismiss` | Got it | समझ गए |
+
+### states (1)
+
+| Key | English | Hindi |
+|---|---|---|
+| `states.maharashtra` | Maharashtra | महाराष्ट्र |
