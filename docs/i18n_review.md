@@ -148,7 +148,7 @@ Strings: 753 per language.
 | `profile.landArea` | Total land area | एकूण जमीन क्षेत्र |
 | `profile.unit` | Unit | एकक |
 | `profile.saved` | Profile saved. | प्रोफाइल जतन झाली. |
-| `profile.operationalArea` | Cultivated area (owned plus leased in, minus leased out) | लागवडीखालील क्षेत्र (मालकीचे अधिक कराराने घेतलेले, वजा कराराने दिलेले) |
+| `profile.operationalArea` | Cultivated area (owned plus leased in, minus leased out) | लागवडीखालील क्षेत्र (मालकीची जमीन + भाडेतत्त्वावर घेतलेली जमीन − भाडेतत्त्वावर दिलेली जमीन) |
 | `profile.operationalAreaHint` | Government size limits are on this, not on the land you own. Leave it blank if you are not sure. | सरकारी क्षेत्र मर्यादा यावर असतात, तुमच्या मालकीच्या जमिनीवर नाही. खात्री नसल्यास रिकामे ठेवा. |
 
 ### farms (31)
@@ -228,7 +228,7 @@ Strings: 753 per language.
 | `listings.empty` | No listings yet. | अजून कोणतीही नोंद नाही. |
 | `listings.crop` | Crop | पीक |
 | `listings.allCrops` | All crops | सर्व पिके |
-| `listings.grade` | Grade | प्रत |
+| `listings.grade` | Grade | प्रतवारी |
 | `listings.gradeN` | Grade {{g}} | प्रत {{g}} |
 | `listings.quantity` | Quantity | प्रमाण |
 | `listings.unit` | Unit | एकक |
@@ -242,7 +242,7 @@ Strings: 753 per language.
 | `listings.availableQty` | {{qty}} {{unit}} available | {{qty}} {{unit}} उपलब्ध |
 | `listings.pricePer` | ₹{{price}} per {{unit}} | ₹{{price}} प्रति {{unit}} |
 | `listings.farmer` | Farmer | शेतकरी |
-| `listings.publish` | Publish | प्रसिद्ध करा |
+| `listings.publish` | Publish | विक्रीसाठी उपलब्ध करा |
 | `listings.close` | Close listing | नोंद बंद करा |
 | `listings.orderQty` | Quantity to order | ऑर्डरचे प्रमाण |
 | `listings.placeOrder` | Place order | ऑर्डर द्या |
@@ -267,7 +267,7 @@ Strings: 753 per language.
 | Key | English | Marathi |
 |---|---|---|
 | `orders.title` | Orders | ऑर्डर |
-| `orders.empty` | No orders yet. | अजून कोणताही ऑर्डर नाही. |
+| `orders.empty` | No orders yet. | अजून एकही ऑर्डर नाही. |
 | `orders.buyer` | Buyer | खरेदीदार |
 | `orders.total` | Total | एकूण |
 | `orders.view` | View | पहा |
@@ -373,7 +373,7 @@ Strings: 753 per language.
 | Key | English | Marathi |
 |---|---|---|
 | `payments.title` | Payment | पेमेंट |
-| `payments.manualNote` | Payments are paid directly between you and the other side. Here you only keep a record. | पेमेंट थेट एकमेकांत केले जाते. इथे फक्त त्याची नोंद ठेवली जाते. |
+| `payments.manualNote` | Payments are paid directly between you and the other side. Here you only keep a record. | पेमेंटची देवाणघेवाण तुमच्यात आणि समोरच्या व्यक्तीत थेट होते. येथे तुम्ही फक्त त्याची नोंद ठेवता. |
 | `payments.record` | Record a payment | पेमेंट नोंदवा |
 | `payments.amount` | Amount (₹) | रक्कम (₹) |
 | `payments.remaining` | Still to record: ₹{{amount}} | नोंदवायचे बाकी: ₹{{amount}} |
@@ -398,7 +398,7 @@ Strings: 753 per language.
 | Key | English | Marathi |
 |---|---|---|
 | `offers.title` | Offers | प्रस्ताव |
-| `offers.explain` | Offers go back and forth: one side proposes, the other accepts or answers with a new price. | प्रस्ताव पुढे-मागे चालतात: एक बाजू प्रस्ताव देते, दुसरी स्वीकारते किंवा नवा भाव सांगते. |
+| `offers.explain` | Offers go back and forth: one side proposes, the other accepts or answers with a new price. | दोन्ही बाजूंमध्ये प्रस्तावांची देवाणघेवाण होते. एक बाजू प्रस्ताव देते आणि दुसरी तो स्वीकारते किंवा नवीन भाव सुचवते. |
 | `offers.empty` | No offers yet. | अजून कोणताही प्रस्ताव नाही. |
 | `offers.emptyHint` | Offers you send or receive will show here. | तुम्ही पाठवलेले किंवा मिळालेले प्रस्ताव इथे दिसतील. |
 | `offers.make` | Make an offer | प्रस्ताव द्या |
@@ -441,7 +441,7 @@ Strings: 753 per language.
 | `requirements.cancelled` | Need cancelled | गरज रद्द केली |
 | `requirements.cancel` | Cancel need | गरज रद्द करा |
 | `requirements.maxPrice` | Highest price per unit (₹) | कमाल भाव प्रति एकक (₹) |
-| `requirements.minGrade` | Lowest grade | किमान प्रत |
+| `requirements.minGrade` | Lowest grade | किमान प्रतवारी |
 | `requirements.neededBy` | Needed by | केव्हापर्यंत हवे |
 | `requirements.radius` | Search radius (km) | शोध त्रिज्या (किमी) |
 | `requirements.summary` | Up to ₹{{price}} · grade {{grade}} or better · by {{date}} · within {{km}} km | ₹{{price}} पर्यंत · प्रत {{grade}} किंवा चांगली · {{date}} पर्यंत · {{km}} किमी आत |
@@ -1015,7 +1015,7 @@ Strings: 753 per language.
 | `auth.goLogin` | Sign in | साइन इन करें |
 | `auth.devOtpHint` | Development: the code is printed in the backend console. | डेवलपमेंट: कोड बैकएंड कंसोल में छपता है। |
 | `auth.changeNumber` | Use a different number | दूसरा नंबर इस्तेमाल करें |
-| `auth.welcome` | Welcome to your farm market | आपके खेत के बाज़ार में स्वागत है |
+| `auth.welcome` | Welcome to your farm market | किसान बाज़ार में आपका स्वागत है |
 | `auth.step` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
 
 ### roles (8)
@@ -1027,7 +1027,7 @@ Strings: 753 per language.
 | `roles.agri_buyer` | Agricultural buyer | कृषि खरीदार |
 | `roles.industrial_buyer` | Industrial buyer | औद्योगिक खरीदार |
 | `roles.machinery_provider` | Machinery provider | मशीनरी प्रदाता |
-| `roles.labour_provider` | Labour provider | श्रम प्रदाता |
+| `roles.labour_provider` | Labour provider | मज़दूर उपलब्ध कराने वाला |
 | `roles.scheme_admin` | Scheme administrator | योजना प्रशासक |
 | `roles.platform_admin` | Platform administrator | प्लेटफ़ॉर्म प्रशासक |
 
@@ -1055,7 +1055,7 @@ Strings: 753 per language.
 | Key | English | Hindi |
 |---|---|---|
 | `welcome.title` | Welcome, {{name}} | स्वागत है, {{name}} |
-| `welcome.body` | Your account is ready. Tools for your role arrive as each AGROVERSE module goes live. | आपका खाता तैयार है। आपकी भूमिका के औज़ार हर AGROVERSE मॉड्यूल के शुरू होने पर मिलेंगे। |
+| `welcome.body` | Your account is ready. Tools for your role arrive as each AGROVERSE module goes live. | आपका खाता तैयार है। आपकी भूमिका से जुड़ी सुविधाएँ हर AGROVERSE मॉड्यूल के शुरू होने पर मिलेंगी। |
 
 ### profile (9)
 
@@ -1068,7 +1068,7 @@ Strings: 753 per language.
 | `profile.landArea` | Total land area | कुल भूमि क्षेत्र |
 | `profile.unit` | Unit | इकाई |
 | `profile.saved` | Profile saved. | प्रोफ़ाइल सहेजी गई। |
-| `profile.operationalArea` | Cultivated area (owned plus leased in, minus leased out) | जोता क्षेत्र (मालिकाना जमा पट्टे पर लिया, घटा पट्टे पर दिया) |
+| `profile.operationalArea` | Cultivated area (owned plus leased in, minus leased out) | खेती के अंतर्गत क्षेत्रफल (मालिकाना जमीन + पट्टे पर ली गई जमीन − पट्टे पर दी गई जमीन) |
 | `profile.operationalAreaHint` | Government size limits are on this, not on the land you own. Leave it blank if you are not sure. | सरकारी क्षेत्र सीमाएँ इसी पर होती हैं, आपकी मालिकाना ज़मीन पर नहीं। निश्चित न हों तो खाली छोड़ें। |
 
 ### farms (31)
@@ -1078,7 +1078,7 @@ Strings: 753 per language.
 | `farms.title` | Farms | खेत |
 | `farms.empty` | No farms to show yet. | अभी दिखाने के लिए कोई खेत नहीं। |
 | `farms.add` | Add a farm | खेत जोड़ें |
-| `farms.edit` | Edit farm | खेत बदलें |
+| `farms.edit` | Edit farm | खेत की जानकारी बदलें |
 | `farms.name` | Farm name | खेत का नाम |
 | `farms.area` | Area | क्षेत्रफल |
 | `farms.unit` | Unit | इकाई |
@@ -1403,11 +1403,11 @@ Strings: 753 per language.
 | `lots.create` | New lot | नया लॉट |
 | `lots.created` | Lot created | लॉट बना |
 | `lots.lotTitle` | Lot name | लॉट का नाम |
-| `lots.addListing` | Add a listing | सूची जोड़ें |
+| `lots.addListing` | Add a listing | उपज की लिस्टिंग जोड़ें |
 | `lots.oneLotRule` | A listing can be in only one open lot at a time. | एक सूची एक समय में केवल एक खुले लॉट में हो सकती है। |
 | `lots.noListings` | No suitable listings. | कोई उपयुक्त सूची नहीं है। |
 | `lots.noListingsHint` | Needs an open listing of the same crop and unit from a farmer who gave you manage consent. | उसी फसल और इकाई की खुली सूची चाहिए, ऐसे किसान की जिसने आपको प्रबंधन की सहमति दी है। |
-| `lots.pickListing` | Farmer's listing | किसान की सूची |
+| `lots.pickListing` | Farmer's listing | किसान की उपज की लिस्टिंग |
 | `lots.add` | Add to lot | लॉट में जोड़ें |
 | `lots.added` | Added to lot | लॉट में जोड़ा गया |
 | `lots.updated` | Lot updated | लॉट अपडेट हुआ |
