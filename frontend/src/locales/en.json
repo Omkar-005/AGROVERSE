@@ -492,7 +492,19 @@
     "not_your_booking": "That is not your booking.",
     "booking_not_found": "No such booking.",
     "booking_attached": "That booking is already attached to a plan.",
-    "not_harvest_work": "Storage does not depend on a harvest date."
+    "not_harvest_work": "Storage does not depend on a harvest date.",
+    "booking_not_in_plan": "That booking is not attached to this plan.",
+    "duplicate_farm": "List each farm only once.",
+    "invalid_answer": "That answer is not allowed for this question. Please pick one of the choices shown.",
+    "more_than_booked": "You cannot record more workers than were booked (booked: {{booked}}).",
+    "no_answers": "Please answer at least one question.",
+    "no_farms": "Say which farms were harvested.",
+    "no_price": "This booking has no price to pay against.",
+    "not_labour": "Only labour bookings have a headcount.",
+    "not_your_farm": "That farm is not yours.",
+    "outside_booking": "That date is outside the booking ({{starts_on}} to {{ends_on}}).",
+    "payment_not_found": "That payment is not on this booking.",
+    "unknown_question": "That question was not recognised."
   },
   "equipment": {
     "title": "Work",
@@ -928,5 +940,23 @@
   },
   "states": {
     "maharashtra": "Maharashtra"
+  },
+  "serverValidation": {
+    "required": "This field is required.",
+    "blank": "This field cannot be left blank.",
+    "null": "This field cannot be empty.",
+    "invalid_choice": "Please pick one of the choices shown.",
+    "max_length": "Too long: at most {{limit}} characters.",
+    "min_length": "Too short: at least {{limit}} characters.",
+    "max_value": "Must be {{limit}} or less.",
+    "min_value": "Must be {{limit}} or more.",
+    "max_digits": "Too many digits (at most {{limit}}).",
+    "max_decimal_places": "Too many decimal places (at most {{limit}}).",
+    "max_whole_digits": "Too many digits before the decimal point (at most {{limit}}).",
+    "does_not_exist": "That item was not found.",
+    "date": "Enter a valid date.",
+    "datetime": "Enter a valid date and time.",
+    "unique": "This value is already in use.",
+    "invalid_image": "Upload a valid photo."
   }
 }

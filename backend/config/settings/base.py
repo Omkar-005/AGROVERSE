@@ -97,6 +97,7 @@ DOCUMENT_URL_TTL_SECONDS = 120
 DOCUMENT_MAX_BYTES = 5 * 1024 * 1024
 
 REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "core.exceptions.exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",

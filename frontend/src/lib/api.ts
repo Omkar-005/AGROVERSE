@@ -1,3 +1,4 @@
+import i18n from './i18n'
 import type { Tokens } from './types'
 
 const KEY = 'agroverse.tokens'
@@ -37,17 +38,46 @@ export function errorCode(err: unknown): { code: string; params: Record<string, 
   return { code: d.code, params: (d.params as Record<string, string>) ?? {} }
 }
 
-/** Flatten a DRF error body into displayable strings. */
+/**
+ * DRF default messages we can translate by code. `invalid` is deliberately absent: custom
+ * serializer errors use it too, and replacing their specific sentence with a generic one would
+ * lose information.
+ */
+const TRANSLATABLE = new Set([
+  'required', 'blank', 'null', 'invalid_choice', 'max_length', 'min_length', 'max_value',
+  'min_value', 'max_digits', 'max_decimal_places', 'max_whole_digits', 'does_not_exist', 'date',
+  'datetime', 'unique', 'invalid_image',
+])
+
+/** Flatten a DRF error body into displayable strings, translated where the server gave a code. */
 export function errorMessages(err: unknown): string[] {
   if (!(err instanceof ApiError)) return []
   const out: string[] = []
-  const walk = (v: unknown, key?: string) => {
-    if (typeof v === 'string') out.push(key && key !== 'detail' ? `${key}: ${v}` : v)
-    else if (Array.isArray(v)) v.forEach((x) => walk(x, key))
-    else if (v && typeof v === 'object')
-      Object.entries(v).forEach(([k, x]) => walk(x, k))
+  const root = err.data as { _codes?: unknown } | null
+  const codesRoot = root && typeof root === 'object' ? root._codes : undefined
+
+  const text = (msg: string, key: string | undefined, code: string | undefined) => {
+    let shown = msg
+    if (code && TRANSLATABLE.has(code) && i18n.exists(`serverValidation.${code}`)) {
+      shown = i18n.t(`serverValidation.${code}`, { limit: msg.match(/-?\d+(?:\.\d+)?/)?.[0] ?? '' })
+    }
+    const label = key && key !== 'detail' && key !== 'non_field_errors' ? key : undefined
+    if (!label) return shown
+    return i18n.exists(`fields.${label}`) ? `${i18n.t(`fields.${label}`)}: ${shown}` : `${label}: ${shown}`
   }
-  walk(err.data)
+
+  const walk = (v: unknown, codes: unknown, key?: string) => {
+    if (typeof v === 'string') out.push(text(v, key, typeof codes === 'string' ? codes : undefined))
+    else if (Array.isArray(v))
+      v.forEach((x, i) => walk(x, Array.isArray(codes) ? codes[i] : undefined, key))
+    else if (v && typeof v === 'object')
+      Object.entries(v).forEach(([k, x]) => {
+        if (k === '_codes') return
+        const c = codes && typeof codes === 'object' && !Array.isArray(codes) ? (codes as Record<string, unknown>)[k] : undefined
+        walk(x, c, k)
+      })
+  }
+  walk(err.data, codesRoot)
   return out
 }
 

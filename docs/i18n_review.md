@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 754 per language.
+Strings: 782 per language.
 
 ## Marathi (मराठी)
 
@@ -502,7 +502,7 @@ Strings: 754 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर झाला |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (41)
+### apiErrors (53)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -547,6 +547,18 @@ Strings: 754 per language.
 | `apiErrors.booking_not_found` | No such booking. | असे बुकिंग नाही. |
 | `apiErrors.booking_attached` | That booking is already attached to a plan. | हे बुकिंग आधीच एका योजनेला जोडलेले आहे. |
 | `apiErrors.not_harvest_work` | Storage does not depend on a harvest date. | साठवण काढणीच्या तारखेवर अवलंबून नसते. |
+| `apiErrors.booking_not_in_plan` | That booking is not attached to this plan. | ही बुकिंग या योजनेशी जोडलेली नाही. |
+| `apiErrors.duplicate_farm` | List each farm only once. | प्रत्येक शेत फक्त एकदाच नमूद करा. |
+| `apiErrors.invalid_answer` | That answer is not allowed for this question. Please pick one of the choices shown. | हे उत्तर या प्रश्नासाठी चालत नाही. कृपया दिलेल्या पर्यायांपैकी एक निवडा. |
+| `apiErrors.more_than_booked` | You cannot record more workers than were booked (booked: {{booked}}). | बुक केलेल्या मजुरांपेक्षा जास्त संख्या नोंदवता येत नाही (बुक केलेले: {{booked}}). |
+| `apiErrors.no_answers` | Please answer at least one question. | कृपया किमान एका प्रश्नाचे उत्तर द्या. |
+| `apiErrors.no_farms` | Say which farms were harvested. | कोणत्या शेतांची कापणी झाली ते सांगा. |
+| `apiErrors.no_price` | This booking has no price to pay against. | या बुकिंगसाठी भरण्याजोगी किंमत ठरलेली नाही. |
+| `apiErrors.not_labour` | Only labour bookings have a headcount. | फक्त मजुरांच्या बुकिंगसाठी मजुरांची संख्या नोंदवता येते. |
+| `apiErrors.not_your_farm` | That farm is not yours. | हे शेत तुमचे नाही. |
+| `apiErrors.outside_booking` | That date is outside the booking ({{starts_on}} to {{ends_on}}). | ही तारीख बुकिंगच्या कालावधीबाहेर आहे ({{starts_on}} ते {{ends_on}}). |
+| `apiErrors.payment_not_found` | That payment is not on this booking. | ही रक्कम या बुकिंगवर नोंदलेली नाही. |
+| `apiErrors.unknown_question` | That question was not recognised. | हा प्रश्न ओळखता आला नाही. |
 
 ### equipment (88)
 
@@ -928,6 +940,27 @@ Strings: 754 per language.
 | Key | English | Marathi |
 |---|---|---|
 | `states.maharashtra` | Maharashtra | महाराष्ट्र |
+
+### serverValidation (16)
+
+| Key | English | Marathi |
+|---|---|---|
+| `serverValidation.required` | This field is required. | ही माहिती आवश्यक आहे. |
+| `serverValidation.blank` | This field cannot be left blank. | ही माहिती रिकामी ठेवता येणार नाही. |
+| `serverValidation.null` | This field cannot be empty. | ही माहिती रिकामी ठेवता येणार नाही. |
+| `serverValidation.invalid_choice` | Please pick one of the choices shown. | कृपया दिलेल्या पर्यायांपैकी एक निवडा. |
+| `serverValidation.max_length` | Too long: at most {{limit}} characters. | खूप मोठे आहे: जास्तीत जास्त {{limit}} अक्षरे. |
+| `serverValidation.min_length` | Too short: at least {{limit}} characters. | खूप लहान आहे: किमान {{limit}} अक्षरे. |
+| `serverValidation.max_value` | Must be {{limit}} or less. | {{limit}} किंवा त्यापेक्षा कमी असावे. |
+| `serverValidation.min_value` | Must be {{limit}} or more. | {{limit}} किंवा त्यापेक्षा जास्त असावे. |
+| `serverValidation.max_digits` | Too many digits (at most {{limit}}). | अंक खूप जास्त आहेत (जास्तीत जास्त {{limit}}). |
+| `serverValidation.max_decimal_places` | Too many decimal places (at most {{limit}}). | दशांश स्थाने खूप जास्त आहेत (जास्तीत जास्त {{limit}}). |
+| `serverValidation.max_whole_digits` | Too many digits before the decimal point (at most {{limit}}). | दशांश चिन्हाआधी अंक खूप जास्त आहेत (जास्तीत जास्त {{limit}}). |
+| `serverValidation.does_not_exist` | That item was not found. | ही नोंद सापडली नाही. |
+| `serverValidation.date` | Enter a valid date. | योग्य तारीख टाका. |
+| `serverValidation.datetime` | Enter a valid date and time. | योग्य तारीख आणि वेळ टाका. |
+| `serverValidation.unique` | This value is already in use. | ही किंमत आधीच वापरात आहे. |
+| `serverValidation.invalid_image` | Upload a valid photo. | योग्य फोटो अपलोड करा. |
 
 ## Hindi (हिन्दी)
 
@@ -1423,7 +1456,7 @@ Strings: 754 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर हुआ |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (41)
+### apiErrors (53)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1468,6 +1501,18 @@ Strings: 754 per language.
 | `apiErrors.booking_not_found` | No such booking. | ऐसी कोई बुकिंग नहीं। |
 | `apiErrors.booking_attached` | That booking is already attached to a plan. | यह बुकिंग पहले से एक योजना से जुड़ी है। |
 | `apiErrors.not_harvest_work` | Storage does not depend on a harvest date. | भंडारण कटाई की तारीख पर निर्भर नहीं होता। |
+| `apiErrors.booking_not_in_plan` | That booking is not attached to this plan. | यह बुकिंग इस योजना से जुड़ी हुई नहीं है। |
+| `apiErrors.duplicate_farm` | List each farm only once. | हर खेत को सिर्फ़ एक बार लिखें। |
+| `apiErrors.invalid_answer` | That answer is not allowed for this question. Please pick one of the choices shown. | यह जवाब इस सवाल के लिए मान्य नहीं है। कृपया दिए गए विकल्पों में से एक चुनें। |
+| `apiErrors.more_than_booked` | You cannot record more workers than were booked (booked: {{booked}}). | बुक किए गए मज़दूरों से ज़्यादा संख्या दर्ज नहीं की जा सकती (बुक किए गए: {{booked}})। |
+| `apiErrors.no_answers` | Please answer at least one question. | कृपया कम से कम एक सवाल का जवाब दें। |
+| `apiErrors.no_farms` | Say which farms were harvested. | बताएँ कि किन खेतों की कटाई हुई। |
+| `apiErrors.no_price` | This booking has no price to pay against. | इस बुकिंग के लिए भुगतान की कोई कीमत तय नहीं है। |
+| `apiErrors.not_labour` | Only labour bookings have a headcount. | सिर्फ़ मज़दूर बुकिंग में ही मज़दूरों की संख्या दर्ज होती है। |
+| `apiErrors.not_your_farm` | That farm is not yours. | यह खेत आपका नहीं है। |
+| `apiErrors.outside_booking` | That date is outside the booking ({{starts_on}} to {{ends_on}}). | यह तारीख़ बुकिंग की अवधि से बाहर है ({{starts_on}} से {{ends_on}})। |
+| `apiErrors.payment_not_found` | That payment is not on this booking. | यह भुगतान इस बुकिंग पर दर्ज नहीं है। |
+| `apiErrors.unknown_question` | That question was not recognised. | यह सवाल पहचाना नहीं गया। |
 
 ### equipment (88)
 
@@ -1849,3 +1894,24 @@ Strings: 754 per language.
 | Key | English | Hindi |
 |---|---|---|
 | `states.maharashtra` | Maharashtra | महाराष्ट्र |
+
+### serverValidation (16)
+
+| Key | English | Hindi |
+|---|---|---|
+| `serverValidation.required` | This field is required. | यह जानकारी ज़रूरी है। |
+| `serverValidation.blank` | This field cannot be left blank. | इसे खाली नहीं छोड़ा जा सकता। |
+| `serverValidation.null` | This field cannot be empty. | इसे खाली नहीं छोड़ा जा सकता। |
+| `serverValidation.invalid_choice` | Please pick one of the choices shown. | कृपया दिए गए विकल्पों में से एक चुनें। |
+| `serverValidation.max_length` | Too long: at most {{limit}} characters. | बहुत लंबा है: ज़्यादा से ज़्यादा {{limit}} अक्षर। |
+| `serverValidation.min_length` | Too short: at least {{limit}} characters. | बहुत छोटा है: कम से कम {{limit}} अक्षर। |
+| `serverValidation.max_value` | Must be {{limit}} or less. | {{limit}} या उससे कम होना चाहिए। |
+| `serverValidation.min_value` | Must be {{limit}} or more. | {{limit}} या उससे ज़्यादा होना चाहिए। |
+| `serverValidation.max_digits` | Too many digits (at most {{limit}}). | अंक बहुत ज़्यादा हैं (ज़्यादा से ज़्यादा {{limit}})। |
+| `serverValidation.max_decimal_places` | Too many decimal places (at most {{limit}}). | दशमलव के बाद के अंक बहुत ज़्यादा हैं (ज़्यादा से ज़्यादा {{limit}})। |
+| `serverValidation.max_whole_digits` | Too many digits before the decimal point (at most {{limit}}). | दशमलव से पहले अंक बहुत ज़्यादा हैं (ज़्यादा से ज़्यादा {{limit}})। |
+| `serverValidation.does_not_exist` | That item was not found. | यह प्रविष्टि नहीं मिली। |
+| `serverValidation.date` | Enter a valid date. | सही तारीख़ लिखें। |
+| `serverValidation.datetime` | Enter a valid date and time. | सही तारीख़ और समय लिखें। |
+| `serverValidation.unique` | This value is already in use. | यह मान पहले से उपयोग में है। |
+| `serverValidation.invalid_image` | Upload a valid photo. | सही फ़ोटो अपलोड करें। |
