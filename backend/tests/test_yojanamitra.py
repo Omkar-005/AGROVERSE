@@ -533,7 +533,8 @@ def test_coverage_counts_what_is_seeded_and_dates_it_from_the_sources(schemes, f
     assert coverage["count"] >= 5
     visible = [s for s in schemes.values() if s.code != "mahadbt_mechanization"]
     assert coverage["central_count"] == sum(1 for s in visible if s.level == "central")
-    assert coverage["states"] == []  # the only state-level scheme (MahaDBT) is hidden until verified
+    # The only state-level scheme (MahaDBT) is hidden until verified.
+    assert coverage["states"] == []
     # Dated from the most recent source actually read, never from today.
     assert coverage["last_updated"] == max(s.source_read_on for s in visible)
     assert coverage["last_updated"] < timezone.now().date() + timedelta(days=1)
@@ -705,7 +706,8 @@ def test_unknown_closed_and_stale_schemes_are_hidden_everywhere(schemes, farmer_
     assert "mahadbt_mechanization" not in before
 
     Scheme.objects.filter(code="pm_kisan").update(status=Scheme.CLOSED)
-    Scheme.objects.filter(code="smam").update(recheck_before=datetime.date.today() - datetime.timedelta(days=1))
+    yesterday = datetime.date.today() - datetime.timedelta(days=1)
+    Scheme.objects.filter(code="smam").update(recheck_before=yesterday)
     after = _shown_codes(farmer_a)
     assert {"pmfby", "pm_kusum"} <= after  # others still shown
     assert "pm_kisan" not in after  # closed
