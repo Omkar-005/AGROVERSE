@@ -99,7 +99,8 @@ services:
     # is harmless because every periodic task is defined in settings, not stored.
     command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule", "--pidfile", ""]
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'celery.*beat' > /dev/null"]
+      # No pgrep in the slim image, so look for the beat process in /proc directly (argv is NUL-separated).
+      test: ["CMD", "python", "-c", "import glob,sys;sys.exit(0 if any(b'celery\\x00-A\\x00config\\x00beat' in open(p,'rb').read() for p in glob.glob('/proc/[0-9]*/cmdline')) else 1)"]
       interval: 60s
       timeout: 10s
       retries: 3
