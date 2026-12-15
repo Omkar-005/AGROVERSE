@@ -55,7 +55,7 @@ def test_register_duplicate_phone_is_409(client):
     assert register(client).status_code == 409
 
 
-@pytest.mark.parametrize("role", ["platform_admin", "scheme_admin", "nonsense"])
+@pytest.mark.parametrize("role", ["platform_admin", "scheme_admin", "industrial_buyer", "nonsense"])
 def test_cannot_self_register_privileged_roles(client, role):
     r = register(client, role=role)
     assert r.status_code == 400
@@ -136,6 +136,8 @@ def test_otp_hourly_limit(client):
 def test_roles_endpoint_lists_only_self_service_roles(client):
     r = client.get("/api/v1/roles/")
     codes = {x["code"] for x in r.data}
+    assert len(codes) > 0
     assert codes == {
-        "farmer", "fpo", "agri_buyer", "industrial_buyer", "machinery_provider", "labour_provider",
+        "farmer", "fpo", "agri_buyer", "machinery_provider", "labour_provider",
     }  # fmt: skip
+    assert "industrial_buyer" not in codes
