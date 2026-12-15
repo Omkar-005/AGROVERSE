@@ -43,6 +43,11 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
     CACHE_URL=redis://unused:6379/0 \
     python manage.py collectstatic --noinput --clear
 
+# Farmer documents and listing photos are written here as uid 10001. docker-compose.prod.yml mounts a
+# named volume over this path, and a new volume takes the ownership of the directory in the image,
+# so create it owned by the app user. Without this every upload failed with PermissionError (500).
+RUN mkdir -p /app/private_media && chown agroverse:agroverse /app/private_media
+
 USER agroverse
 EXPOSE 8000
 
