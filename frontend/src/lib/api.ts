@@ -135,18 +135,20 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
   const { method = 'GET', body, auth = true } = opts
   let intent: string | undefined
   let idempotencyKey = opts.idempotencyKey
-  if (!idempotencyKey && method === 'POST' && path.startsWith('/market/')) {
+  if (!idempotencyKey && method === 'POST' && path.startsWith('/market/') && !(typeof FormData !== 'undefined' && body instanceof FormData)) {
     ;[intent, idempotencyKey] = intentKey(path, body)
   }
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+  // multipart: let the browser set the boundary; the JSON intent key does not apply to files
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
   const tokens = tokenStore.get()
   if (auth && tokens) headers.Authorization = `Bearer ${tokens.access}`
   const res = await fetch(`/api/v1${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
   })
   if (res.status === 401 && auth && !retried && (await refreshAccess())) {
     const again = await api<T>(path, { ...opts, idempotencyKey }, true)

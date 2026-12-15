@@ -491,3 +491,32 @@ Listed in full at the end of `docs/DEPLOYMENT.md`: no SMS provider is wired (cod
 log), the Marathi and Hindi are unreviewed by a native speaker, there has been no penetration
 test and no load test, no pilot has run, scheme data goes stale and must be re-read each season,
 and nothing is backed up until someone sets up the job.
+
+## Phase 7 (2026-12-15): defects D1-D5 from the project handbook
+
+Found while writing the handbook and each checked against the code before fixing.
+
+| ID | Defect | Fix | Proof |
+|----|--------|-----|-------|
+| D1 | A scheme with status `unknown` (MahaDBT) appeared in results, against DECISIONS.md | `schemes_queryset` returns only `active` schemes not past `recheck_before`; coverage, groups and detail all use it | `test_unknown_closed_and_stale_schemes_are_hidden_everywhere` (shows something first, then hides closed, stale and unknown); central-only coverage wording added in en/mr/hi |
+| D2 | Idempotency on 5 endpoints only; none in kisanmandi | `@idempotent` on every kisanmandi POST (creates and named actions) and on document create; the client keeps one key per intent (path + payload) for `/market/` mutations, through failures and 401 retries, and drops it on success | `tests/test_kisanmandi_idempotency.py` (5), `tests/test_documents.py` replay, `lib/api.test.ts` (4; fails 3 of 4 when the feature is switched off) |
+| D3 | 12 server error codes untranslated | Added to `apiErrors` in en/mr/hi | `tests/test_error_codes_translated.py` scans every raise site (floor of 40 codes first) and fails if any code lacks en, mr or hi; it failed before the fix |
+| D4 | DRF field-validation messages reached the screen in English | `core/exceptions.py` adds a parallel `_codes` map; the client translates 16 safe codes via `serverValidation.*`, keeps the specific English sentence for `invalid` | `tests/test_validation_codes.py`, `lib/errors.test.ts` |
+| D5 | No upload UI, no camera capture, no compression | `FilePicker` (camera via `capture`, or chooser), `lib/image.ts` (JPEG search to <300 KB), `PhotoSheet` on listings, `/documents` page for farmers; `api()` sends multipart | `lib/image.test.ts` (3), `features/market/uploads.test.tsx` (4), routes and sheets harnesses extended |
+
+**Backend 280 passed, 0 skipped. Frontend 301 passed.** `ruff` and `tsc` clean.
+
+### Bundle (gzip, as transferred), after the upload screens
+read-only 123.1 KB, form 160.4 KB, map 167.7 KB, form + map 205.0 KB, fonts first load 152.3 KB. All within budget (300 / 200).
+
+### Screens x width x language (viewed, not only measured)
+| Screen | 360 mr | 360 hi | scrollWidth | targets under 44px |
+|--------|--------|--------|-------------|--------------------|
+| Documents (`/documents`) | `docs/screenshots/phase7/documents-360-mr.png` | `documents-360-hi.png` | 360 | none |
+| Listing photo sheet (`/listings`, Photos) | `listing-photos-sheet-360-mr.png` | `listing-photos-sheet-360-hi.png` | 360 | none |
+
+Not verified: a real phone camera (the `capture` attribute opens the camera only on a device),
+and the canvas compression path in a browser (unit-tested through an injected encoder; the
+`createImageBitmap` + `toBlob` wrapper has no test). The new Marathi and Hindi strings (12 error
+messages, `serverValidation.*`, `files.*`, `photos.*`, `documents.*`, `schemes.coverageCentralOnly`)
+have not been read by a native speaker.

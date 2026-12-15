@@ -20,6 +20,7 @@ export interface Listing {
   location: GeoPoint
   description: string
   status: 'draft' | 'open' | 'closed'
+  photos?: { id: string }[]
   is_demo_data: boolean
 }
 

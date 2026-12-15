@@ -20,6 +20,7 @@ import { useAuth } from '../../lib/auth'
 import { formatPoint, toLatLng } from '../../lib/geo'
 import type { Page } from '../../lib/types'
 import { ListingForm } from './ListingForm'
+import { PhotoSheet } from './PhotoSheet'
 import { OfferSheet, OrderSheet } from './TradeSheets'
 import type { Crop, Listing } from './types'
 import { cropName, unitName } from './units'
@@ -52,6 +53,7 @@ export function ListingsPage() {
   const [adding, setAdding] = useState(params.get('new') === '1')
   const [ordering, setOrdering] = useState<Listing | null>(null)
   const [offering, setOffering] = useState<Listing | null>(null)
+  const [photoFor, setPhotoFor] = useState<Listing | null>(null)
   const isFarmer = user?.role === 'farmer'
   const isBuyer = user?.role === 'agri_buyer'
 
@@ -138,6 +140,9 @@ export function ListingsPage() {
               </div>
               <p className="flex items-center gap-1.5 text-sm muted"><Icon name="pin" size={18} />{formatPoint(l.location)}</p>
 
+              {isFarmer && l.status !== 'closed' && (
+                <Button variant="secondary" icon="camera" block onClick={() => setPhotoFor(l)}>{t('photos.button', { count: l.photos?.length ?? 0 })}</Button>
+              )}
               {isFarmer && l.status === 'draft' && (
                 <Button variant="accent" icon="check" block onClick={() => act.mutate({ id: l.id, action: 'publish' })}>{t('listings.publish')}</Button>
               )}
@@ -157,6 +162,7 @@ export function ListingsPage() {
       <Pager page={page} data={listings.data} onChange={setPage} />
       <OrderSheet key={ordering?.id ?? 'o'} listing={ordering} onClose={() => setOrdering(null)} />
       <OfferSheet key={offering?.id ?? 'f'} listing={offering} onClose={() => setOffering(null)} />
+      <PhotoSheet key={photoFor?.id ?? 'p'} listing={photoFor} onClose={() => setPhotoFor(null)} />
     </div>
   )
 }

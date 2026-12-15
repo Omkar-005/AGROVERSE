@@ -77,6 +77,7 @@ export function HomePage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <LinkButton to="/listings?new=1" variant="accent" icon="plus" block>{t('home.createListing')}</LinkButton>
             <LinkButton to="/farms" variant="secondary" icon="sprout" block>{t('home.myFarms')}</LinkButton>
+            <LinkButton to="/documents" variant="secondary" icon="file" block>{t('home.myDocuments')}</LinkButton>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat icon="sprout" label={t('home.stat.farms')} value={farms.data?.count} loading={farms.isLoading} />

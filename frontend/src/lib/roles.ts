@@ -13,7 +13,7 @@ export interface NavItem {
 const HOME: NavItem = { key: 'home', to: '/home', labelKey: 'nav.home', icon: 'home', match: ['/home'] }
 /** For a farmer, Home also holds "my farms" and the profile: they are reached from Home and the header. */
 const HOME_FARMER: NavItem = {
-  ...HOME, match: ['/home', '/farms', '/profile', '/memberships'],
+  ...HOME, match: ['/home', '/farms', '/profile', '/memberships', '/documents'],
 }
 const MARKET: NavItem = {
   key: 'market', to: '/listings', labelKey: 'nav.market', icon: 'store',

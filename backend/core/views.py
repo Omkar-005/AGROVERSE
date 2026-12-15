@@ -19,6 +19,7 @@ from coordination import outbox
 
 from . import access, otp
 from .constants import RoleCode
+from .idempotency import idempotent
 from .models import (
     FPO,
     AuditLog,
@@ -392,6 +393,10 @@ class DocumentViewSet(
         if access.is_admin(user):
             return qs
         return qs.filter(owner__user=user)
+
+    @idempotent
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         f = serializer.validated_data["file"]

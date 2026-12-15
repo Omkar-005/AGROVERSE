@@ -57,7 +57,7 @@ const ROUTES = [
   '/home', '/offers', '/requirements', '/lots', '/profile', '/farms', '/memberships', '/fpo',
   '/listings', '/equipment', '/equipment/bookings', '/equipment/mine', '/plans', '/plans/p1', '/plans/p404',
   '/residue', '/residue/r1', '/residue/r404', '/orders', '/orders/o1', '/orders/o404', '/welcome',
-  '/schemes', '/schemes/pm_kisan',
+  '/schemes', '/schemes/pm_kisan', '/documents',
 ]
 /** Smallest real route (a 404 detail's error state) renders ~34 characters; an empty tree renders 0. */
 const MIN_CHARS = 20

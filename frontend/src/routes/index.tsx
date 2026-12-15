@@ -6,6 +6,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { useAuth } from '../lib/auth'
 import { canAccess, homeFor } from '../lib/roles'
+const DocumentsPage = lazy(() => import('../features/farmers/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
 const FarmsPage = lazy(() => import('../features/farmers/FarmsPage').then((m) => ({ default: m.FarmsPage })))
 const ProfilePage = lazy(() => import('../features/farmers/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const FpoPage = lazy(() => import('../features/fpo/FpoPage').then((m) => ({ default: m.FpoPage })))
@@ -85,6 +86,7 @@ export const routes: RouteObject[] = [
       { path: '/lots', element: <RoleGate><LotsPage /></RoleGate> },
       { path: '/profile', element: <RoleGate><ProfilePage /></RoleGate> },
       { path: '/farms', element: <RoleGate><FarmsPage /></RoleGate> },
+      { path: '/documents', element: <RoleGate><DocumentsPage /></RoleGate> },
       { path: '/memberships', element: <RoleGate><MembershipsPage /></RoleGate> },
       { path: '/fpo', element: <RoleGate><FpoPage /></RoleGate> },
       { path: '/listings', element: <RoleGate><ListingsPage /></RoleGate> },

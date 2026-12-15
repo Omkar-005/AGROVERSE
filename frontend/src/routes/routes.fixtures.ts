@@ -237,6 +237,12 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
     })
   }
   if (p === '/farms/') return Promise.resolve(page([farm]))
+  if (p === '/documents/') {
+    return Promise.resolve(page([{
+      id: 'd1', doc_type: 'land_record', original_name: 'satbara-2026', content_type: 'application/pdf',
+      size_bytes: 120000, created_at: '2026-12-01T10:00:00Z',
+    }]))
+  }
   if (p === '/market/crops/') return Promise.resolve(CROPS)
   if (p === '/units/') return Promise.resolve(UNITS)
   if (p === '/market/listings/') return Promise.resolve(page([listing]))

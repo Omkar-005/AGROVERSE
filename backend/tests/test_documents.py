@@ -101,3 +101,31 @@ def test_no_media_url_is_configured():
     from config.settings import base
 
     assert not hasattr(base, "MEDIA_URL")
+
+
+@pytest.mark.django_db
+def test_a_retried_document_upload_is_stored_once():
+    from io import BytesIO
+
+    from core.models import Document
+
+    from .factories import FarmerProfileFactory
+
+    farmer = FarmerProfileFactory()
+    c = client_for(farmer.user)
+
+    def upload():
+        f = BytesIO(b"%PDF-1.4 test")
+        f.name = "land.pdf"
+        return c.post(
+            "/api/v1/documents/",
+            {"doc_type": "land_record", "file": f},
+            format="multipart",
+            HTTP_IDEMPOTENCY_KEY="doc-1",
+        )
+
+    first, second = upload(), upload()
+    assert first.status_code == 201, first.content
+    assert Document.objects.filter(owner=farmer).count() == 1  # created, and only once
+    assert second.status_code == 201 and second["Idempotent-Replay"] == "true"
+    assert second.json()["id"] == first.json()["id"]

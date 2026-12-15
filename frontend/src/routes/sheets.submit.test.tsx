@@ -59,6 +59,8 @@ const EXPECTED: Record<string, 'blocked' | 'confirms' | 'prefilled'> = {
   'farms.edit': 'blocked',
   'farms.deleteTitle': 'confirms',
   'listings.add': 'blocked',
+  // Its only controls open the camera or the file chooser; nothing is sent until a file is picked.
+  'photos.title': 'blocked',
   // Opens holding a quantity of 1, so a buyer can order one unit in a single tap.
   'listings.placeOrder': 'prefilled',
   'offers.make': 'blocked',

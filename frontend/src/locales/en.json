@@ -294,7 +294,8 @@
       "members": "Members invited",
       "visibleFarms": "Farms you can see",
       "visibleListings": "Listings you can see"
-    }
+    },
+    "myDocuments": "My documents"
   },
   "units": {
     "kg": "kg",
@@ -958,5 +959,40 @@
     "datetime": "Enter a valid date and time.",
     "unique": "This value is already in use.",
     "invalid_image": "Upload a valid photo."
+  },
+  "files": {
+    "takePhoto": "Take a photo",
+    "choose": "Choose a file"
+  },
+  "photos": {
+    "button": "Photos ({{count}})",
+    "title": "Photos of this produce",
+    "hint": "Clear photos help buyers trust the listing. Up to {{max}} photos; each is shrunk on your phone before it is sent.",
+    "none": "No photos yet.",
+    "full": "This listing already has {{max}} photos.",
+    "uploading": "Preparing and uploading your photo…",
+    "added": "Photo added",
+    "size": "Sent at {{size}}",
+    "alt": "Produce photo"
+  },
+  "documents": {
+    "title": "My documents",
+    "privacy": "Only you can open these. Nobody else, including your FPO, can see them.",
+    "type": "What is this document?",
+    "types": {
+      "land_record": "Land record (7/12)",
+      "id_proof": "Identity proof",
+      "bank_proof": "Bank proof",
+      "other": "Other"
+    },
+    "uploading": "Uploading…",
+    "added": "Document saved",
+    "empty": "No documents yet",
+    "emptyHint": "Add your land record or other papers so they are ready when you need them.",
+    "view": "View",
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete",
+    "keep": "Keep it",
+    "deleted": "Document deleted"
   }
 }
