@@ -193,9 +193,21 @@ applied for them, and it did not, misses the scheme - the exact harm the module 
 The detail screen says so in words, and `test_there_is_no_apply_endpoint` walks the URL tree (after
 asserting the scheme routes exist, so it cannot pass vacuously).
 
-### industrial_buyer stays registrable but has no screens until its function is decided
+### industrial_buyer is no longer self-service (D7; supersedes the heading below)
+Migration `core/0009_industrial_buyer_not_self_service` sets `self_service=False`. `/roles/` and the
+register serializer both filter on `self_service`, so the registration screen (which renders
+`/roles/`) drops it with no frontend change, and a direct register call is refused with 400
+(`test_cannot_self_register_privileged_roles[industrial_buyer]`). The role, its two seeded demo
+accounts and its `/welcome` landing stay; no backend feature was added. Reverse the migration when
+the residue buyer side is built.
+
+### (superseded) industrial_buyer stays registrable but has no screens until its function is decided
 Residue buying is the only plausible job for this role, and the residue API is farmer-only. Building
 a buyer side means new endpoints, ownership rules and invariants, which is a product decision, not a
 patch. Until then the role lands on `/welcome` ("tools arrive as each module goes live"), which is
 true. `scheme_admin` is not self-service, so it is not a dead end for ordinary users. Nothing
 is faked in the UI (no control without a backend).
+
+### Pillow added as a runtime dependency
+`ImageField` needs it and it was never listed. Pinned `Pillow==12.3.0`, a binary wheel for the
+python:3.12 image, so no compiler is needed in the Dockerfile. Found while writing the smoke script.

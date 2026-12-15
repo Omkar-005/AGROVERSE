@@ -39,8 +39,22 @@ Three presentation slides show a voice assistant. No code exists for it. Do not 
 submission; building it needs a speech provider decision (offline Vosk vs a hosted service) first.
 
 ### 6. `industrial_buyer` has no function yet
-The role can self-register (`self_service=True`) but no API serves it: the market API is agri_buyer
-only and the residue API is farmer only. Such a user lands on `/welcome`. See DECISIONS.md.
+No API serves the role: the market API is agri_buyer only and the residue API is farmer only. It was
+withdrawn from self-service registration (migration `core/0009`, `self_service=False`) so a new user
+cannot land in a dead end. The role and its two seeded demo accounts remain. See DECISIONS.md.
+
+### 7. `scripts/smoke_prod.py` has never been run
+Written on a machine without Docker, so neither the script nor the production stack it targets
+(`docker-compose.prod.yml`, nginx) has been exercised end to end by it. Run `make smoke` against
+a healthy prod stack and record the output in TEST_STATUS.md. Expect to fix the script, not just the
+stack. Not covered by it: the admin-read `AuditLog` row (needs an admin login; see DEPLOYMENT.md),
+and the machinery double-booking 409.
+
+### 8. Pillow was missing from requirements.txt
+`ListingPhotoSerializer` uses `ImageField`, which imports Pillow, but Pillow was not a dependency,
+so listing photo upload would have failed on any fresh install (Docker included). Added
+`Pillow==12.3.0`. No test uploads a listing photo; one should be added where PostGIS is available.
+Unverified: the Docker image build with the new wheel.
 
 ## Resolved
 
