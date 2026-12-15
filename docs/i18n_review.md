@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 753 per language.
+Strings: 754 per language.
 
 ## Marathi (मराठी)
 
@@ -722,7 +722,7 @@ Strings: 753 per language.
 | `residue.save` | Save quantity | प्रमाण जतन करा |
 | `residue.saved` | Quantity saved | प्रमाण जतन केले |
 
-### schemes (195)
+### schemes (196)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -913,6 +913,7 @@ Strings: 753 per language.
 | `schemes.fixProfile` | Open your profile | तुमचे प्रोफाइल उघडा |
 | `schemes.addFarm` | Add your farm | तुमची शेती नोंदवा |
 | `schemes.coverage` | {{count}} schemes covered, {{states}} and central, last updated {{date}} | {{count}} योजनांचा समावेश, {{states}} आणि केंद्र, शेवटचे अद्ययावत {{date}} |
+| `schemes.coverageCentralOnly` | {{count}} central government schemes covered, last updated {{date}} | {{count}} केंद्र सरकारच्या योजनांचा समावेश, शेवटचे अद्ययावत {{date}} |
 | `schemes.coverageHint` | This is not every scheme in India. The full directory is myScheme. | ही भारतातील सर्व योजनांची यादी नाही. संपूर्ण यादी myScheme वर आहे. |
 | `schemes.coverageLink` | Open myScheme | myScheme उघडा |
 | `schemes.missingAnswers_one` | {{count}} question left to answer | {{count}} प्रश्नाचे उत्तर बाकी |
@@ -1642,7 +1643,7 @@ Strings: 753 per language.
 | `residue.save` | Save quantity | मात्रा सहेजें |
 | `residue.saved` | Quantity saved | मात्रा सहेजी गई |
 
-### schemes (195)
+### schemes (196)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1833,6 +1834,7 @@ Strings: 753 per language.
 | `schemes.fixProfile` | Open your profile | अपना प्रोफ़ाइल खोलें |
 | `schemes.addFarm` | Add your farm | अपनी खेती दर्ज करें |
 | `schemes.coverage` | {{count}} schemes covered, {{states}} and central, last updated {{date}} | {{count}} योजनाएँ शामिल, {{states}} और केंद्र, अंतिम अद्यतन {{date}} |
+| `schemes.coverageCentralOnly` | {{count}} central government schemes covered, last updated {{date}} | केंद्र सरकार की {{count}} योजनाएँ शामिल, अंतिम अद्यतन {{date}} |
 | `schemes.coverageHint` | This is not every scheme in India. The full directory is myScheme. | यह भारत की सभी योजनाओं की सूची नहीं है। पूरी सूची myScheme पर है। |
 | `schemes.coverageLink` | Open myScheme | myScheme खोलें |
 | `schemes.missingAnswers_one` | {{count}} question left to answer | {{count}} प्रश्न का उत्तर बाकी |

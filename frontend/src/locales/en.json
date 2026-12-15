@@ -916,6 +916,7 @@
     "fixProfile": "Open your profile",
     "addFarm": "Add your farm",
     "coverage": "{{count}} schemes covered, {{states}} and central, last updated {{date}}",
+    "coverageCentralOnly": "{{count}} central government schemes covered, last updated {{date}}",
     "coverageHint": "This is not every scheme in India. The full directory is myScheme.",
     "coverageLink": "Open myScheme",
     "missingAnswers_one": "{{count}} question left to answer",

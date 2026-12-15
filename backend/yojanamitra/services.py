@@ -9,6 +9,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from core.models import FarmerProfile
@@ -50,8 +51,20 @@ def build_context(farmer: FarmerProfile) -> FarmerContext:
     )
 
 
-def schemes_queryset():
-    return Scheme.objects.prefetch_related("rules").order_by("name")
+def schemes_queryset(today=None):
+    """Schemes that may be shown to a farmer: verified active, and not past their recheck date.
+
+    DECISIONS.md: "Unverified and stale schemes never appear in any group." A scheme whose status
+    is unknown or closed, or whose `recheck_before` has passed, is hidden everywhere (groups,
+    coverage counts, detail) until someone re-reads its source and updates the row.
+    """
+    today = today or date.today()
+    return (
+        Scheme.objects.filter(status=Scheme.ACTIVE)
+        .filter(Q(recheck_before__isnull=True) | Q(recheck_before__gte=today))
+        .prefetch_related("rules")
+        .order_by("name")
+    )
 
 
 def evaluate_scheme(farmer: FarmerProfile, scheme: Scheme) -> eligibility.Evaluation:

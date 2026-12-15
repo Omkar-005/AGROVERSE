@@ -916,6 +916,7 @@
     "fixProfile": "तुमचे प्रोफाइल उघडा",
     "addFarm": "तुमची शेती नोंदवा",
     "coverage": "{{count}} योजनांचा समावेश, {{states}} आणि केंद्र, शेवटचे अद्ययावत {{date}}",
+    "coverageCentralOnly": "{{count}} केंद्र सरकारच्या योजनांचा समावेश, शेवटचे अद्ययावत {{date}}",
     "coverageHint": "ही भारतातील सर्व योजनांची यादी नाही. संपूर्ण यादी myScheme वर आहे.",
     "coverageLink": "myScheme उघडा",
     "missingAnswers_one": "{{count}} प्रश्नाचे उत्तर बाकी",

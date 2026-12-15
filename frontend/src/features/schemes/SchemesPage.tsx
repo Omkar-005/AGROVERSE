@@ -185,7 +185,7 @@ export function SchemesPage() {
       {coverage && (
         <Card className="space-y-1">
           <p className="text-sm">
-            {t('schemes.coverage', {
+            {t(coverage.states.length === 0 ? 'schemes.coverageCentralOnly' : 'schemes.coverage', {
               count: coverage.count,
               states: coverage.states
                 // A state arrives as its English name from the registry. Translate the ones we
