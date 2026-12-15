@@ -83,6 +83,14 @@ class OTPRequestView(APIView):
             otp.issue_otp(s.validated_data["phone"])
         except otp.OTPError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        except otp.OTPDeliveryError:
+            return Response(
+                {
+                    "detail": "We could not send the code. Please try again in a minute.",
+                    "code": "sms_unavailable",
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response({"detail": "Code sent."}, status=status.HTTP_202_ACCEPTED)
 
 

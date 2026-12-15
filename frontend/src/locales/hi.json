@@ -453,6 +453,7 @@
     }
   },
   "apiErrors": {
+    "sms_unavailable": "कोड भेजा नहीं जा सका। कृपया एक मिनट बाद फिर कोशिश करें।",
     "not_enough_quantity": "पर्याप्त मात्रा उपलब्ध नहीं है।",
     "not_enough_quantity_to_confirm": "इस ऑर्डर की पुष्टि के लिए पर्याप्त मात्रा नहीं बची है।",
     "offer_exceeds_available": "मात्रा उपलब्ध मात्रा से अधिक है।",

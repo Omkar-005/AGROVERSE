@@ -453,6 +453,7 @@
     }
   },
   "apiErrors": {
+    "sms_unavailable": "We could not send the code. Please try again in a minute.",
     "not_enough_quantity": "Not enough quantity available.",
     "not_enough_quantity_to_confirm": "Not enough quantity is left to confirm this order.",
     "offer_exceeds_available": "The quantity is more than what is available.",

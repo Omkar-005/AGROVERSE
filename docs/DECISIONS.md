@@ -211,3 +211,13 @@ is faked in the UI (no control without a backend).
 ### Pillow added as a runtime dependency
 `ImageField` needs it and it was never listed. Pinned `Pillow==12.3.0`, a binary wheel for the
 python:3.12 image, so no compiler is needed in the Dockerfile. Found while writing the smoke script.
+
+### SMS goes through an Android phone gateway, not a paid provider (yet)
+A paid provider needs a vendor account and, in India, DLT registration, which CLAUDE.md rules out
+for the free pilot. `core.otp.SmsGatewayOTPBackend` talks to the open-source SMS Gateway for Android
+app in local server mode (stdlib `urllib`, no new dependency, no account). Delivery failure raises
+`OTPDeliveryError`: the API answers 503 `sms_unavailable`, the challenge is deleted so a failed send
+neither counts toward the hourly cap nor stays valid, and the code is never logged or put in an
+error message. The request body uses the gateway's current `textMessage` form; if a phone's app
+version rejects it with 400, the older `"message": "<text>"` form is the one to try. Tested with the
+network faked; not yet tried with a real phone.

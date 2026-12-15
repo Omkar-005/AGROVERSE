@@ -60,6 +60,10 @@ services:
       # No SMS provider is wired. Until one is, codes go to the log and a human reads them -
       # which is fine for a pilot and must be replaced before a public launch.
       OTP_BACKEND: ${OTP_BACKEND:-core.otp.ConsoleOTPBackend}
+      # Only used when OTP_BACKEND=core.otp.SmsGatewayOTPBackend; see docs/DEPLOYMENT.md.
+      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-}
+      SMS_GATEWAY_USER: ${SMS_GATEWAY_USER:-}
+      SMS_GATEWAY_PASSWORD: ${SMS_GATEWAY_PASSWORD:-}
       NTFY_BASE_URL: ${NTFY_BASE_URL:-}
     volumes:
       # Farmer documents. Never served directly; Django hands out signed URLs.

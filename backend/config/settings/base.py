@@ -143,6 +143,11 @@ SPECTACULAR_SETTINGS = {
 
 # Phone + OTP. The console backend prints the code; no SMS provider is wired.
 OTP_BACKEND = env("OTP_BACKEND", default="core.otp.ConsoleOTPBackend")
+# Only read by core.otp.SmsGatewayOTPBackend (SMS Gateway for Android, local server mode).
+SMS_GATEWAY_URL = env("SMS_GATEWAY_URL", default="")
+SMS_GATEWAY_USER = env("SMS_GATEWAY_USER", default="")
+SMS_GATEWAY_PASSWORD = env("SMS_GATEWAY_PASSWORD", default="")
+SMS_GATEWAY_TIMEOUT = env.int("SMS_GATEWAY_TIMEOUT", default=8)
 OTP_TTL_SECONDS = 300
 OTP_MAX_ATTEMPTS = 5
 OTP_MAX_PER_HOUR = 5

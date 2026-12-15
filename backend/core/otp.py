@@ -1,14 +1,20 @@
 """Phone + OTP. Delivery is an interface; the only shipped implementations log or capture.
 
-No SMS provider is wired (that would need a vendor account). To add one later, implement
-OTPBackend.send and point settings.OTP_BACKEND at it.
+Shipped implementations: console (dev, prints the code), in-memory (tests) and SmsGatewayOTPBackend,
+which sends through the open-source "SMS Gateway for Android" app running on a phone with a SIM
+(local server mode: no vendor account, the message goes over your own SIM and plan). To add a paid
+provider later, implement OTPBackend.send and point settings.OTP_BACKEND at it.
 """
 
+import base64
 import hashlib
 import hmac
+import json
 import logging
 import re
 import secrets
+import urllib.error
+import urllib.request
 from datetime import timedelta
 
 from django.conf import settings
@@ -25,6 +31,10 @@ _PHONE_RE = re.compile(r"^(?:\+?91)?([6-9]\d{9})$")
 
 class OTPError(Exception):
     pass
+
+
+class OTPDeliveryError(Exception):
+    """The code could not be handed to the SMS channel. Never carries the code itself."""
 
 
 def normalize_phone(raw: str) -> str:
@@ -44,6 +54,48 @@ class ConsoleOTPBackend(OTPBackend):
     def send(self, phone: str, code: str) -> None:
         print(f"[AGROVERSE OTP] {phone}: {code}", flush=True)
         logger.info("OTP for %s written to console", phone)
+
+
+class SmsGatewayOTPBackend(OTPBackend):
+    """Send the code through an Android phone running SMS Gateway for Android (local server mode).
+
+    Settings: SMS_GATEWAY_URL (e.g. http://192.168.1.50:8080/message), SMS_GATEWAY_USER,
+    SMS_GATEWAY_PASSWORD, SMS_GATEWAY_TIMEOUT. The phone must be on, online and reachable from the
+    server. Stdlib only, so there is no new dependency. The code is never logged and never put in
+    an exception message; a failure raises OTPDeliveryError and the caller tells the user to retry.
+    """
+
+    def send(self, phone: str, code: str) -> None:
+        url = settings.SMS_GATEWAY_URL
+        user, password = settings.SMS_GATEWAY_USER, settings.SMS_GATEWAY_PASSWORD
+        if not (url and user and password):
+            raise OTPDeliveryError("SMS gateway is not configured")
+        minutes = max(1, settings.OTP_TTL_SECONDS // 60)
+        body = json.dumps(
+            {
+                "textMessage": {
+                    "text": f"{code} is your AGROVERSE login code. "
+                    f"It is valid for {minutes} minutes. Do not share it."
+                },
+                "phoneNumbers": [phone],
+            }
+        ).encode()
+        token = base64.b64encode(f"{user}:{password}".encode()).decode()
+        req = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={"Content-Type": "application/json", "Authorization": f"Basic {token}"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=settings.SMS_GATEWAY_TIMEOUT) as resp:
+                if not 200 <= resp.status < 300:
+                    raise OTPDeliveryError(f"SMS gateway answered HTTP {resp.status}")
+        except urllib.error.HTTPError as exc:
+            raise OTPDeliveryError(f"SMS gateway answered HTTP {exc.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise OTPDeliveryError(f"SMS gateway unreachable: {type(exc).__name__}") from None
+        logger.info("OTP for %s handed to the SMS gateway", phone)
 
 
 class LocMemOTPBackend(OTPBackend):
@@ -66,12 +118,17 @@ def issue_otp(phone: str) -> None:
     if recent.count() >= settings.OTP_MAX_PER_HOUR:
         raise OTPError("Too many codes requested. Try again later.")
     code = f"{secrets.randbelow(10**6):06d}"
-    OTPChallenge.objects.create(
+    challenge = OTPChallenge.objects.create(
         phone=phone,
         code_hash=_hash(phone, code),
         expires_at=now + timedelta(seconds=settings.OTP_TTL_SECONDS),
     )
-    import_string(settings.OTP_BACKEND)().send(phone, code)
+    try:
+        import_string(settings.OTP_BACKEND)().send(phone, code)
+    except OTPDeliveryError:
+        # A code nobody received must not count against the farmer's hourly limit or stay valid.
+        challenge.delete()
+        raise
 
 
 def verify_otp(phone: str, code: str) -> None:

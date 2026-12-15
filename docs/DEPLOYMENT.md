@@ -139,6 +139,36 @@ Rate limits are per source and sit on top of the per-phone caps in `core/otp.py`
 Farmer documents are never served directly. Django issues signed, expiring URLs, and every admin
 read of a farmer document writes an `AuditLog` row with a reason code.
 
+## Real SMS codes through an Android phone (free, no vendor account)
+
+By default login codes are printed in the backend log. To send real SMS instead, use a spare Android
+phone with a SIM as the gateway, running the open-source **SMS Gateway for Android** app in
+**Local Server** mode. The message goes over your own SIM and plan; no account is involved.
+
+1. Install the app on the phone (from its GitHub releases page, github.com/capcom6/android-sms-gateway),
+   allow the SMS permission, turn **Local Server** on, and note the address it shows (for example
+   `192.168.1.50:8080`) plus the username and password it generates.
+2. The phone and the server must be on the same network, and the phone must stay on, charged and
+   online. Give it a fixed IP in your router, or the address will change.
+3. Add to `.env` (never commit it):
+
+   ```
+   OTP_BACKEND=core.otp.SmsGatewayOTPBackend
+   SMS_GATEWAY_URL=http://192.168.1.50:8080/message
+   SMS_GATEWAY_USER=<username from the app>
+   SMS_GATEWAY_PASSWORD=<password from the app>
+   ```
+4. `docker compose -f docker-compose.prod.yml up -d backend`, then request a code for your own number.
+
+If the phone is unreachable the farmer sees "We could not send the code" (HTTP 503), and the failed
+attempt does not count toward their 5 codes per hour. The code is never written to the log in this
+mode, so a gateway failure cannot be worked around by reading the log.
+
+Limits you should know about: operators cap how many SMS a normal SIM may send per day, so this
+suits a demo or a small pilot, not production. For real farmers at scale use a paid provider with
+DLT registration (an India requirement) and add an `OTPBackend` for it; the interface is one method.
+**UNVERIFIED with a real phone**: the backend is tested with the network faked only.
+
 ## Demo script
 
 `make smoke` was run against the production compose stack on 2026-12-16 and passed 28/28 steps
