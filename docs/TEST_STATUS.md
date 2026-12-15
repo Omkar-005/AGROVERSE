@@ -520,3 +520,23 @@ and the canvas compression path in a browser (unit-tested through an injected en
 `createImageBitmap` + `toBlob` wrapper has no test). The new Marathi and Hindi strings (12 error
 messages, `serverValidation.*`, `files.*`, `photos.*`, `documents.*`, `schemes.coverageCentralOnly`)
 have not been read by a native speaker.
+
+## Phase 8 (production stack): what is and is not verified
+
+| Item | Result |
+|---|---|
+| `docker compose -f docker-compose.prod.yml up`, `docker compose ps`, healthz through nginx, SPA index, `/api/` proxy, worker, beat, outbox drain | **NOT RUN.** No Docker on this machine. Steps stay unticked in `docs/VERIFY_ON_DOCKER.md`. |
+| `scripts/smoke_prod.py` / `make smoke` | **NOT YET RUN. UNVERIFIED.** Only its connection-refused exit path was exercised (exit 2 against a closed port). Its endpoint paths and payloads were read from the code, not exercised. |
+| Self-service registration of `industrial_buyer` withdrawn (migration `core/0009`) | Test updated (`test_cannot_self_register_privileged_roles[industrial_buyer]`, `test_roles_endpoint_lists_only_self_service_roles`). See the run below for whether it executed here. |
+| `Pillow==12.3.0` added to `requirements.txt` | Found missing while reading the photo upload path. Image build with it not run. No backend test uploads a listing photo. |
+
+### Run on 2026-12-15 (Windows, no Docker, no GDAL/PostGIS)
+| Check | Result |
+|---|---|
+| Backend `pytest` | **NOT RUN.** `django.contrib.gis` cannot load GDAL here (`ImproperlyConfigured: Could not find the GDAL library`) and the old shim is not in the repo. The count of 280 quoted before this change is therefore not re-confirmed. The new migration `0009` and the edited tests are unexecuted here; CI on push is their first real run. |
+| Backend `ruff check backend` | clean ("All checks passed!"); `ruff format --check backend` clean after formatting `tests/test_auth.py` |
+| Frontend `tsc --noEmit` | clean |
+| Frontend `vitest run` | 15 files, **301 tests passed**, but the run also reports **357 unhandled errors** (React Router error boundary: `TypeError: Cannot read properties of undefined (reading 'find')` x16 in the log head, and jsdom `window.open` not implemented). No frontend file was changed by this work, so these predate it, but they were not investigated and the run is not clean. |
+| Frontend `vite build` | OK |
+| `npm run budget` | within budget: read-only 123.1 KB, form 160.4, map 167.7, form+map 205.0 (of 300); fonts first load 152.3 KB (of 200). The script crashed on Windows (`C:\C:\...`); fixed with `fileURLToPath`. |
+| `scripts/export_i18n_review.py` | regenerated: 810 strings per language; the file is byte-identical to the committed one |
