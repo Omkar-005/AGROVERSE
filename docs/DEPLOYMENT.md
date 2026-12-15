@@ -139,6 +139,63 @@ Rate limits are per source and sit on top of the per-phone caps in `core/otp.py`
 Farmer documents are never served directly. Django issues signed, expiring URLs, and every admin
 read of a farmer document writes an `AuditLog` row with a reason code.
 
+## Demo script
+
+**UNVERIFIED.** `make smoke` and this click path were written without Docker and have not been
+run. Run `make smoke` first; fix what it finds before showing this to anyone.
+
+Everything below is **demo data** (`is_demo_data=True`, API field included; the UI shows a "demo
+data, not real records" notice). None of it is a real farmer, buyer, price or order. Seed it with
+`make seed` (dev compose) or, on the production stack:
+
+```bash
+for c in seed_schemes seed_demo seed_market seed_equipment; do
+  docker compose -f docker-compose.prod.yml exec backend python manage.py $c
+done
+```
+
+`make smoke` (alias for `python3 scripts/smoke_prod.py [URL]`, default `http://localhost:8080`)
+registers two throwaway users with random phone numbers, so it adds non-demo rows: run it on a
+disposable stack, not the demo one. It prints the HTTP status of every step and exits non-zero on
+the first failure. It does not cover the admin-read audit row; check that by hand (step 7).
+
+### Demo accounts (all `+91`, OTP printed in the backend log, never SMSed)
+
+Numbers run from `base + 1`; the base number itself (e.g. `9000000000`) is **not** an account.
+
+| Role | Phone | Count |
+|---|---|---|
+| Farmer | 9000000001 to 9000000100 | 100 (Nashik) |
+| FPO admin | 9100000001 | 1 |
+| Agri buyer | 9200000001 to 9200000003 | 3 |
+| Machinery provider | 9400000001 to 9400000005 | 5 |
+| Labour provider | 9500000001 to 9500000004 | 4 |
+
+`9300000001` and `9300000002` (industrial buyer) exist but the role has no screens and cannot be
+registered; do not demo it. Read an OTP with:
+`docker compose -f docker-compose.prod.yml logs --no-log-prefix backend | grep "AGROVERSE OTP"`
+
+### Five-minute click path (phone width, Marathi)
+
+Open Chrome DevTools at 360px wide and set the language to Marathi first.
+
+1. **0:00 Sign in** as farmer `9000000001`. Show OTP login, no password.
+2. **0:45 Market > Listings** (`/listings`): open an onion listing, show the photos sheet.
+3. **1:30 Buyer side:** second window, buyer `9200000001`; make an offer. Back as farmer: **Offers**
+   (`/offers`), accept it. An order appears.
+4. **2:15 Orders** (`/orders/:id`): confirm, then as the buyer record a payment; the seller
+   acknowledges. Say plainly: no gateway, a payment *record* with a UPI reference.
+5. **3:00 Equipment** (`/equipment`): find a tractor near Nashik; show the list fallback under the map.
+6. **3:45 Crop plans** (`/plans`): one plan with dependent bookings.
+7. **4:15 Schemes** (`/schemes`): the list, the three-valued answer, "apply on the government
+   portal". Point out MahaDBT is absent because its status is unverified. As a platform admin, read
+   a farmer document (`/documents`) and show the `AuditLog` row it wrote.
+8. **4:45 Close:** `/api/v1/healthz/` and the invariants slide. Do **not** mention a voice assistant.
+
+360px Marathi screens to have open and ready: Home, Listings, Photos sheet, Offers, Order detail,
+Equipment (map and list), Plans, Schemes list and detail, Documents. Screenshots already on file are
+under `docs/screenshots/` and indexed in `docs/TEST_STATUS.md`.
+
 ## Before real farmers use this
 
 Honest list. The platform is feature-complete and tested; these are the things that are not

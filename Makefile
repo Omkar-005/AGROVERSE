@@ -1,6 +1,6 @@
 COMPOSE ?= docker compose
 
-.PHONY: up down logs test seed lint fmt migrate makemigrations shell
+.PHONY: up down logs test seed lint fmt migrate makemigrations shell smoke
 
 up:  ## build and start the whole stack: postgis, valkey, backend, worker, frontend
 	$(COMPOSE) up --build -d
@@ -21,6 +21,9 @@ seed:  ## Nashik demo dataset (all rows flagged is_demo_data)
 	$(COMPOSE) exec backend python manage.py seed_demo
 	$(COMPOSE) exec backend python manage.py seed_market
 	$(COMPOSE) exec backend python manage.py seed_equipment
+
+smoke:  ## end-to-end journey against the PRODUCTION stack (UNVERIFIED: never run yet)
+	python3 scripts/smoke_prod.py $(or $(SMOKE_URL),http://localhost:8080)
 
 lint:
 	$(COMPOSE) run --rm --no-deps backend ruff check .
