@@ -192,3 +192,10 @@ application happens on the government portal, in the farmer's hands. A farmer wh
 applied for them, and it did not, misses the scheme - the exact harm the module exists to prevent.
 The detail screen says so in words, and `test_there_is_no_apply_endpoint` walks the URL tree (after
 asserting the scheme routes exist, so it cannot pass vacuously).
+
+### industrial_buyer stays registrable but has no screens until its function is decided
+Residue buying is the only plausible job for this role, and the residue API is farmer-only. Building
+a buyer side means new endpoints, ownership rules and invariants, which is a product decision, not a
+patch. Until then the role lands on `/welcome` ("tools arrive as each module goes live"), which is
+true. `scheme_admin` is not self-service, so it is not a dead end for ordinary users. Nothing
+is faked in the UI (no control without a backend).

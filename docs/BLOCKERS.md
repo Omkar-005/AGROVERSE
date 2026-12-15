@@ -34,6 +34,14 @@ These are not gaps to paper over; the three-valued eligibility engine reports th
 Leaflet draws from openstreetmap.org directly, with no key, which keeps the no-vendor-account rule. OSM's
 usage policy discourages production traffic. Self-host tiles before this serves real farmers.
 
+### 5. Voice assistant is not built
+Three presentation slides show a voice assistant. No code exists for it. Do not claim it in the
+submission; building it needs a speech provider decision (offline Vosk vs a hosted service) first.
+
+### 6. `industrial_buyer` has no function yet
+The role can self-register (`self_service=True`) but no API serves it: the market API is agri_buyer
+only and the residue API is farmer only. Such a user lands on `/welcome`. See DECISIONS.md.
+
 ## Resolved
 
 ### Every invariant now executes against real PostgreSQL, PostGIS and btree_gist
@@ -60,6 +68,13 @@ geography columns execute for real, so blocker 3 ("spatial SQL is unverified") n
 
 The Supabase workaround is abandoned and no longer needed; it required an account, which the dependency
 rule rules out anyway.
+
+### Handbook defects D1 to D5 (phase 7)
+- D1 unknown/closed/stale schemes were shown: `schemes_queryset` now filters (20498a1).
+- D2 KisanMandi mutations were not retry-safe: `@idempotent` plus one client key per intent (1860f88).
+- D3/D4 untranslated error codes and English field errors: `_codes` map, `serverValidation.*` (41dbb92).
+- D5 no upload screens, camera capture or compression: `/documents`, Photos sheet (4410dfc).
+  Marathi/Hindi strings added in these fixes are unreviewed; no real-phone camera test yet.
 
 ### PM-KISAN exclusion list
 Read from the scheme's own Operational Guidelines (revised as on 29.03.2020), cross-checked against PIB

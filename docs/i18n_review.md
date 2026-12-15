@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 782 per language.
+Strings: 810 per language.
 
 ## Marathi (मराठी)
 
@@ -321,7 +321,7 @@ Strings: 782 per language.
 | `ui.decrease` | Decrease | कमी करा |
 | `ui.increase` | Increase | वाढवा |
 
-### home (22)
+### home (23)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -347,6 +347,7 @@ Strings: 782 per language.
 | `home.stat.members` | Members invited | आमंत्रित सदस्य |
 | `home.stat.visibleFarms` | Farms you can see | तुम्हाला दिसणारी शेते |
 | `home.stat.visibleListings` | Listings you can see | तुम्हाला दिसणाऱ्या नोंदी |
+| `home.myDocuments` | My documents | माझी कागदपत्रे |
 
 ### units (5)
 
@@ -962,6 +963,48 @@ Strings: 782 per language.
 | `serverValidation.unique` | This value is already in use. | ही किंमत आधीच वापरात आहे. |
 | `serverValidation.invalid_image` | Upload a valid photo. | योग्य फोटो अपलोड करा. |
 
+### files (2)
+
+| Key | English | Marathi |
+|---|---|---|
+| `files.takePhoto` | Take a photo | फोटो काढा |
+| `files.choose` | Choose a file | फाइल निवडा |
+
+### photos (9)
+
+| Key | English | Marathi |
+|---|---|---|
+| `photos.button` | Photos ({{count}}) | फोटो ({{count}}) |
+| `photos.title` | Photos of this produce | या उत्पादनाचे फोटो |
+| `photos.hint` | Clear photos help buyers trust the listing. Up to {{max}} photos; each is shrunk on your phone before it is sent. | स्पष्ट फोटोंमुळे खरेदीदारांचा विश्वास वाढतो. जास्तीत जास्त {{max}} फोटो; पाठवण्यापूर्वी प्रत्येक फोटो तुमच्या फोनवरच लहान केला जातो. |
+| `photos.none` | No photos yet. | अजून एकही फोटो नाही. |
+| `photos.full` | This listing already has {{max}} photos. | या नोंदीला आधीच {{max}} फोटो आहेत. |
+| `photos.uploading` | Preparing and uploading your photo… | फोटो तयार करून पाठवत आहे… |
+| `photos.added` | Photo added | फोटो जोडला |
+| `photos.size` | Sent at {{size}} | {{size}} मध्ये पाठवला |
+| `photos.alt` | Produce photo | उत्पादनाचा फोटो |
+
+### documents (16)
+
+| Key | English | Marathi |
+|---|---|---|
+| `documents.title` | My documents | माझी कागदपत्रे |
+| `documents.privacy` | Only you can open these. Nobody else, including your FPO, can see them. | ही कागदपत्रे फक्त तुम्हीच उघडू शकता. तुमच्या एफपीओसह इतर कोणालाही ती दिसत नाहीत. |
+| `documents.type` | What is this document? | हे कोणते कागदपत्र आहे? |
+| `documents.types.land_record` | Land record (7/12) | जमीन नोंद (७/१२) |
+| `documents.types.id_proof` | Identity proof | ओळखीचा पुरावा |
+| `documents.types.bank_proof` | Bank proof | बँकेचा पुरावा |
+| `documents.types.other` | Other | इतर |
+| `documents.uploading` | Uploading… | अपलोड होत आहे… |
+| `documents.added` | Document saved | कागदपत्र जतन केले |
+| `documents.empty` | No documents yet | अजून एकही कागदपत्र नाही |
+| `documents.emptyHint` | Add your land record or other papers so they are ready when you need them. | तुमचा जमीन उतारा किंवा इतर कागदपत्रे जोडा, म्हणजे गरज पडल्यावर ती तयार असतील. |
+| `documents.view` | View | पहा |
+| `documents.delete` | Delete | काढून टाका |
+| `documents.confirmDelete` | Yes, delete | होय, काढून टाका |
+| `documents.keep` | Keep it | ठेवा |
+| `documents.deleted` | Document deleted | कागदपत्र काढून टाकले |
+
 ## Hindi (हिन्दी)
 
 ### app (2)
@@ -1275,7 +1318,7 @@ Strings: 782 per language.
 | `ui.decrease` | Decrease | कम करें |
 | `ui.increase` | Increase | बढ़ाएँ |
 
-### home (22)
+### home (23)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1301,6 +1344,7 @@ Strings: 782 per language.
 | `home.stat.members` | Members invited | आमंत्रित सदस्य |
 | `home.stat.visibleFarms` | Farms you can see | दिखने वाले खेत |
 | `home.stat.visibleListings` | Listings you can see | दिखने वाली सूचियाँ |
+| `home.myDocuments` | My documents | मेरे दस्तावेज़ |
 
 ### units (5)
 
@@ -1915,3 +1959,45 @@ Strings: 782 per language.
 | `serverValidation.datetime` | Enter a valid date and time. | सही तारीख़ और समय लिखें। |
 | `serverValidation.unique` | This value is already in use. | यह मान पहले से उपयोग में है। |
 | `serverValidation.invalid_image` | Upload a valid photo. | सही फ़ोटो अपलोड करें। |
+
+### files (2)
+
+| Key | English | Hindi |
+|---|---|---|
+| `files.takePhoto` | Take a photo | फ़ोटो लें |
+| `files.choose` | Choose a file | फ़ाइल चुनें |
+
+### photos (9)
+
+| Key | English | Hindi |
+|---|---|---|
+| `photos.button` | Photos ({{count}}) | फ़ोटो ({{count}}) |
+| `photos.title` | Photos of this produce | इस उपज के फ़ोटो |
+| `photos.hint` | Clear photos help buyers trust the listing. Up to {{max}} photos; each is shrunk on your phone before it is sent. | साफ़ फ़ोटो से खरीदार का भरोसा बढ़ता है। ज़्यादा से ज़्यादा {{max}} फ़ोटो; भेजने से पहले हर फ़ोटो आपके फ़ोन पर ही छोटा किया जाता है। |
+| `photos.none` | No photos yet. | अभी कोई फ़ोटो नहीं है। |
+| `photos.full` | This listing already has {{max}} photos. | इस प्रविष्टि में पहले से {{max}} फ़ोटो हैं। |
+| `photos.uploading` | Preparing and uploading your photo… | फ़ोटो तैयार करके भेजा जा रहा है… |
+| `photos.added` | Photo added | फ़ोटो जुड़ गया |
+| `photos.size` | Sent at {{size}} | {{size}} में भेजा गया |
+| `photos.alt` | Produce photo | उपज का फ़ोटो |
+
+### documents (16)
+
+| Key | English | Hindi |
+|---|---|---|
+| `documents.title` | My documents | मेरे दस्तावेज़ |
+| `documents.privacy` | Only you can open these. Nobody else, including your FPO, can see them. | इन्हें सिर्फ़ आप खोल सकते हैं। आपके एफ़पीओ सहित कोई और इन्हें नहीं देख सकता। |
+| `documents.type` | What is this document? | यह कौन-सा दस्तावेज़ है? |
+| `documents.types.land_record` | Land record (7/12) | भूमि अभिलेख (7/12) |
+| `documents.types.id_proof` | Identity proof | पहचान का प्रमाण |
+| `documents.types.bank_proof` | Bank proof | बैंक का प्रमाण |
+| `documents.types.other` | Other | अन्य |
+| `documents.uploading` | Uploading… | अपलोड हो रहा है… |
+| `documents.added` | Document saved | दस्तावेज़ सहेजा गया |
+| `documents.empty` | No documents yet | अभी कोई दस्तावेज़ नहीं है |
+| `documents.emptyHint` | Add your land record or other papers so they are ready when you need them. | अपना भूमि अभिलेख या दूसरे कागज़ जोड़ें, ताकि ज़रूरत पड़ने पर तैयार रहें। |
+| `documents.view` | View | देखें |
+| `documents.delete` | Delete | हटाएँ |
+| `documents.confirmDelete` | Yes, delete | हाँ, हटाएँ |
+| `documents.keep` | Keep it | रहने दें |
+| `documents.deleted` | Document deleted | दस्तावेज़ हटा दिया गया |
