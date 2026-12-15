@@ -63,7 +63,7 @@ def test_sends_the_code_to_the_phone_with_basic_auth(gateway):
 
 
 def test_unreachable_phone_raises_without_leaking_the_code_and_frees_the_attempt(
-    settings, monkeypatch, gateway
+    settings, monkeypatch, gateway, caplog
 ):
     seen = []
 
@@ -78,6 +78,12 @@ def test_unreachable_phone_raises_without_leaking_the_code_and_frees_the_attempt
     code = seen[0].split(" ", 1)[0]
     assert len(code) == 6
     assert code not in str(exc.value)
+    # the operator can see why it failed, and the log still does not carry the code
+    failure_logs = [
+        r.getMessage() for r in caplog.records if "OTP delivery failed" in r.getMessage()
+    ]
+    assert len(failure_logs) == 1 and "unreachable" in failure_logs[0]
+    assert code not in failure_logs[0]
     assert OTPChallenge.objects.filter(phone=PHONE).count() == 0
 
 

@@ -125,9 +125,12 @@ def issue_otp(phone: str) -> None:
     )
     try:
         import_string(settings.OTP_BACKEND)().send(phone, code)
-    except OTPDeliveryError:
+    except OTPDeliveryError as exc:
         # A code nobody received must not count against the farmer's hourly limit or stay valid.
         challenge.delete()
+        # The reason an operator needs (wrong password, phone unreachable, not configured). The
+        # exception text never contains the code; the phone is a login identifier already in the DB.
+        logger.warning("OTP delivery failed for %s: %s", phone, exc)
         raise
 
 
