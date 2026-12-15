@@ -525,10 +525,10 @@ have not been read by a native speaker.
 
 | Item | Result |
 |---|---|
-| `docker compose -f docker-compose.prod.yml up`, `docker compose ps`, healthz through nginx, SPA index, `/api/` proxy, worker, beat, outbox drain | **NOT RUN.** No Docker on this machine. Steps stay unticked in `docs/VERIFY_ON_DOCKER.md`. |
-| `scripts/smoke_prod.py` / `make smoke` | **NOT YET RUN. UNVERIFIED.** Only its connection-refused exit path was exercised (exit 2 against a closed port). Its endpoint paths and payloads were read from the code, not exercised. |
+| `docker compose -f docker-compose.prod.yml up`, `docker compose ps`, healthz through nginx, SPA index, `/api/` proxy, worker, beat, outbox drain | **RUN 2026-12-16** on Windows with Docker Desktop (Docker 29.10.1). All six containers healthy (db, valkey, backend, worker, beat, web); healthz `ok` through nginx; SPA index served; `/api/` proxied; worker received and finished `drain_outbox` every 10 s from beat (automatic outbox drain proven). Needed five fixes first (commits 243dd0b, c87f3e9, 98ba672, a9587bc, 8613ee1, 3a6edbe): beat could not write its schedule file; worker and beat health checks were wrong (exec form `$HOSTNAME`; no `pgrep`); `DJANGO_SECURE_SSL_REDIRECT` never reached the container and nginx overwrote `X-Forwarded-Proto`; `/app/private_media` was root-owned so every photo and document upload returned 500; `/media/` fell through to the SPA shell. |
+| `scripts/smoke_prod.py` / `make smoke` | **RUN 2026-12-16 against the prod compose stack: 28/28 steps passed** (otp, register farmer and buyer, listing, photo upload and signed URL, tampered token 403, offer, order, confirm, payment, idempotent replay, document upload and signed URL, no-token 403, `/media/` 404, buyer cannot read the farmer's document, schemes list with `mahadbt_mechanization` absent). Not covered: the admin-read AuditLog row (needs an admin login, do by hand) and the machinery double-booking 409. |
 | Self-service registration of `industrial_buyer` withdrawn (migration `core/0009`) | Test updated (`test_cannot_self_register_privileged_roles[industrial_buyer]`, `test_roles_endpoint_lists_only_self_service_roles`). See the run below for whether it executed here. |
-| `Pillow==12.3.0` added to `requirements.txt` | Found missing while reading the photo upload path. Image build with it not run. No backend test uploads a listing photo. |
+| `Pillow==12.3.0` added to `requirements.txt` | Found missing while reading the photo upload path. Image build with it ran 2026-12-16 and the photo upload step of the smoke test passed. No backend test uploads a listing photo. |
 
 ### Run on 2026-12-15 (Windows, no Docker, no GDAL/PostGIS)
 | Check | Result |

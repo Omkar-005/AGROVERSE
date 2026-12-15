@@ -22,7 +22,7 @@ seed:  ## Nashik demo dataset (all rows flagged is_demo_data)
 	$(COMPOSE) exec backend python manage.py seed_market
 	$(COMPOSE) exec backend python manage.py seed_equipment
 
-smoke:  ## end-to-end journey against the PRODUCTION stack (UNVERIFIED: never run yet)
+smoke:  ## end-to-end journey against the PRODUCTION stack (passed 28/28 on 2026-12-16)
 	python3 scripts/smoke_prod.py $(or $(SMOKE_URL),http://localhost:8080)
 
 lint:

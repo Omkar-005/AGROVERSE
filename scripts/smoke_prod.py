@@ -4,9 +4,8 @@
     python3 scripts/smoke_prod.py [BASE_URL]        # default http://localhost:8080
     make smoke
 
-STATUS: written but NOT YET RUN. It was authored on a machine without Docker. Do not treat a
-green `make smoke` as proven until someone has run it against the production compose stack and
-recorded the output in docs/TEST_STATUS.md.
+STATUS: run 2026-12-16 against the production compose stack, 28/28 steps passed (recorded in
+docs/TEST_STATUS.md). It does not cover the admin-read AuditLog row or the machinery double-booking 409.
 
 Prerequisites
   * `docker compose -f docker-compose.prod.yml up -d --build` is healthy.

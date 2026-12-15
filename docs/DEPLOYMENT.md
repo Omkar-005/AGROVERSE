@@ -141,8 +141,9 @@ read of a farmer document writes an `AuditLog` row with a reason code.
 
 ## Demo script
 
-**UNVERIFIED.** `make smoke` and this click path were written without Docker and have not been
-run. Run `make smoke` first; fix what it finds before showing this to anyone.
+`make smoke` was run against the production compose stack on 2026-12-16 and passed 28/28 steps
+(see `docs/TEST_STATUS.md`). The click path below has **not** been walked by a person on a phone;
+do that before showing it to anyone.
 
 Everything below is **demo data** (`is_demo_data=True`, API field included; the UI shows a "demo
 data, not real records" notice). None of it is a real farmer, buyer, price or order. Seed it with
