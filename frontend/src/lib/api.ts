@@ -83,11 +83,34 @@ interface Options {
   idempotencyKey?: string
 }
 
+/**
+ * Market mutations (orders, offers, payments, lots, listings, requirements) are retry-safe by
+ * default: one key per intent, where an intent is the same path with the same payload. The key
+ * stays while the call is failing or being retried (a dropped connection, a second tap) and is
+ * dropped on success, so the next real action gets a fresh key.
+ */
+const pendingKeys = new Map<string, string>()
+
+function intentKey(path: string, body: unknown): [string, string] {
+  const id = `${path}|${JSON.stringify(body ?? null)}`
+  let key = pendingKeys.get(id)
+  if (!key) {
+    key = crypto.randomUUID()
+    pendingKeys.set(id, key)
+  }
+  return [id, key]
+}
+
 export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
   const { method = 'GET', body, auth = true } = opts
+  let intent: string | undefined
+  let idempotencyKey = opts.idempotencyKey
+  if (!idempotencyKey && method === 'POST' && path.startsWith('/market/')) {
+    ;[intent, idempotencyKey] = intentKey(path, body)
+  }
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
   const tokens = tokenStore.get()
   if (auth && tokens) headers.Authorization = `Bearer ${tokens.access}`
   const res = await fetch(`/api/v1${path}`, {
@@ -96,7 +119,9 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.status === 401 && auth && !retried && (await refreshAccess())) {
-    return api<T>(path, opts, true)
+    const again = await api<T>(path, { ...opts, idempotencyKey }, true)
+    if (intent) pendingKeys.delete(intent)
+    return again
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()
@@ -105,5 +130,6 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
     if (res.status === 401 && auth) tokenStore.clear()
     throw new ApiError(res.status, data)
   }
+  if (intent) pendingKeys.delete(intent)
   return data as T
 }

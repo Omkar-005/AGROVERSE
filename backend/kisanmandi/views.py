@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from core import access
 from core.constants import RoleCode
+from core.idempotency import idempotent
 from core.models import FPO, Payment
 from core.permissions import roles_required
 
@@ -113,6 +114,10 @@ class ListingViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
             qs = qs.filter(crop__code=crop)
         return qs.order_by("-created_at")
 
+    @idempotent
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         serializer.save(farmer=self.request.user.farmer_profile)
 
@@ -132,16 +137,19 @@ class ListingViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
 
     @extend_schema(request=None, responses=ListingSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def publish(self, request, pk=None):
         return Response(self.get_serializer(services.publish_listing(self.get_object())).data)
 
     @extend_schema(request=None, responses=ListingSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def close(self, request, pk=None):
         return Response(self.get_serializer(services.close_listing(self.get_object())).data)
 
     @extend_schema(request=ListingPhotoSerializer, responses=ListingPhotoSerializer)
     @action(detail=True, methods=["post"], url_path="photos")
+    @idempotent
     def photos(self, request, pk=None):
         listing = self.get_object()
         s = ListingPhotoSerializer(data=request.data)
@@ -226,6 +234,10 @@ class RequirementViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
             return qs.order_by("-created_at")
         return qs.filter(buyer=self.request.user).order_by("-created_at")
 
+    @idempotent
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         if _role(self.request) != BUYER:
             raise PermissionDenied("Only agricultural buyers post requirements.")
@@ -238,6 +250,7 @@ class RequirementViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
 
     @extend_schema(request=None, responses=RequirementSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def cancel(self, request, pk=None):
         req = self.get_object()
         if req.status != ProcurementRequirement.OPEN:
@@ -291,6 +304,7 @@ class OfferViewSet(
             qs = qs.filter(listing_id=listing)
         return qs.order_by("-created_at")
 
+    @idempotent
     def create(self, request, *args, **kwargs):
         s = self.get_serializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -302,6 +316,7 @@ class OfferViewSet(
 
     @extend_schema(request=CounterSerializer, responses=OfferSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def counter(self, request, pk=None):
         offer = self.get_object()
         s = CounterSerializer(data=request.data)
@@ -314,6 +329,7 @@ class OfferViewSet(
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def accept(self, request, pk=None):
         offer = self.get_object()
         order = services.accept_offer(offer.pk, request.user)
@@ -321,6 +337,7 @@ class OfferViewSet(
 
     @extend_schema(request=None, responses=OfferSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def reject(self, request, pk=None):
         offer = self.get_object()
         services.close_offer(offer.pk, request.user, "reject")
@@ -328,6 +345,7 @@ class OfferViewSet(
 
     @extend_schema(request=None, responses=OfferSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def withdraw(self, request, pk=None):
         offer = self.get_object()
         services.close_offer(offer.pk, request.user, "withdraw")
@@ -370,6 +388,7 @@ class OrderViewSet(
             qs = qs.none()
         return qs.order_by("-created_at")
 
+    @idempotent
     def create(self, request, *args, **kwargs):
         s = OrderCreateSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -388,11 +407,13 @@ class OrderViewSet(
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def confirm(self, request, pk=None):
         return self._act(request, "confirm")
 
     @extend_schema(request=DispatchSerializer, responses=OrderSerializer)
     @action(detail=True, methods=["post"], url_path="dispatch")
+    @idempotent
     def dispatch_order(self, request, pk=None):
         s = DispatchSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -400,21 +421,25 @@ class OrderViewSet(
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def deliver(self, request, pk=None):
         return self._act(request, "deliver")
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def complete(self, request, pk=None):
         return self._act(request, "complete")
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def cancel(self, request, pk=None):
         return self._act(request, "cancel")
 
     @extend_schema(request=OrderPaymentDeclareSerializer, responses=PaymentSerializer)
     @action(detail=True, methods=["post"], url_path="payments")
+    @idempotent
     def declare_payment(self, request, pk=None):
         order = self.get_object()
         s = OrderPaymentDeclareSerializer(data=request.data)
@@ -450,6 +475,7 @@ class PaymentViewSet(ServiceErrorsMixin, mixins.ListModelMixin, viewsets.Generic
 
     @extend_schema(request=None, responses=PaymentSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def acknowledge(self, request, pk=None):
         pay = self.get_object()
         pay = services.acknowledge_payment(pay.pk, request.user)
@@ -494,6 +520,10 @@ class SaleLotViewSet(
             qs = qs.none()
         return qs.order_by("-created_at")
 
+    @idempotent
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         fpo = FPO.objects.filter(admin=self.request.user).first()
         if fpo is None:
@@ -502,6 +532,7 @@ class SaleLotViewSet(
 
     @extend_schema(request=ContributeSerializer, responses=SaleLotSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def contribute(self, request, pk=None):
         lot = self.get_object()
         s = ContributeSerializer(data=request.data)
@@ -512,6 +543,7 @@ class SaleLotViewSet(
 
     @extend_schema(request=None, responses=SaleLotSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def close(self, request, pk=None):
         lot = self.get_object()
         services.close_lot(lot.pk, request.user)
@@ -519,6 +551,7 @@ class SaleLotViewSet(
 
     @extend_schema(request=None, responses=SaleLotSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def cancel(self, request, pk=None):
         lot = self.get_object()
         services.close_lot(lot.pk, request.user, cancel=True)
@@ -526,6 +559,7 @@ class SaleLotViewSet(
 
     @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
+    @idempotent
     def buy(self, request, pk=None):
         lot = self.get_object()
         order = services.buy_lot(lot.pk, request.user)
