@@ -93,7 +93,10 @@ services:
     # the outbox drains twice and residue batches can be created twice.
     deploy:
       replicas: 1
-    command: ["celery", "-A", "config", "beat", "-l", "info"]
+    # /app is owned by root and the container runs as uid 10001, so beat cannot create its schedule
+    # file or pid file there (Errno 13, crash loop). /tmp is writable; losing the schedule on restart
+    # is harmless because every periodic task is defined in settings, not stored.
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule", "--pidfile", ""]
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f 'celery.*beat' > /dev/null"]
       interval: 60s
