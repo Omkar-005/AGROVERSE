@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The "I am a" selector on the create-account screen: choosing a role must reach the API. */
+/** Create account: name, role, username, PIN. No phone number and no code step. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -26,76 +26,73 @@ function page() {
   )
 }
 
-describe('Register: role selector', () => {
+function fill(username = 'Ravi_K', pin = '482915', confirm = pin) {
+  fireEvent.change(screen.getByLabelText(i18n.t('auth.name')), { target: { value: 'Ravi' } })
+  fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: username } })
+  fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: pin } })
+  fireEvent.change(screen.getByLabelText(i18n.t('auth.confirmPin')), { target: { value: confirm } })
+}
+
+describe('Register', () => {
   beforeEach(async () => {
     api.mockReset()
+    localStorage.clear()
     api.mockImplementation((path: string) =>
-      Promise.resolve(path === '/roles/' ? ROLES : path === '/auth/otp/request/' ? {} : { access: 'a', refresh: 'r', user: { preferred_language: 'en' } }))
+      Promise.resolve(path === '/roles/' ? ROLES : { access: 'a', refresh: 'r', user: { preferred_language: 'en' } }))
     await i18n.changeLanguage('en')
   })
   afterEach(cleanup)
 
-  it('offers every role and sends the chosen one', async () => {
+  it('has no phone or code field and sends the chosen role, username and PIN in one step', async () => {
     page()
     const select = (await screen.findByLabelText(i18n.t('auth.role'))) as HTMLSelectElement
     await waitFor(() => expect(select.options.length).toBe(3)) // presence first
+    expect(screen.queryByLabelText(/mobile|phone|code/i)).toBeNull()
     fireEvent.change(select, { target: { value: 'machinery_provider' } })
-    expect(select.value).toBe('machinery_provider')
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.name')), { target: { value: 'Ravi' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: 'Ravi_K' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.confirmPin')), { target: { value: '482915' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.phone')), { target: { value: '9876543210' } })
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.sendCode') }))
-    const code = await screen.findByLabelText(i18n.t('auth.code'))
-    expect((screen.getByLabelText(i18n.t('auth.role')) as HTMLSelectElement).value).toBe('machinery_provider')
-    fireEvent.change(code, { target: { value: '123456' } })
+    fill()
     fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.verifyRegister') }))
     await waitFor(() => expect(api).toHaveBeenCalledWith('/auth/register/', expect.anything()))
     const call = api.mock.calls.find((c) => c[0] === '/auth/register/')!
-    expect(call[1].body.role).toBe('machinery_provider')
-    expect(call[1].body.username).toBe('ravi_k') // lower-cased before it is sent
-    expect(call[1].body.pin).toBe('482915')
-    expect('confirmPin' in call[1].body).toBe(false)
+    expect(call[1].body).toEqual({ name: 'Ravi', role: 'machinery_provider', username: 'ravi_k', pin: '482915' })
+    expect(api.mock.calls.some((c) => String(c[0]).includes('otp'))).toBe(false)
   })
 
-  it('says so, and can retry, when the roles cannot be loaded (e.g. a blocked host)', async () => {
+  it('does not call the server when the two PINs differ, and keeps the PIN out of storage', async () => {
+    page()
+    await waitFor(() => expect((screen.getByLabelText(i18n.t('auth.role')) as HTMLSelectElement).options.length).toBe(3))
+    fill('ravi_k', '482915', '482916')
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.verifyRegister') }))
+    expect(await screen.findByText(i18n.t('validation.pinMatch'))).toBeTruthy()
+    expect(api.mock.calls.some((c) => c[0] === '/auth/register/')).toBe(false)
+    const stored = Object.keys(localStorage).map((k) => localStorage.getItem(k) ?? '').join('|')
+    expect(stored).toContain('ravi_k') // the draft exists (presence)
+    expect(stored).not.toContain('482915')
+  })
+
+  it('shows the taken-username message from the server', async () => {
+    api.mockImplementation((path: string) =>
+      path === '/roles/' ? Promise.resolve(ROLES)
+        : Promise.reject(new ApiError(409, { detail: 'x', code: 'username_taken' })))
+    page()
+    await waitFor(() => expect((screen.getByLabelText(i18n.t('auth.role')) as HTMLSelectElement).options.length).toBe(3))
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.verifyRegister') }))
+    expect(await screen.findByText(i18n.t('apiErrors.username_taken'))).toBeTruthy()
+  })
+
+  it('says so, and can retry, when the roles cannot be loaded', async () => {
     let fail = true
     api.mockImplementation((path: string) =>
       path === '/roles/' ? (fail ? Promise.reject(new ApiError(400, { detail: 'Bad host' })) : Promise.resolve(ROLES)) : Promise.resolve({}))
     page()
     const select = (await screen.findByLabelText(i18n.t('auth.role'))) as HTMLSelectElement
     expect(screen.getByLabelText(i18n.t('auth.name'))).toBeTruthy() // presence: the form rendered
-    const alert = await screen.findByText(i18n.t('auth.rolesLoadFailed'))
-    expect(alert).toBeTruthy()
+    expect(await screen.findByText(i18n.t('auth.rolesLoadFailed'))).toBeTruthy()
     expect(select.options.length).toBe(0)
     expect(select.disabled).toBe(true)
     fail = false
     fireEvent.click(screen.getByRole('button', { name: i18n.t('common.retry') }))
     await waitFor(() => expect(select.options.length).toBe(3))
     expect(select.disabled).toBe(false)
-    expect(screen.queryByText(i18n.t('auth.rolesLoadFailed'))).toBeNull()
-  })
-
-  it('asks for a register-purpose code, and on phone_registered shows the message and a sign-in link', async () => {
-    api.mockImplementation((path: string) =>
-      path === '/roles/' ? Promise.resolve(ROLES)
-        : path === '/auth/otp/request/' ? Promise.reject(new ApiError(409, { detail: 'x', code: 'phone_registered' }))
-          : Promise.resolve({}))
-    page()
-    await waitFor(() => expect((screen.getByLabelText(i18n.t('auth.role')) as HTMLSelectElement).options.length).toBe(3))
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.name')), { target: { value: 'Ravi' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: 'Ravi_K' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.confirmPin')), { target: { value: '482915' } })
-    fireEvent.change(screen.getByLabelText(i18n.t('auth.phone')), { target: { value: '9876543210' } })
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.sendCode') }))
-    expect(await screen.findByText(i18n.t('apiErrors.phone_registered'))).toBeTruthy()
-    const links = screen.getAllByRole('link', { name: i18n.t('auth.goLogin') })
-    expect(links.length).toBe(2) // the new button and the footer link
-    links.forEach((l) => expect(l.getAttribute('href')).toBe('/login'))
-    const sent = api.mock.calls.find((c) => c[0] === '/auth/otp/request/')!
-    expect(sent[1].body).toEqual({ phone: '9876543210', purpose: 'register' })
-    expect(screen.queryByLabelText(i18n.t('auth.code'))).toBeNull() // no code step was opened
   })
 })

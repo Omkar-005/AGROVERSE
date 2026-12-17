@@ -48,13 +48,11 @@ export function LoginPage() {
         </Field>
         <ErrorList error={login.error} />
         <Button type="submit" variant="accent" block loading={login.isPending}>{t('auth.signInButton')}</Button>
-        <p>
-          <Link className="inline-link inline-flex min-h-[44px] items-center font-semibold" to="/forgot-pin">{t('auth.forgotPin')}</Link>
-        </p>
+        <p className="text-sm text-muted">{t('auth.forgotPinHelp')}</p>
       </form>
       <p>
         {t('auth.noAccount')}{' '}
-        <Link className="inline-link inline-flex min-h-[44px] items-center font-semibold" to="/register">{t('auth.goRegister')}</Link>
+        <Link className="inline-flex min-h-[48px] items-center font-semibold text-field underline" to="/register">{t('auth.goRegister')}</Link>
       </p>
     </AuthLayout>
   )

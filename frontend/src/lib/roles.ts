@@ -30,6 +30,9 @@ const SCHEMES: NavItem = {
   key: 'schemes', to: '/schemes', labelKey: 'nav.schemes', icon: 'receipt', match: ['/schemes'],
 }
 const FARMS: NavItem = { key: 'farms', to: '/farms', labelKey: 'nav.farms', icon: 'sprout', match: ['/farms'] }
+const ADMIN_PINS: NavItem = {
+  key: 'adminPins', to: '/admin/pin-reset', labelKey: 'nav.adminPins', icon: 'key', match: ['/admin'],
+}
 const FPO: NavItem = { key: 'fpo', to: '/fpo', labelKey: 'nav.fpo', icon: 'users', match: ['/fpo'] }
 
 /**
@@ -48,7 +51,7 @@ const NAV: Record<RoleCode, NavItem[]> = {
   machinery_provider: [WORK],
   labour_provider: [WORK],
   scheme_admin: [],
-  platform_admin: [HOME, MARKET, FARMS],
+  platform_admin: [HOME, MARKET, FARMS, ADMIN_PINS],
 }
 
 /** Sections inside the Market tab, by what each role's API allows. */

@@ -11,13 +11,13 @@ import { Pager } from '../../components/Pager'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import type { Fpo, Membership, Page } from '../../lib/types'
-import { phoneSchema } from '../auth/schemas'
+import { usernameSchema } from '../auth/schemas'
 
 const registerSchema = z.object({
   name: z.string().trim().min(1, 'validation.required'),
   registration_number: z.string().trim().min(1, 'validation.required'),
 })
-const inviteSchema = z.object({ farmer_phone: phoneSchema })
+const inviteSchema = z.object({ farmer_username: usernameSchema })
 
 export function consentState(m: Membership): 'granted' | 'pending' | 'revoked' {
   if (m.consent_granted) return 'granted'
@@ -68,7 +68,7 @@ function Members() {
   })
   const form = useForm<z.infer<typeof inviteSchema>>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { farmer_phone: '' },
+    defaultValues: { farmer_username: '' },
   })
   const invite = useMutation({
     mutationFn: (v: z.infer<typeof inviteSchema>) => api<Membership>('/memberships/', { method: 'POST', body: v }),
@@ -85,8 +85,8 @@ function Members() {
       <h3 className="text-lg font-semibold">{t('fpo.members')}</h3>
       <form className="card flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={form.handleSubmit((v) => invite.mutate(v))} noValidate>
         <div className="flex-1">
-          <Field label={t('fpo.invitePhone')} error={errors.farmer_phone?.message} htmlFor="inv-phone">
-            <input id="inv-phone" className="input" inputMode="numeric" {...form.register('farmer_phone')} />
+          <Field label={t('fpo.inviteUsername')} error={errors.farmer_username?.message} htmlFor="inv-username">
+            <input id="inv-username" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...form.register('farmer_username')} />
           </Field>
         </div>
         <button className="btn" disabled={invite.isPending}>{t('fpo.invite')}</button>

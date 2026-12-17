@@ -1,9 +1,9 @@
 """Username + 6 digit PIN sign-in.
 
-The phone number is verified by OTP when the account is created and when a forgotten PIN is reset
-(core/otp.py). Daily sign-in is a username and a PIN, which is stored only as a Django password
-hash. A PIN has 10^6 values, so the lockout below is the real protection, and it is applied under a
-row lock so two parallel guesses cannot both slip through the counter.
+There is no phone number and no SMS. Sign-in is a username and a PIN, which is stored only as a
+Django password hash. A forgotten PIN is reset by a platform admin (temporary_pin below).
+A PIN has 10^6 values, so the lockout below is the real protection. It is applied under a row
+lock so two parallel guesses cannot both slip through the counter.
 
 Failures never say whether the username or the PIN was wrong, and an unknown username still pays
 for one password hash so the two cases take about the same time.
@@ -12,6 +12,7 @@ for one password hash so the two cases take about the same time.
 import functools
 import hmac
 import re
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -57,7 +58,7 @@ def pin_problem(pin: str, phone: str = "") -> str | None:
         return "weak_pin"
     if pin[:3] * 2 == pin or pin[:2] * 3 == pin:
         return "weak_pin"
-    national = re.sub(r"\D", "", phone)[-10:]
+    national = re.sub(r"\D", "", phone or "")[-10:]
     if national and pin in national:
         return "weak_pin"
     return None
@@ -85,7 +86,7 @@ def pin_login(username: str, pin: str) -> User:
     """Return the user, or raise PinError / AccountLocked.
 
     The failure counter must commit even though an error follows, so the exception is raised only
-    after the transaction block has exited (same rule as core.otp.verify_otp).
+    after the transaction block has exited (otherwise the rollback would undo the count).
     """
     username = normalize_username(username)
     now = timezone.now()
@@ -127,8 +128,17 @@ def pin_login(username: str, pin: str) -> User:
     return user
 
 
-def set_pin(user: User, pin: str) -> None:
+def set_pin(user: User, pin: str, *, must_change: bool = False) -> None:
     """Store the PIN hashed and clear any lockout. The caller has already proved who this is."""
     user.set_password(pin)
     user.failed_pin_attempts = 0
     user.pin_locked_until = None
+    user.must_change_pin = must_change
+
+
+def temporary_pin(phone: str = "") -> str:
+    """A random 6 digit PIN that passes the same weak-PIN rules a person's own PIN must."""
+    while True:
+        candidate = f"{secrets.randbelow(10**6):06d}"
+        if pin_problem(candidate, phone) is None:
+            return candidate

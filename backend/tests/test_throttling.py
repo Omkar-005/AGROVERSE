@@ -1,9 +1,9 @@
 """Per-source rate limits on the unauthenticated endpoints, and the health check.
 
-`core/otp.py` already caps codes per PHONE per hour and wrong attempts per challenge. That leaves
-one hole open: a single source walking a list of numbers, one request each, never trips a
-per-phone limit. These tests cover the per-source ceiling that closes it, and check that the two
-protections are independent.
+The per-ACCOUNT protection is the PIN lockout in core/pin.py. That leaves one hole open: a single
+source walking a list of usernames, a few guesses each, never trips a per-account lockout. These
+tests cover the per-source ceiling that closes it on sign-in and on account creation, and check
+that the two protections are independent.
 
 Two things make these tests trustworthy rather than decorative:
 
@@ -26,13 +26,12 @@ import pytest
 from rest_framework.test import APIClient
 from rest_framework.throttling import SimpleRateThrottle
 
-from core.models import OTPChallenge
+from core.models import User
 
 pytestmark = pytest.mark.django_db
 
-PHONE = "+919000000123"
-OTP_URL = "/api/v1/auth/otp/request/"
-LOGIN_URL = "/api/v1/auth/login/"
+REGISTER_URL = "/api/v1/auth/register/"
+LOGIN_URL = "/api/v1/auth/pin-login/"
 HEALTH_URL = "/api/v1/healthz/"
 
 
@@ -61,75 +60,78 @@ def assert_rate(scope: str, expected: str) -> None:
     assert actual == expected, f"{scope} resolved to {actual}, not {expected}"
 
 
-def request_otp(client, phone):
-    return client.post(OTP_URL, {"phone": phone}, format="json")
+def register(client, n):
+    return client.post(
+        REGISTER_URL,
+        {"name": "T", "role": "farmer", "username": f"thr_user_{n}", "pin": "482915"},
+        format="json",
+    )
 
 
-def test_one_source_cannot_walk_a_list_of_phone_numbers():
-    """The per-phone hourly cap does not stop this. The per-source scope does."""
+def sign_in(client, username, pin="482915"):
+    return client.post(LOGIN_URL, {"username": username, "pin": pin}, format="json")
+
+
+def test_one_source_cannot_create_accounts_without_limit():
     client = client_from("203.0.113.10")
-    with rates(otp_request="3/min"):
-        assert_rate("otp_request", "3/min")
-        statuses = [request_otp(client, f"+9190000001{i:02d}").status_code for i in range(5)]
+    with rates(register="3/min"):
+        assert_rate("register", "3/min")
+        statuses = [register(client, i).status_code for i in range(5)]
 
     # The first three must genuinely have succeeded, or a 429 after them would prove nothing.
-    assert statuses[:3] == [202, 202, 202], statuses
+    assert statuses[:3] == [201, 201, 201], statuses
     assert statuses[3:] == [429, 429], statuses
+    assert User.objects.count() == 3
 
 
 def test_a_second_source_is_unaffected_by_the_first():
     """Throttling one caller must not lock everyone else out."""
     first = client_from("203.0.113.12")
     other = client_from("203.0.113.13")
-    with rates(otp_request="2/min"):
-        assert_rate("otp_request", "2/min")
-        allowed = [request_otp(first, f"+9190000004{i:02d}").status_code for i in range(2)]
-        blocked = request_otp(first, "+919000000498").status_code
-        elsewhere = request_otp(other, "+919000000499").status_code
+    with rates(register="2/min"):
+        assert_rate("register", "2/min")
+        allowed = [register(first, i).status_code for i in range(2)]
+        blocked = register(first, 90).status_code
+        elsewhere = register(other, 91).status_code
 
-    assert allowed == [202, 202]
+    assert allowed == [201, 201]
     assert blocked == 429
-    assert elsewhere == 202
+    assert elsewhere == 201
 
 
-def test_login_attempts_from_one_source_are_capped():
-    """Guessing codes across many numbers is throttled, though no single number is hammered."""
+def test_sign_in_attempts_from_one_source_are_capped():
+    """Guessing PINs across many usernames is throttled, though no single account is hammered."""
     client = client_from("203.0.113.14")
-    with rates(otp_verify="2/min"):
-        assert_rate("otp_verify", "2/min")
-        attempts = [
-            client.post(
-                LOGIN_URL, {"phone": f"+91900000030{i}", "otp": "000000"}, format="json"
-            ).status_code
-            for i in range(3)
-        ]
+    with rates(pin_login="2/min"):
+        assert_rate("pin_login", "2/min")
+        attempts = [sign_in(client, f"nobody_{i}").status_code for i in range(3)]
 
-    # The first two are rejected on the code, not the rate: that is what makes the third a limit
-    # rather than just another rejection.
-    assert attempts[0] in (400, 404), attempts
-    assert attempts[1] in (400, 404), attempts
+    # The first two are rejected on the credentials, not the rate: that is what makes the third a
+    # limit rather than just another rejection.
+    assert attempts[0] == 401 and attempts[1] == 401, attempts
     assert attempts[2] == 429, attempts
 
 
-def test_the_per_phone_cap_still_applies_when_the_per_source_limit_is_generous():
-    """The two protections are independent: this 429 comes from core/otp.py, not the throttle."""
+def test_the_per_account_lockout_applies_when_the_per_source_limit_is_generous():
+    """The two protections are independent: this 429 comes from core/pin.py, not the throttle."""
     client = client_from("203.0.113.15")
-    with rates(otp_request="100/min"):
-        assert_rate("otp_request", "100/min")
-        statuses = [request_otp(client, PHONE).status_code for _ in range(6)]
+    assert register(client, 1).status_code == 201
+    with rates(pin_login="100/min"):
+        assert_rate("pin_login", "100/min")
+        statuses = [sign_in(client, "thr_user_1", "135792").status_code for _ in range(6)]
 
-    assert statuses[:5] == [202] * 5, statuses
-    assert statuses[5] == 429, statuses
-    assert OTPChallenge.objects.filter(phone=PHONE).count() == 5
+    assert statuses[:4] == [401] * 4, statuses
+    assert statuses[4] == 429 and statuses[5] == 429, statuses
+    assert User.objects.get(username="thr_user_1").pin_locked_until is not None
 
 
 def test_a_generous_limit_never_gets_in_an_honest_callers_way():
     """The mirror of the tests above: at the real rate, ordinary use is never blocked."""
     client = client_from("203.0.113.16")
-    with rates(otp_request="60/min"):
-        assert_rate("otp_request", "60/min")
-        statuses = [request_otp(client, f"+9190000006{i:02d}").status_code for i in range(10)]
-    assert statuses == [202] * 10, statuses
+    with rates(register="60/min"):
+        assert_rate("register", "60/min")
+        statuses = [register(client, 100 + i).status_code for i in range(10)]
+    assert statuses == [201] * 10, statuses
 
 
 class TestHealth:

@@ -67,7 +67,7 @@ export function HomePage() {
         <HeroBackdrop />
         <div className="relative max-w-md space-y-1">
           <p className="text-lg opacity-90">{t('home.welcome')}</p>
-          <h1 className="text-3xl sm:text-4xl">{user?.name || user?.phone}<DemoBadge show={false} /></h1>
+          <h1 className="text-3xl sm:text-4xl">{user?.name || user?.username}<DemoBadge show={false} /></h1>
           <p className="opacity-90">{t(`home.tagline.${role}`, { defaultValue: t('app.tagline') })}</p>
         </div>
       </section>

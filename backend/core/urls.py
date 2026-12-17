@@ -16,11 +16,10 @@ router.register("units", views.UnitViewSet, basename="unit")
 
 urlpatterns = [
     path("healthz/", views.HealthView.as_view(), name="healthz"),
-    path("auth/otp/request/", views.OTPRequestView.as_view(), name="otp-request"),
     path("auth/register/", views.RegisterView.as_view(), name="register"),
-    path("auth/login/", views.LoginView.as_view(), name="login"),
     path("auth/pin-login/", views.PinLoginView.as_view(), name="pin-login"),
-    path("auth/set-credentials/", views.SetCredentialsView.as_view(), name="set-credentials"),
+    path("auth/change-pin/", views.ChangePinView.as_view(), name="change-pin"),
+    path("auth/reset-pin/", views.ResetPinView.as_view(), name="reset-pin"),
     path("auth/demo-accounts/", views.DemoAccountsView.as_view(), name="demo-accounts"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("auth/me/", views.MeView.as_view(), name="me"),

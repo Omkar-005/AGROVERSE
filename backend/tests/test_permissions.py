@@ -65,7 +65,7 @@ def test_only_farmer_can_grant_or_revoke_consent():
 def test_only_fpo_can_invite_farmers():
     farmer = FarmerProfileFactory()
     r = client_for(farmer.user).post(
-        "/api/v1/memberships/", {"farmer_phone": farmer.user.phone}, format="json"
+        "/api/v1/memberships/", {"farmer_username": farmer.user.username}, format="json"
     )
     assert r.status_code == 403
 
@@ -74,7 +74,7 @@ def test_status_field_writes_are_rejected():
     m = MembershipFactory()
     r = client_for(m.fpo.admin).post(
         "/api/v1/memberships/",
-        {"farmer_phone": m.farmer.user.phone, "status": "active"},
+        {"farmer_username": m.farmer.user.username, "status": "active"},
         format="json",
     )
     assert r.status_code == 400

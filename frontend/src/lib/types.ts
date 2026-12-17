@@ -10,7 +10,6 @@ export type RoleCode =
 
 export interface Me {
   id: string
-  phone: string
   username: string | null
   name: string
   role: RoleCode
@@ -19,6 +18,8 @@ export interface Me {
   farmer_profile_id: string | null
   fpo_ids: string[]
   is_demo_data: boolean
+  /** An admin issued a temporary PIN: the person must choose their own before anything else. */
+  must_change_pin: boolean
 }
 
 export interface Tokens {

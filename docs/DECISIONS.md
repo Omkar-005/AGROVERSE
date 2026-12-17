@@ -256,3 +256,11 @@ Sending an SMS for every sign-in made the product depend on one Android phone on
 - Registration order checks the username and PIN before the code is consumed, so a taken name does not waste an SMS.
 - Demo sign-in (`DEMO_LOGIN_ENABLED`, default off, `DEMO_LOGIN_PIN`) lets evaluators sign in to seeded `is_demo_data` accounts without SMS. It never accepts the shared PIN for a real or staff account, and `GET /auth/demo-accounts/` is a 404 while it is off. Never enable it on a deployment that holds real farmers.
 
+## No phone number and no SMS at all; an admin resets a forgotten PIN (2026-12-18)
+Supersedes the section above about verifying the phone by OTP. The SMS route depended on one Android phone on the home Wi-Fi, and in practice code-style messages from an ordinary SIM were not delivered to other people's numbers (a plain hand-typed text arrived; the code did not). The user chose to remove the phone number from sign-up and sign-in entirely.
+- Registration is name, role, username, PIN. `User.phone` stays as a nullable, unused column (older rows, demo data, `createsuperuser`); nothing asks for it or sends to it. `core/otp.py`, `OTPChallenge`, the SMS gateway backend and the OTP endpoints are removed.
+- **Cost, stated plainly:** there is no proof that a person is who they say, anyone may register any username, and a forgotten PIN cannot be recovered by the person. A platform admin issues a temporary PIN (`POST /auth/reset-pin/`, returned once, `Cache-Control: no-store`, never logged, deliberately not behind the idempotency table because that would store it), which sets `must_change_pin` so the person must choose their own at their next sign-in. Each reset writes an `AuditLog` row (`pin.reset`, reason `SUPPORT_REQUEST`) and an in-app notification to the person. Admins cannot reset staff accounts or themselves.
+- The per-account lockout (5 wrong PINs, 15 minutes) and the per-source throttles (`register`, `pin_login`) are now the only brute-force protection. Registration is throttled per source (10/min); there is no CAPTCHA.
+- FPOs used to invite a farmer by phone number. They now invite by the farmer's **username** (`farmer_username`).
+- Accounts created before this change have no username and cannot sign in; they must register again. The first platform admin is created with `manage.py create_app_admin`.
+

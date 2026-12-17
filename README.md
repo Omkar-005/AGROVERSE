@@ -25,14 +25,14 @@ make seed    # Nashik demo dataset, all rows flagged is_demo_data
 make test    # ruff + full pytest suite against real PostGIS
 ```
 
-Full steps, the OTP lookup (`docker compose logs backend`) and the no-Docker path: [docs/SETUP.md](docs/SETUP.md).
+Full steps and the no-Docker path: [docs/SETUP.md](docs/SETUP.md).
 
 ## Stack
 
 Python 3.12, Django 5.2, DRF, simplejwt, drf-spectacular, Celery · PostgreSQL 16 + PostGIS 3.4 · Valkey · React 18, TypeScript, Vite, Tailwind, React Router, TanStack Query, React Hook Form, Zod, i18next (mr/hi/en), Leaflet · Docker Compose.
 Everything is free and open source. **No vendor account, API key or paid tier is required.** Where a vendor would normally be needed there is an interface and a logging implementation instead:
 
-- **OTP/SMS:** `core.otp.OTPBackend`; the console backend prints the code.
+- **Sign-in:** username + 6 digit PIN. No SMS and no phone number; an admin resets a forgotten PIN.
 - **Push notifications:** in-app model always; optional self-hosted [ntfy](https://ntfy.sh) via `NTFY_BASE_URL`.
 - **Payments:** no gateway. A payment *record* with a self-entered UPI reference; instalments are allowed up to the order total, and the seller acknowledges receipt.
 - **Maps:** OpenStreetMap tiles with no key; self-host tiles for heavy production use.

@@ -120,9 +120,6 @@ docker compose -f docker-compose.prod.yml logs -f worker beat
 # Is the outbox draining? A number that keeps climbing means beat or the worker is stuck.
 docker compose -f docker-compose.prod.yml exec backend python manage.py shell -c \
   "from coordination.models import CoordinationEvent; print(CoordinationEvent.objects.filter(processed_at__isnull=True).count())"
-
-# Login codes, until an SMS provider is wired
-docker compose -f docker-compose.prod.yml logs backend | grep 'AGROVERSE OTP'
 ```
 
 **Never run two `beat` containers.** A second scheduler double-fires every periodic task, which
@@ -140,47 +137,40 @@ still pointing at the per-process cache. That last one matters more than it look
 tallies live in the cache, so a per-process cache gives every gunicorn worker its own count and
 multiplies every rate limit by the number of workers.
 
-Rate limits are per source and sit on top of the per-phone caps in `core/otp.py`:
+Rate limits are per source and sit on top of the per-account PIN lockout in `core/pin.py`:
 
 | Scope | Default | What it stops |
 |---|---|---|
-| `otp_request` | 5/min | one source walking a list of phone numbers |
-| `otp_verify` | 10/min | guessing codes across many numbers |
+| `register` | 10/min | one source creating accounts in bulk |
+| `pin_login` | 10/min | guessing PINs across many usernames |
 | `anon` | 60/min | everything else unauthenticated |
 | `user` | 600/min | a runaway client |
 
 Farmer documents are never served directly. Django issues signed, expiring URLs, and every admin
 read of a farmer document writes an `AuditLog` row with a reason code.
 
-## Real SMS codes through an Android phone (free, no vendor account)
+## Signing in: username + PIN, no SMS
 
-By default login codes are printed in the backend log. To send real SMS instead, use a spare Android
-phone with a SIM as the gateway, running the open-source **SMS Gateway for Android** app in
-**Local Server** mode. The message goes over your own SIM and plan; no account is involved.
+There is no phone number and no SMS anywhere. A person registers with a name, a role, a username
+(any text, 1 to 40 characters) and a 6 digit PIN, and signs in with the username and PIN. Five wrong
+PINs lock that account for 15 minutes (`PIN_MAX_FAILED`, `PIN_LOCK_MINUTES`).
 
-1. Install the app on the phone (from its GitHub releases page, github.com/capcom6/android-sms-gateway),
-   allow the SMS permission, turn **Local Server** on, and note the address it shows (for example
-   `192.168.1.50:8080`) plus the username and password it generates.
-2. The phone and the server must be on the same network, and the phone must stay on, charged and
-   online. Give it a fixed IP in your router, or the address will change.
-3. Add to `.env` (never commit it):
+**First platform admin** (nobody can reset PINs until one exists). The command asks for the PIN, nothing is echoed:
 
-   ```
-   OTP_BACKEND=core.otp.SmsGatewayOTPBackend
-   SMS_GATEWAY_URL=http://192.168.1.50:8080/message
-   SMS_GATEWAY_USER=<username from the app>
-   SMS_GATEWAY_PASSWORD=<password from the app>
-   ```
-4. `docker compose -f docker-compose.prod.yml up -d backend`, then request a code for your own number.
+```
+docker compose -f docker-compose.prod.yml exec backend python manage.py create_app_admin <username>
+```
 
-If the phone is unreachable the farmer sees "We could not send the code" (HTTP 503), and the failed
-attempt does not count toward their 5 codes per hour. The code is never written to the log in this
-mode, so a gateway failure cannot be worked around by reading the log.
+**A forgotten PIN** is reset by a platform admin: sign in, open **PIN reset**, enter the person's
+username, and pass them the temporary PIN shown once. They must choose their own PIN at their next
+sign-in. The reset is recorded in the audit log (reason `SUPPORT_REQUEST`).
 
-Limits you should know about: operators cap how many SMS a normal SIM may send per day, so this
-suits a demo or a small pilot, not production. For real farmers at scale use a paid provider with
-DLT registration (an India requirement) and add an `OTPBackend` for it; the interface is one method.
-**UNVERIFIED with a real phone**: the backend is tested with the network faked only.
+**Accounts made before this change** have no username and cannot sign in; they must register again.
+
+**Evaluator demo accounts**, off by default: set `DEMO_LOGIN_ENABLED=true` (and optionally
+`DEMO_LOGIN_PIN`) in `.env`, run `seed_demo`, and the seeded accounts (`demo_farmer_1` and so on)
+sign in with the shared demo PIN. It never accepts that PIN for a real account. Leave it off on any
+deployment that holds real farmers.
 
 ## Demo script
 
@@ -199,33 +189,33 @@ done
 ```
 
 `make smoke` (alias for `python3 scripts/smoke_prod.py [URL]`, default `http://localhost:8080`)
-registers two throwaway users with random phone numbers, so it adds non-demo rows: run it on a
+registers two throwaway users with random usernames, so it adds non-demo rows: run it on a
 disposable stack, not the demo one. It prints the HTTP status of every step and exits non-zero on
 the first failure. It does not cover the admin-read audit row; check that by hand (step 7).
 
-### Demo accounts (all `+91`, OTP printed in the backend log, never SMSed)
+### Demo accounts (username + the shared demo PIN, never SMS)
 
-Numbers run from `base + 1`; the base number itself (e.g. `9000000000`) is **not** an account.
+Needs `DEMO_LOGIN_ENABLED=true`. Usernames are `demo_<role>_<n>`; the sign-in PIN is `DEMO_LOGIN_PIN`.
+While enabled, `GET /api/v1/auth/demo-accounts/` lists up to two accounts per role.
 
-| Role | Phone | Count |
+| Role | Usernames | Count |
 |---|---|---|
-| Farmer | 9000000001 to 9000000100 | 100 (Nashik) |
-| FPO admin | 9100000001 | 1 |
-| Agri buyer | 9200000001 to 9200000003 | 3 |
-| Machinery provider | 9400000001 to 9400000005 | 5 |
-| Labour provider | 9500000001 to 9500000004 | 4 |
+| Farmer | `demo_farmer_1` to `demo_farmer_100` | 100 (Nashik) |
+| FPO admin | `demo_fpo_1` | 1 |
+| Agri buyer | `demo_buyer_1` to `demo_buyer_3` | 3 |
+| Machinery provider | `demo_machine_1` to `demo_machine_5` | 5 |
+| Labour provider | `demo_labour_1` to `demo_labour_4` | 4 |
 
-`9300000001` and `9300000002` (industrial buyer) exist but the role has no screens and cannot be
-registered; do not demo it. Read an OTP with:
-`docker compose -f docker-compose.prod.yml logs --no-log-prefix backend | grep "AGROVERSE OTP"`
+`demo_industry_1` and `demo_industry_2` (industrial buyer) exist but the role has no screens and cannot
+be registered; do not demo it.
 
 ### Five-minute click path (phone width, Marathi)
 
 Open Chrome DevTools at 360px wide and set the language to Marathi first.
 
-1. **0:00 Sign in** as farmer `9000000001`. Show OTP login, no password.
+1. **0:00 Sign in** as farmer `demo_farmer_1` with the demo PIN. Show username + PIN, no phone, no SMS.
 2. **0:45 Market > Listings** (`/listings`): open an onion listing, show the photos sheet.
-3. **1:30 Buyer side:** second window, buyer `9200000001`; make an offer. Back as farmer: **Offers**
+3. **1:30 Buyer side:** second window, buyer `demo_buyer_1`; make an offer. Back as farmer: **Offers**
    (`/offers`), accept it. An order appears.
 4. **2:15 Orders** (`/orders/:id`): confirm, then as the buyer record a payment; the seller
    acknowledges. Say plainly: no gateway, a payment *record* with a UPI reference.
@@ -245,9 +235,7 @@ under `docs/screenshots/` and indexed in `docs/TEST_STATUS.md`.
 Honest list. The platform is feature-complete and tested; these are the things that are not
 code, and shipping without them would be shipping a demo with real people's data in it.
 
-1. **No SMS provider is wired.** Login codes go to the container log. A pilot where the FPO
-   officer reads codes to farmers is workable; a public launch is not, and wiring one means an
-   `OTPBackend` implementation and a vendor account.
+1. **There is no phone verification.** Anyone can register any username, and a forgotten PIN needs a platform admin to reset it. A public launch needs a recovery path that scales without an administrator.
 2. **The Marathi and Hindi have not been reviewed by a native speaker.** The strings are in
    `docs/i18n_review.md`. Tests prove every key exists in all three languages and that none leak
    to the screen; nothing proves the wording is right.
@@ -260,7 +248,3 @@ code, and shipping without them would be shipping a demo with real people's data
    than trusting the registry indefinitely. PMFBY cut-off dates and Maharashtra's notified crops
    are the first to change.
 6. **Nothing is backed up until you set up the job above.**
-
-## Sign-in model and demo accounts
-Daily sign-in is username + 6 digit PIN, so SMS is needed only at registration and when a PIN is reset. After updating from an older version, run `docker compose -f docker-compose.prod.yml up -d --build`; the migration adds the username and lockout columns. Existing accounts keep working with a code once and are then asked to choose a username and PIN.
-Optional, for evaluators only: set `DEMO_LOGIN_ENABLED=true` and run `seed_demo` to let seeded demo accounts (`demo_farmer_1`, ...) sign in with `DEMO_LOGIN_PIN` and no SMS. Leave it off on any deployment with real farmers.

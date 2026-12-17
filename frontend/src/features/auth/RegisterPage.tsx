@@ -4,22 +4,24 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Button, LinkButton } from '../../components/ui/Button'
+import { Button } from '../../components/ui/Button'
 import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
-import { api, errorCode } from '../../lib/api'
+import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { useDraft } from '../../lib/draft'
 import type { AuthResponse, Me, RoleOption } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
 import { PinInput } from './PinInput'
 import { registerSchema, type RegisterForm } from './schemas'
-import { useOtpFlow } from './useOtpFlow'
 
+/** Create an account: name, role, username and PIN. No phone number and no SMS. */
 export function RegisterPage() {
   const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const { signIn } = useAuth()
-  const { sentTo, request, reset } = useOtpFlow('register')
+  // Everything except the PIN is kept as a draft, so a dropped connection loses nothing.
+  const [draft, setDraft] = useDraft('register', { name: '', username: '', role: 'farmer' })
   const roles = useQuery({
     queryKey: ['roles'],
     queryFn: () => api<RoleOption[]>('/roles/', { auth: false }),
@@ -27,12 +29,13 @@ export function RegisterPage() {
   })
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { phone: '', otp: '', name: '', role: 'farmer', username: '', pin: '', confirmPin: '' },
+    defaultValues: { name: draft.name, role: draft.role, username: draft.username, pin: '', confirmPin: '' },
   })
   // The <select> has no options until /roles/ answers, so the browser shows the first option
-  // while the form still holds the default. Re-apply the default once the options exist.
+  // while the form still holds the default. Re-apply the stored choice once the options exist.
   useEffect(() => {
-    if (roles.data) form.setValue('role', 'farmer')
+    if (roles.data) form.setValue('role', draft.role || 'farmer')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roles.data, form])
   const register = useMutation({
     mutationFn: ({ confirmPin: _confirm, ...v }: RegisterForm) =>
@@ -50,16 +53,17 @@ export function RegisterPage() {
     },
   })
   const { errors } = form.formState
-
-  async function sendCode() {
-    if (await form.trigger(['phone', 'name', 'role', 'username', 'pin', 'confirmPin'])) request.mutate(form.getValues('phone'))
-  }
+  const keep = (field: 'name' | 'username' | 'role') =>
+    form.register(field, {
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+        setDraft({ ...draft, [field]: e.target.value }),
+    })
 
   return (
-    <AuthLayout title={t('auth.registerTitle')} step={sentTo ? 2 : 1}>
+    <AuthLayout title={t('auth.registerTitle')}>
       <form className="space-y-4" onSubmit={form.handleSubmit((v) => register.mutate(v))} noValidate>
         <Field label={t('auth.name')} error={errors.name?.message} htmlFor="name">
-          <input id="name" className="input" autoComplete="name" readOnly={!!sentTo} {...form.register('name')} />
+          <input id="name" className="input" autoComplete="name" {...keep('name')} />
         </Field>
         {roles.isError && (
           <div role="alert" className="space-y-2 rounded-[var(--radius-control)] bg-tint-err p-3 text-sm font-semibold text-chilli">
@@ -68,7 +72,7 @@ export function RegisterPage() {
           </div>
         )}
         <Field label={t('auth.role')} error={errors.role?.message} htmlFor="role">
-          <select id="role" className="input" disabled={!roles.data?.length} {...form.register('role')}>
+          <select id="role" className="input" disabled={!roles.data?.length} {...keep('role')}>
             {(roles.data ?? []).map((r) => (
               <option key={r.code} value={r.code}>
                 {t(`roles.${r.code}`)}
@@ -77,38 +81,20 @@ export function RegisterPage() {
           </select>
         </Field>
         <Field label={t('auth.username')} hint={t('auth.usernameHint')} error={errors.username?.message} htmlFor="username">
-          <input id="username" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} readOnly={!!sentTo} {...form.register('username')} />
+          <input id="username" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...keep('username')} />
         </Field>
         <Field label={t('auth.pin')} hint={t('auth.pinHint')} error={errors.pin?.message} htmlFor="pin">
-          <PinInput id="pin" autoComplete="new-password" readOnly={!!sentTo} {...form.register('pin')} />
+          <PinInput id="pin" autoComplete="new-password" {...form.register('pin')} />
         </Field>
         <Field label={t('auth.confirmPin')} error={errors.confirmPin?.message} htmlFor="confirmPin">
-          <PinInput id="confirmPin" autoComplete="new-password" readOnly={!!sentTo} {...form.register('confirmPin')} />
+          <PinInput id="confirmPin" autoComplete="new-password" {...form.register('confirmPin')} />
         </Field>
-        <Field label={t('auth.phone')} hint={t('auth.phoneHint')} error={errors.phone?.message} htmlFor="phone">
-          <input id="phone" className="input !text-2xl !tracking-wider" inputMode="numeric" autoComplete="tel" readOnly={!!sentTo} {...form.register('phone')} />
-        </Field>
-        {!sentTo ? (
-          <Button variant="accent" block loading={request.isPending} onClick={() => void sendCode()}>{t('auth.sendCode')}</Button>
-        ) : (
-          <>
-            <p className="rounded-[var(--radius-control)] bg-tint-info p-3">{t('auth.codeSent', { phone: sentTo })}</p>
-            <p className="text-sm text-muted">{t('auth.devOtpHint')}</p>
-            <Field label={t('auth.code')} error={errors.otp?.message} htmlFor="otp">
-              <input id="otp" className="input !text-3xl !tracking-[0.4em] text-center" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...form.register('otp')} />
-            </Field>
-            <Button type="submit" variant="accent" block loading={register.isPending}>{t('auth.verifyRegister')}</Button>
-            <Button variant="secondary" block onClick={reset}>{t('auth.changeNumber')}</Button>
-          </>
-        )}
-        <ErrorList error={request.error ?? register.error} />
-        {errorCode(request.error)?.code === 'phone_registered' && (
-          <LinkButton to="/login" variant="accent" block>{t('auth.goLogin')}</LinkButton>
-        )}
+        <ErrorList error={register.error} />
+        <Button type="submit" variant="accent" block loading={register.isPending}>{t('auth.verifyRegister')}</Button>
       </form>
       <p>
         {t('auth.haveAccount')}{' '}
-        <Link className="inline-link inline-flex min-h-[44px] items-center font-semibold" to="/login">
+        <Link className="inline-flex min-h-[48px] items-center font-semibold text-field underline" to="/login">
           {t('auth.goLogin')}
         </Link>
       </p>

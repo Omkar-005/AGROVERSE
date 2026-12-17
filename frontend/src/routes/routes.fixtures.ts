@@ -222,8 +222,8 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   const p = path.split('?')[0]
   if (p === '/auth/me/') {
     return Promise.resolve({
-      id: 'u1', phone: '+919000000001', username: 'test_user', name: 'Test User', role, role_name: role,
-      preferred_language: lang, farmer_profile_id: null, fpo_ids: [], is_demo_data: true,
+      id: 'u1', username: 'test_user', name: 'Test User', role, role_name: role,
+      preferred_language: lang, farmer_profile_id: null, fpo_ids: [], is_demo_data: true, must_change_pin: false,
     })
   }
   // ids ending in 404 (o404, p404, r404) exercise each detail page's not-found state

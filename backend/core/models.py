@@ -48,8 +48,6 @@ class UserManager(BaseUserManager):
         return super().get_queryset().select_related("role")
 
     def create_user(self, phone, role_code, name="", **extra):
-        if not phone:
-            raise ValueError("phone is required")
         role = Role.objects.get(code=role_code)
         user = self.model(phone=phone, role=role, name=name, **extra)
         user.set_unusable_password()
@@ -67,20 +65,24 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin, BaseModel):
     LANGUAGES = [("en", "English"), ("hi", "Hindi"), ("mr", "Marathi")]
 
-    phone = models.CharField(max_length=13, unique=True)
+    # Optional: accounts are made with a username and PIN, no phone. Kept for older accounts, demo
+    # data and createsuperuser; nothing in the app asks for it or sends a message to it.
+    phone = models.CharField(max_length=13, unique=True, null=True, blank=True)
     name = models.CharField(max_length=120, blank=True)
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="users")
     preferred_language = models.CharField(max_length=2, choices=LANGUAGES, default="en")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
-    # Daily sign-in is username + 6 digit PIN. The phone is verified by OTP at registration and when
-    # a forgotten PIN is reset. The PIN lives in `password`, hashed by Django's hashers, never raw.
+    # Sign-in is username + 6 digit PIN, with no phone and no SMS. A forgotten PIN is reset by a
+    # platform admin. The PIN lives in `password`, hashed by Django's hashers, never raw.
     # Any characters are allowed (no format rules); stored trimmed and lower-case, so "Raj" and
     # "raj" are one name and the plain unique index is enough.
     # NULL for accounts that have not chosen one yet (PostgreSQL allows many NULLs under UNIQUE).
     username = models.CharField(max_length=40, unique=True, null=True, blank=True)
     failed_pin_attempts = models.PositiveSmallIntegerField(default=0)
     pin_locked_until = models.DateTimeField(null=True, blank=True)
+    # Set when an admin has issued a temporary PIN; the person must choose their own at once.
+    must_change_pin = models.BooleanField(default=False)
 
     objects = UserManager()
     USERNAME_FIELD = "phone"
@@ -91,15 +93,7 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
         return self.role.code
 
     def __str__(self):
-        return self.phone
-
-
-class OTPChallenge(BaseModel):
-    phone = models.CharField(max_length=13, db_index=True)
-    code_hash = models.CharField(max_length=64)
-    expires_at = models.DateTimeField()
-    attempts = models.PositiveSmallIntegerField(default=0)
-    consumed_at = models.DateTimeField(null=True, blank=True)
+        return self.username or self.phone or str(self.pk)
 
 
 class Address(BaseModel):

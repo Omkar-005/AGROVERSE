@@ -1,4 +1,4 @@
-"""Username + 6 digit PIN sign-in: registration, daily login, lockout, reset, demo accounts.
+"""Username + 6 digit PIN: registration, sign-in, lockout, change PIN, admin reset, demo accounts.
 
 Presence before absence: every "nothing leaked" check first asserts that there was something to
 look at (log lines, a response body, a stored hash).
@@ -13,16 +13,17 @@ from django.test import override_settings
 from django.utils import timezone
 
 from core import pin as pinmod
-from core.models import User
+from core.models import AuditLog, Notification, User
 
-from .conftest import client_for, last_otp
+from .conftest import client_for
 from .factories import UserFactory
-from .test_auth import NORMALISED, PHONE, register
+from .test_auth import register
 
 pytestmark = pytest.mark.django_db
 
 LOGIN = "/api/v1/auth/pin-login/"
-SET = "/api/v1/auth/set-credentials/"
+CHANGE = "/api/v1/auth/change-pin/"
+RESET = "/api/v1/auth/reset-pin/"
 PIN = "482915"
 
 
@@ -37,7 +38,7 @@ def wrong(pin=PIN):
 @pytest.fixture
 def account(client):
     assert register(client).status_code == 201
-    return User.objects.get(phone=NORMALISED)
+    return User.objects.get(username="asha_k")
 
 
 # ---- registration -------------------------------------------------------------------------
@@ -47,7 +48,7 @@ def test_registration_stores_a_lowercase_username_and_a_hashed_pin(client):
     r = register(client, username="  Asha_K ")
     assert r.status_code == 201, r.content
     assert r.data["user"]["username"] == "asha_k"
-    user = User.objects.get(phone=NORMALISED)
+    user = User.objects.get(username="asha_k")
     # the test settings use a fast hasher; what matters is "algorithm$salt$hash", never the raw PIN
     assert user.password.count("$") >= 2 and PIN not in user.password
     assert user.check_password(PIN)
@@ -56,24 +57,15 @@ def test_registration_stores_a_lowercase_username_and_a_hashed_pin(client):
 
 def test_username_is_unique_ignoring_case(client):
     assert register(client).status_code == 201
-    r = register(client, phone="9876543211", username="ASHA_K")
-    # the second phone's code was sent to a different number
-    assert r.status_code in (400, 409)
-
-
-def test_taken_username_is_409_and_does_not_burn_the_code(client):
-    assert register(client).status_code == 201
-    client.post("/api/v1/auth/otp/request/", {"phone": "9876543211"}, format="json")
-    code = last_otp("+919876543211")
-    body = {
-        "phone": "9876543211", "otp": code, "name": "B", "role": "farmer",
-        "username": "asha_k", "pin": "739402",
-    }  # fmt: skip
-    r = client.post("/api/v1/auth/register/", body, format="json")
+    r = register(client, username="ASHA_K", name="Other")
     assert r.status_code == 409 and r.data["code"] == "username_taken"
-    body["username"] = "bala_p"
-    again = client.post("/api/v1/auth/register/", body, format="json")
-    assert again.status_code == 201, again.content  # the same code still works
+    assert User.objects.count() == 1
+
+
+def test_a_taken_username_can_be_retried_with_another_name(client):
+    assert register(client).status_code == 201
+    assert register(client, username="asha_k", name="B").status_code == 409
+    assert register(client, username="bala_p", name="B").status_code == 201
 
 
 @pytest.mark.parametrize(
@@ -103,19 +95,13 @@ def test_trivial_or_malformed_pins_are_refused(client, bad):
     assert not User.objects.exists()
 
 
-def test_a_pin_taken_from_the_users_own_phone_is_refused(client):
-    # the phone is 9876543210; "765432" sits inside it
-    r = register(client, pin="765432")
-    assert r.status_code == 400 and r.data["code"] == "weak_pin"
-
-
 def test_the_database_itself_refuses_a_second_user_with_the_same_username():
     """The unique index, not the app check, decides a race between two registrations."""
     role = UserFactory(role_code="farmer").role
-    User.objects.create_user("+919000099991", role.code, username="racer")
+    User.objects.create_user(None, role.code, username="racer")
     assert User.objects.filter(username="racer").count() == 1  # presence first
     with pytest.raises(IntegrityError), transaction.atomic():
-        User.objects.create_user("+919000099992", role.code, username="racer")
+        User.objects.create_user(None, role.code, username="racer")
     assert User.objects.filter(username="racer").count() == 1
 
 
@@ -181,7 +167,7 @@ def test_staff_cannot_use_pin_login(client):
 
 
 def test_an_account_without_a_pin_cannot_sign_in(client):
-    UserFactory(role_code="farmer", phone="+919000022222", username="nopin_user")
+    UserFactory(role_code="farmer", username="nopin_user")
     assert sign_in(client, "nopin_user", "482915").status_code == 401
 
 
@@ -196,63 +182,92 @@ def test_the_pin_never_appears_in_logs_responses_or_audit(client, caplog):
     assert PIN not in text and wrong() not in text
 
 
-# ---- set / reset credentials --------------------------------------------------------------
+# ---- change PIN and admin reset -----------------------------------------------------------
 
 
-def test_an_older_account_sets_username_and_pin_once(client):
-    user = UserFactory(role_code="farmer", phone="+919000033333", username=None)
-    c = client_for(user)
-    r = c.post(SET, {"username": "old_timer", "pin": "573920"}, format="json")
+def make_admin(username="the_admin"):
+    admin = UserFactory(role_code="platform_admin", username=username)
+    pinmod.set_pin(admin, "573920")
+    admin.save()
+    return admin
+
+
+def test_a_signed_in_user_changes_their_pin(client, account):
+    c = client_for(account)
+    r = c.post(CHANGE, {"pin": "906417"}, format="json")
     assert r.status_code == 200, r.content
-    user.refresh_from_db()
-    assert user.username == "old_timer" and user.check_password("573920")
-    again = c.post(SET, {"username": "other_name", "pin": "573920"}, format="json")
-    assert again.status_code == 400 and again.data["code"] == "username_locked"
-
-
-def test_set_credentials_requires_a_username_for_an_account_without_one():
-    user = UserFactory(role_code="farmer", phone="+919000044444", username=None)
-    r = client_for(user).post(SET, {"pin": "573920"}, format="json")
-    assert r.status_code == 400 and r.data["code"] == "username_required"
-
-
-def test_set_credentials_needs_a_signed_in_user(client):
-    assert (
-        client.post(SET, {"username": "someone", "pin": "573920"}, format="json").status_code == 401
-    )
-
-
-def test_forgot_pin_needs_the_phone_otp_then_unlocks_the_account(client, account):
-    for _ in range(5):
-        sign_in(client, pin=wrong())
-    assert sign_in(client).status_code == 429
-    # reset: prove the phone with a code (the existing login endpoint), then choose a new PIN
-    client.post("/api/v1/auth/otp/request/", {"phone": PHONE}, format="json")
-    r = client.post(
-        "/api/v1/auth/login/", {"phone": PHONE, "otp": last_otp(NORMALISED)}, format="json"
-    )
-    assert r.status_code == 200, r.content
-    c = client_for(User.objects.get(phone=NORMALISED))
-    assert c.post(SET, {"pin": "906417"}, format="json").status_code == 200
     assert sign_in(client, pin="906417").status_code == 200
     assert sign_in(client, pin=PIN).status_code == 401  # the old PIN is dead
 
 
-def test_set_credentials_is_retry_safe(account):
+def test_change_pin_refuses_a_weak_pin_and_needs_a_session(client, account):
+    assert client_for(account).post(CHANGE, {"pin": "111111"}, format="json").status_code == 400
+    assert client.post(CHANGE, {"pin": "906417"}, format="json").status_code == 401
+
+
+def test_change_pin_is_retry_safe(account):
     c = client_for(account)
-    key = {"HTTP_IDEMPOTENCY_KEY": "set-1"}
-    a = c.post(SET, {"pin": "906417"}, format="json", **key)
-    b = c.post(SET, {"pin": "906417"}, format="json", **key)
+    key = {"HTTP_IDEMPOTENCY_KEY": "chg-1"}
+    a = c.post(CHANGE, {"pin": "906417"}, format="json", **key)
+    b = c.post(CHANGE, {"pin": "906417"}, format="json", **key)
     assert a.status_code == 200 and b.status_code == 200 and b["Idempotent-Replay"] == "true"
+
+
+def test_admin_reset_gives_a_temporary_pin_that_must_be_changed(client, account):
+    for _ in range(5):
+        sign_in(client, pin=wrong())
+    assert sign_in(client).status_code == 429  # locked out and "forgot" the PIN
+    admin = client_for(make_admin())
+    r = admin.post(RESET, {"username": "ASHA_K"}, format="json")
+    assert r.status_code == 200, r.content
+    temp = r.data["temporary_pin"]
+    assert len(temp) == 6 and temp.isdigit() and pinmod.pin_problem(temp) is None
+    assert r["Cache-Control"] == "no-store"
+    assert sign_in(client, pin=PIN).status_code == 401  # the old PIN no longer works
+    signed = sign_in(client, pin=temp)
+    assert signed.status_code == 200 and signed.data["user"]["must_change_pin"] is True
+    c = client_for(User.objects.get(username="asha_k"))
+    done = c.post(CHANGE, {"pin": "906417"}, format="json")
+    assert done.status_code == 200 and done.data["must_change_pin"] is False
+    assert sign_in(client, pin=temp).status_code == 401  # the temporary PIN is single-purpose
+
+
+def test_reset_is_audited_notified_and_the_temporary_pin_is_never_kept(client, account, caplog):
+    with caplog.at_level(logging.DEBUG):
+        r = client_for(make_admin()).post(RESET, {"username": "asha_k"}, format="json")
+    temp = r.data["temporary_pin"]
+    entry = AuditLog.objects.get(action="pin.reset")
+    assert entry.reason_code == "SUPPORT_REQUEST" and str(entry.target_id) == str(account.pk)
+    assert len(caplog.records) > 0 and entry.metadata is not None  # presence first
+    assert temp not in caplog.text and temp not in str(entry.metadata)
+    assert Notification.objects.filter(user=account, kind="account.pin_reset").exists()
+    stored = User.objects.get(pk=account.pk).password
+    assert temp not in stored
+
+
+def test_only_a_platform_admin_can_reset_a_pin(client, account):
+    other = UserFactory(role_code="agri_buyer", username="buyer_1")
+    assert client_for(other).post(RESET, {"username": "asha_k"}, format="json").status_code == 403
+    assert client.post(RESET, {"username": "asha_k"}, format="json").status_code == 401
+    assert sign_in(client).status_code == 200  # nothing changed
+
+
+def test_reset_refuses_unknown_staff_and_self(client):
+    admin = make_admin()
+    staff = User.objects.create_superuser("+919000011111", password="482915")
+    staff.username = "boss_user"
+    staff.save(update_fields=["username"])
+    c = client_for(admin)
+    for who in ("nobody_here", "boss_user", "the_admin"):
+        r = c.post(RESET, {"username": who}, format="json")
+        assert r.status_code == 404 and r.data["code"] == "user_not_found", who
 
 
 # ---- demo accounts ------------------------------------------------------------------------
 
 
 def make_demo(role="farmer", n=1):
-    return UserFactory(
-        role_code=role, phone=f"+9190000{n:05d}", username=f"demo_{role[:4]}_{n}", is_demo_data=True
-    )
+    return UserFactory(role_code=role, username=f"demo_{role[:4]}_{n}", is_demo_data=True)
 
 
 def test_demo_accounts_are_hidden_and_the_demo_pin_refused_by_default(client):

@@ -24,13 +24,11 @@ Demo data (100 farmers, 1 FPO, 3 agricultural buyers, 2 industrial buyers, machi
 make seed          # = docker compose exec backend python manage.py seed_demo
 ```
 
-Demo phones: farmers `+919000000001` … `+919000000100`, the FPO admin `+919100000001`, agri buyers `+9192000000NN`. There is no password: sign in with phone + OTP.
-
-**Where is the OTP?** No SMS provider is wired. The code is printed by the backend:
-
-```sh
-docker compose logs -f backend      # look for: [AGROVERSE OTP] +91…: 123456
-```
+Sign-in is a username and a 6 digit PIN; there is no phone number, no SMS and no code. Register on
+the sign-up screen, or switch the evaluator demo accounts on with `DEMO_LOGIN_ENABLED=true` in `.env`:
+the seeded users are `demo_farmer_1` … `demo_farmer_100`, `demo_fpo_1`, `demo_buyer_1` … and they sign
+in with `DEMO_LOGIN_PIN` (default `246810`). Create the first platform admin (who can reset a
+forgotten PIN) with `docker compose exec backend python manage.py create_app_admin <username>`.
 
 Run the tests (real PostGIS, Python 3.12):
 

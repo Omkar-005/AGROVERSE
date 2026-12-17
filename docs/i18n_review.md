@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 843 per language.
+Strings: 831 per language.
 
 ## Marathi (मराठी)
 
@@ -53,7 +53,7 @@ Strings: 843 per language.
 | `common.close` | Close | बंद करा |
 | `common.back` | Back | मागे |
 
-### nav (16)
+### nav (17)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -73,19 +73,14 @@ Strings: 843 per language.
 | `nav.work` | Work | शेतकाम |
 | `nav.residue` | Residue | अवशेष |
 | `nav.schemes` | Schemes | योजना |
+| `nav.adminPins` | PIN reset | पिन रीसेट |
 
-### auth (38)
+### auth (25)
 
 | Key | English | Marathi |
 |---|---|---|
 | `auth.loginTitle` | Sign in | साइन इन |
 | `auth.registerTitle` | Create your account | तुमचे खाते तयार करा |
-| `auth.phone` | Mobile number | मोबाइल नंबर |
-| `auth.phoneHint` | 10 digit Indian mobile number | 10 अंकी भारतीय मोबाइल नंबर |
-| `auth.sendCode` | Send code | कोड पाठवा |
-| `auth.code` | 6 digit code | 6 अंकी कोड |
-| `auth.codeSent` | Code sent to {{phone}}. | {{phone}} वर कोड पाठवला. |
-| `auth.verifyLogin` | Sign in | साइन इन |
 | `auth.verifyRegister` | Create account | खाते तयार करा |
 | `auth.name` | Your name | तुमचे नाव |
 | `auth.role` | I am a | मी आहे |
@@ -93,8 +88,6 @@ Strings: 843 per language.
 | `auth.haveAccount` | Already registered? | आधीच नोंदणी केली आहे? |
 | `auth.goRegister` | Create an account | खाते तयार करा |
 | `auth.goLogin` | Sign in | साइन इन करा |
-| `auth.devOtpHint` | Development: the code is printed in the backend console. | डेव्हलपमेंट: कोड बॅकएंड कन्सोलमध्ये छापला जातो. |
-| `auth.changeNumber` | Use a different number | दुसरा नंबर वापरा |
 | `auth.welcome` | Welcome to your farm market | तुमच्या शेतीच्या बाजारात स्वागत आहे |
 | `auth.step` | Step {{n}} of {{total}} | पायरी {{n}} / {{total}} |
 | `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकांची यादी लोड होऊ शकली नाही, त्यामुळे खाते तयार करता येणार नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा. |
@@ -107,15 +100,10 @@ Strings: 843 per language.
 | `auth.showPin` | Show PIN | पिन दाखवा |
 | `auth.hidePin` | Hide PIN | पिन लपवा |
 | `auth.signInButton` | Sign in | साइन इन करा |
-| `auth.forgotPin` | Forgot your PIN? | पिन विसरलात? |
-| `auth.forgotTitle` | Reset your PIN | पिन पुन्हा ठरवा |
-| `auth.forgotIntro` | We will send a code to the mobile number you registered with. | नोंदणी केलेल्या मोबाइल नंबरवर आम्ही कोड पाठवू. |
-| `auth.resetPin` | Save new PIN | नवीन पिन जतन करा |
-| `auth.backToSignIn` | Back to sign in | साइन इनकडे परत जा |
-| `auth.setPinTitle` | Choose a username and PIN | वापरकर्तानाव आणि पिन निवडा |
-| `auth.setPinIntro` | From now on you sign in with a username and PIN, not a code. Choose them once. | आता तुम्ही कोडऐवजी वापरकर्तानाव आणि पिनने साइन इन कराल. हे फक्त एकदा निवडा. |
 | `auth.savePin` | Save and continue | जतन करा आणि पुढे जा |
-| `auth.step3` | Step {{n}} of {{total}} | पायरी {{n}} / {{total}} |
+| `auth.forgotPinHelp` | Forgot your PIN? Ask an administrator to reset it for you. | पिन विसरलात? प्रशासकाला तो पुन्हा ठरवून द्यायला सांगा. |
+| `auth.changePinTitle` | Choose your own PIN | तुमचा स्वतःचा पिन निवडा |
+| `auth.changePinIntro` | An administrator gave you a temporary PIN. Choose a new 6 digit PIN that only you know. | प्रशासकाने तुम्हाला तात्पुरता पिन दिला आहे. फक्त तुम्हालाच माहीत असलेला नवीन ६ अंकी पिन निवडा. |
 
 ### roles (8)
 
@@ -130,12 +118,10 @@ Strings: 843 per language.
 | `roles.scheme_admin` | Scheme administrator | योजना प्रशासक |
 | `roles.platform_admin` | Platform administrator | प्लॅटफॉर्म प्रशासक |
 
-### validation (10)
+### validation (8)
 
 | Key | English | Marathi |
 |---|---|---|
-| `validation.phone` | Enter a valid 10 digit mobile number | 10 अंकी योग्य मोबाइल नंबर टाका |
-| `validation.code` | Enter the 6 digit code | 6 अंकी कोड टाका |
 | `validation.name` | Enter your name | तुमचे नाव टाका |
 | `validation.role` | Choose a role | भूमिका निवडा |
 | `validation.required` | This field is required | ही माहिती आवश्यक आहे |
@@ -220,9 +206,9 @@ Strings: 843 per language.
 | `fpo.register` | Register FPO | FPO नोंदवा |
 | `fpo.members` | Members | सदस्य |
 | `fpo.noMembers` | No farmers invited yet. | अजून कोणत्याही शेतकऱ्याला आमंत्रित केलेले नाही. |
-| `fpo.invitePhone` | Farmer's mobile number | शेतकऱ्याचा मोबाइल नंबर |
 | `fpo.invite` | Invite farmer | शेतकऱ्याला आमंत्रित करा |
 | `fpo.invited` | Invitation sent. | आमंत्रण पाठवले. |
+| `fpo.inviteUsername` | Farmer's username | शेतकऱ्याचे वापरकर्तानाव |
 
 ### memberships (11)
 
@@ -525,12 +511,10 @@ Strings: 843 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर झाला |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (64)
+### apiErrors (61)
 
 | Key | English | Marathi |
 |---|---|---|
-| `apiErrors.phone_registered` | This number is already registered. Please sign in instead. | हा नंबर आधीच नोंदणीकृत आहे. कृपया लॉगिन करा. |
-| `apiErrors.sms_unavailable` | We could not send the code. Please try again in a minute. | कोड पाठवता आला नाही. कृपया एका मिनिटाने पुन्हा प्रयत्न करा. |
 | `apiErrors.not_enough_quantity` | Not enough quantity available. | पुरेसे प्रमाण उपलब्ध नाही. |
 | `apiErrors.not_enough_quantity_to_confirm` | Not enough quantity is left to confirm this order. | या ऑर्डरची पुष्टी करण्यासाठी पुरेसे प्रमाण शिल्लक नाही. |
 | `apiErrors.offer_exceeds_available` | The quantity is more than what is available. | प्रमाण उपलब्ध प्रमाणापेक्षा जास्त आहे. |
@@ -589,10 +573,9 @@ Strings: 843 per language.
 | `apiErrors.username_taken` | That username is taken. Please choose another. | हे वापरकर्तानाव आधीच घेतले आहे. दुसरे निवडा. |
 | `apiErrors.username_invalid` | Enter a username (up to 40 characters). | वापरकर्तानाव टाका (जास्तीत जास्त ४० अक्षरे). |
 | `apiErrors.username_reserved` | That username is not available. Please choose another. | हे वापरकर्तानाव उपलब्ध नाही. दुसरे निवडा. |
-| `apiErrors.username_required` | Choose a username. | वापरकर्तानाव निवडा. |
-| `apiErrors.username_locked` | The username cannot be changed. | वापरकर्तानाव बदलता येत नाही. |
 | `apiErrors.pin_invalid` | The PIN must be exactly 6 digits. | पिन नेमका ६ अंकी असावा. |
-| `apiErrors.weak_pin` | That PIN is too easy to guess. Avoid 123456, 111111 or parts of your phone number. | हा पिन ओळखायला खूप सोपा आहे. १२३४५६, १११११ किंवा फोन नंबरचा भाग टाळा. |
+| `apiErrors.weak_pin` | That PIN is too easy to guess. Avoid 123456, 111111 and repeated digits. | हा पिन ओळखायला खूप सोपा आहे. १२३४५६, १११११ आणि तोच अंक पुन्हा पुन्हा टाळा. |
+| `apiErrors.user_not_found` | No account can be reset with that username. | या वापरकर्तानावाचे खाते रीसेट करता येत नाही. |
 
 ### equipment (88)
 
@@ -1038,6 +1021,16 @@ Strings: 843 per language.
 | `documents.keep` | Keep it | ठेवा |
 | `documents.deleted` | Document deleted | कागदपत्र काढून टाकले |
 
+### admin (5)
+
+| Key | English | Marathi |
+|---|---|---|
+| `admin.resetTitle` | Reset a forgotten PIN | विसरलेला पिन पुन्हा ठरवा |
+| `admin.resetIntro` | Enter the person's username. You will get a temporary PIN to give them. They must choose their own PIN when they sign in. | व्यक्तीचे वापरकर्तानाव टाका. त्यांना देण्यासाठी तुम्हाला तात्पुरता पिन मिळेल. साइन इन करताना त्यांना स्वतःचा पिन निवडावा लागेल. |
+| `admin.resetButton` | Issue temporary PIN | तात्पुरता पिन द्या |
+| `admin.resetDone` | Temporary PIN for {{username}}. Tell it to them now; it is shown only once. | {{username}} साठी तात्पुरता पिन. तो आत्ताच त्यांना सांगा; तो फक्त एकदाच दिसतो. |
+| `admin.resetNote` | They sign in with this PIN and are asked to choose a new one straight away. | ते या पिनने साइन इन करतात आणि लगेच नवीन पिन निवडायला सांगितले जाते. |
+
 ## Hindi (हिन्दी)
 
 ### app (2)
@@ -1083,7 +1076,7 @@ Strings: 843 per language.
 | `common.close` | Close | बंद करें |
 | `common.back` | Back | वापस |
 
-### nav (16)
+### nav (17)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1103,19 +1096,14 @@ Strings: 843 per language.
 | `nav.work` | Work | खेती-काम |
 | `nav.residue` | Residue | अवशेष |
 | `nav.schemes` | Schemes | योजनाएँ |
+| `nav.adminPins` | PIN reset | पिन रीसेट |
 
-### auth (38)
+### auth (25)
 
 | Key | English | Hindi |
 |---|---|---|
 | `auth.loginTitle` | Sign in | साइन इन |
 | `auth.registerTitle` | Create your account | अपना खाता बनाएँ |
-| `auth.phone` | Mobile number | मोबाइल नंबर |
-| `auth.phoneHint` | 10 digit Indian mobile number | 10 अंकों का भारतीय मोबाइल नंबर |
-| `auth.sendCode` | Send code | कोड भेजें |
-| `auth.code` | 6 digit code | 6 अंकों का कोड |
-| `auth.codeSent` | Code sent to {{phone}}. | {{phone}} पर कोड भेजा गया। |
-| `auth.verifyLogin` | Sign in | साइन इन |
 | `auth.verifyRegister` | Create account | खाता बनाएँ |
 | `auth.name` | Your name | आपका नाम |
 | `auth.role` | I am a | मैं हूँ |
@@ -1123,8 +1111,6 @@ Strings: 843 per language.
 | `auth.haveAccount` | Already registered? | पहले से पंजीकृत हैं? |
 | `auth.goRegister` | Create an account | खाता बनाएँ |
 | `auth.goLogin` | Sign in | साइन इन करें |
-| `auth.devOtpHint` | Development: the code is printed in the backend console. | डेवलपमेंट: कोड बैकएंड कंसोल में छपता है। |
-| `auth.changeNumber` | Use a different number | दूसरा नंबर इस्तेमाल करें |
 | `auth.welcome` | Welcome to your farm market | किसान बाज़ार में आपका स्वागत है |
 | `auth.step` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
 | `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकाओं की सूची लोड नहीं हो सकी, इसलिए अभी खाता नहीं बन सकता। कनेक्शन जाँचें और फिर कोशिश करें। |
@@ -1137,15 +1123,10 @@ Strings: 843 per language.
 | `auth.showPin` | Show PIN | पिन दिखाएं |
 | `auth.hidePin` | Hide PIN | पिन छिपाएं |
 | `auth.signInButton` | Sign in | साइन इन करें |
-| `auth.forgotPin` | Forgot your PIN? | पिन भूल गए? |
-| `auth.forgotTitle` | Reset your PIN | पिन फिर से बनाएं |
-| `auth.forgotIntro` | We will send a code to the mobile number you registered with. | आपके पंजीकृत मोबाइल नंबर पर हम एक कोड भेजेंगे। |
-| `auth.resetPin` | Save new PIN | नया पिन सहेजें |
-| `auth.backToSignIn` | Back to sign in | साइन इन पर वापस जाएं |
-| `auth.setPinTitle` | Choose a username and PIN | यूज़रनेम और पिन चुनें |
-| `auth.setPinIntro` | From now on you sign in with a username and PIN, not a code. Choose them once. | अब आप कोड की जगह यूज़रनेम और पिन से साइन इन करेंगे। इसे सिर्फ एक बार चुनें। |
 | `auth.savePin` | Save and continue | सहेजें और आगे बढ़ें |
-| `auth.step3` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
+| `auth.forgotPinHelp` | Forgot your PIN? Ask an administrator to reset it for you. | पिन भूल गए? किसी एडमिन से उसे फिर से बनवाने को कहें। |
+| `auth.changePinTitle` | Choose your own PIN | अपना खुद का पिन चुनें |
+| `auth.changePinIntro` | An administrator gave you a temporary PIN. Choose a new 6 digit PIN that only you know. | एडमिन ने आपको अस्थायी पिन दिया है। सिर्फ आपको पता हो ऐसा नया 6 अंकों का पिन चुनें। |
 
 ### roles (8)
 
@@ -1160,12 +1141,10 @@ Strings: 843 per language.
 | `roles.scheme_admin` | Scheme administrator | योजना प्रशासक |
 | `roles.platform_admin` | Platform administrator | प्लेटफ़ॉर्म प्रशासक |
 
-### validation (10)
+### validation (8)
 
 | Key | English | Hindi |
 |---|---|---|
-| `validation.phone` | Enter a valid 10 digit mobile number | 10 अंकों का सही मोबाइल नंबर दर्ज करें |
-| `validation.code` | Enter the 6 digit code | 6 अंकों का कोड दर्ज करें |
 | `validation.name` | Enter your name | अपना नाम दर्ज करें |
 | `validation.role` | Choose a role | भूमिका चुनें |
 | `validation.required` | This field is required | यह जानकारी ज़रूरी है |
@@ -1250,9 +1229,9 @@ Strings: 843 per language.
 | `fpo.register` | Register FPO | FPO पंजीकृत करें |
 | `fpo.members` | Members | सदस्य |
 | `fpo.noMembers` | No farmers invited yet. | अभी तक किसी किसान को आमंत्रित नहीं किया। |
-| `fpo.invitePhone` | Farmer's mobile number | किसान का मोबाइल नंबर |
 | `fpo.invite` | Invite farmer | किसान को आमंत्रित करें |
 | `fpo.invited` | Invitation sent. | आमंत्रण भेजा गया। |
+| `fpo.inviteUsername` | Farmer's username | किसान का यूज़रनेम |
 
 ### memberships (11)
 
@@ -1555,12 +1534,10 @@ Strings: 843 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर हुआ |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (64)
+### apiErrors (61)
 
 | Key | English | Hindi |
 |---|---|---|
-| `apiErrors.phone_registered` | This number is already registered. Please sign in instead. | यह नंबर पहले से पंजीकृत है। कृपया साइन इन करें। |
-| `apiErrors.sms_unavailable` | We could not send the code. Please try again in a minute. | कोड भेजा नहीं जा सका। कृपया एक मिनट बाद फिर कोशिश करें। |
 | `apiErrors.not_enough_quantity` | Not enough quantity available. | पर्याप्त मात्रा उपलब्ध नहीं है। |
 | `apiErrors.not_enough_quantity_to_confirm` | Not enough quantity is left to confirm this order. | इस ऑर्डर की पुष्टि के लिए पर्याप्त मात्रा नहीं बची है। |
 | `apiErrors.offer_exceeds_available` | The quantity is more than what is available. | मात्रा उपलब्ध मात्रा से अधिक है। |
@@ -1619,10 +1596,9 @@ Strings: 843 per language.
 | `apiErrors.username_taken` | That username is taken. Please choose another. | यह यूज़रनेम पहले से लिया जा चुका है। कोई दूसरा चुनें। |
 | `apiErrors.username_invalid` | Enter a username (up to 40 characters). | यूज़रनेम लिखें (अधिकतम 40 अक्षर)। |
 | `apiErrors.username_reserved` | That username is not available. Please choose another. | यह यूज़रनेम उपलब्ध नहीं है। कोई दूसरा चुनें। |
-| `apiErrors.username_required` | Choose a username. | यूज़रनेम चुनें। |
-| `apiErrors.username_locked` | The username cannot be changed. | यूज़रनेम बदला नहीं जा सकता। |
 | `apiErrors.pin_invalid` | The PIN must be exactly 6 digits. | पिन ठीक 6 अंकों का होना चाहिए। |
-| `apiErrors.weak_pin` | That PIN is too easy to guess. Avoid 123456, 111111 or parts of your phone number. | इस पिन का अंदाज़ा लगाना बहुत आसान है। 123456, 111111 या फोन नंबर का हिस्सा न रखें। |
+| `apiErrors.weak_pin` | That PIN is too easy to guess. Avoid 123456, 111111 and repeated digits. | इस पिन का अंदाज़ा लगाना बहुत आसान है। 123456, 111111 और दोहराए अंक न रखें। |
+| `apiErrors.user_not_found` | No account can be reset with that username. | इस यूज़रनेम का खाता रीसेट नहीं किया जा सकता। |
 
 ### equipment (88)
 
@@ -2067,3 +2043,13 @@ Strings: 843 per language.
 | `documents.confirmDelete` | Yes, delete | हाँ, हटाएँ |
 | `documents.keep` | Keep it | रहने दें |
 | `documents.deleted` | Document deleted | दस्तावेज़ हटा दिया गया |
+
+### admin (5)
+
+| Key | English | Hindi |
+|---|---|---|
+| `admin.resetTitle` | Reset a forgotten PIN | भूला हुआ पिन फिर से बनाएं |
+| `admin.resetIntro` | Enter the person's username. You will get a temporary PIN to give them. They must choose their own PIN when they sign in. | व्यक्ति का यूज़रनेम लिखें। उन्हें देने के लिए आपको अस्थायी पिन मिलेगा। साइन इन करते समय उन्हें अपना पिन चुनना होगा। |
+| `admin.resetButton` | Issue temporary PIN | अस्थायी पिन दें |
+| `admin.resetDone` | Temporary PIN for {{username}}. Tell it to them now; it is shown only once. | {{username}} के लिए अस्थायी पिन। इसे अभी उन्हें बताएं; यह सिर्फ एक बार दिखता है। |
+| `admin.resetNote` | They sign in with this PIN and are asked to choose a new one straight away. | वे इस पिन से साइन इन करते हैं और उनसे तुरंत नया पिन चुनने को कहा जाता है। |

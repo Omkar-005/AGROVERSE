@@ -12,6 +12,7 @@ class UserFactory(DjangoModelFactory):
         model = User
 
     phone = factory.Sequence(lambda n: f"+91900{n:07d}")
+    username = factory.Sequence(lambda n: f"user_{n}")
     name = factory.Sequence(lambda n: f"Test User {n}")
 
     class Params:

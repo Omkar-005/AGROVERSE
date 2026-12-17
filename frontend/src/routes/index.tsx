@@ -3,9 +3,8 @@ import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } 
 import { useTranslation } from 'react-i18next'
 import { Shell } from '../app/Shell'
 import { LoginPage } from '../features/auth/LoginPage'
-import { ForgotPinPage } from '../features/auth/ForgotPinPage'
+import { ChangePinPage } from '../features/auth/ChangePinPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
-import { SetCredentialsPage } from '../features/auth/SetCredentialsPage'
 import { useAuth } from '../lib/auth'
 import { canAccess, homeFor } from '../lib/roles'
 const DocumentsPage = lazy(() => import('../features/farmers/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
@@ -28,6 +27,7 @@ const ResiduePage = lazy(() => import('../features/residue/ResiduePage').then((m
 const ResidueDetailPage = lazy(() => import('../features/residue/ResidueDetailPage').then((m) => ({ default: m.ResidueDetailPage })))
 const SchemesPage = lazy(() => import('../features/schemes/SchemesPage').then((m) => ({ default: m.SchemesPage })))
 const SchemeDetailPage = lazy(() => import('../features/schemes/SchemeDetailPage').then((m) => ({ default: m.SchemeDetailPage })))
+const PinResetPage = lazy(() => import('../features/admin/PinResetPage').then((m) => ({ default: m.PinResetPage })))
 const HomePage = lazy(() => import('../features/home/HomePage').then((m) => ({ default: m.HomePage })))
 
 function PublicOnly() {
@@ -41,15 +41,15 @@ function Protected() {
   const { t } = useTranslation()
   if (loading) return <p className="p-4">{t('common.loading')}</p>
   if (!user) return <Navigate to="/login" replace />
-  // Older accounts without a username choose one first. Demo accounts already have one.
-  if (!user.username) return <Navigate to="/set-pin" replace />
+  // After an admin reset, the temporary PIN must be replaced before anything else.
+  if (user.must_change_pin) return <Navigate to="/change-pin" replace />
   return <Shell />
 }
 
-function SetPinGate() {
+function ChangePinGate() {
   const { user, loading } = useAuth()
   if (loading) return null
-  return user ? <SetCredentialsPage /> : <Navigate to="/login" replace />
+  return user ? <ChangePinPage /> : <Navigate to="/login" replace />
 }
 
 /** Route-level role guard (layer 1 on the client; the API enforces it again). */
@@ -83,10 +83,9 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
-      { path: '/forgot-pin', element: <ForgotPinPage /> },
     ],
   },
-  { path: '/set-pin', element: <SetPinGate /> },
+  { path: '/change-pin', element: <ChangePinGate /> },
   {
     element: <Protected />,
     children: [
@@ -111,6 +110,7 @@ export const routes: RouteObject[] = [
       { path: '/residue/:id', element: <RoleGate><ResidueDetailPage /></RoleGate> },
       { path: '/schemes', element: <RoleGate><SchemesPage /></RoleGate> },
       { path: '/schemes/:code', element: <RoleGate><SchemeDetailPage /></RoleGate> },
+      { path: '/admin/pin-reset', element: <RoleGate><PinResetPage /></RoleGate> },
       { path: '/orders', element: <RoleGate><OrdersPage /></RoleGate> },
       { path: '/orders/:id', element: <RoleGate><OrderDetailPage /></RoleGate> },
     ],

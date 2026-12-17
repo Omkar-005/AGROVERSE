@@ -15,7 +15,6 @@ from .models import (
     Unit,
     User,
 )
-from .otp import OTPError, normalize_phone
 
 
 class RejectStatusWritesMixin:
@@ -86,38 +85,20 @@ class RoleSerializer(serializers.ModelSerializer):
 # ---- auth --------------------------------------------------------------------------------
 
 
-class PhoneField(serializers.CharField):
-    def to_internal_value(self, data):
-        try:
-            return normalize_phone(super().to_internal_value(data))
-        except OTPError as exc:
-            raise serializers.ValidationError(str(exc)) from exc
-
-
-class OTPRequestSerializer(serializers.Serializer):
-    phone = PhoneField()
-    # "register" refuses a phone that already has an account before any code is issued or sent.
-    # "login" (the default) is the original behaviour: any number may ask for a code.
-    purpose = serializers.ChoiceField(choices=["login", "register"], default="login")
-
-
-class LoginSerializer(serializers.Serializer):
-    phone = PhoneField()
-    otp = serializers.CharField(min_length=6, max_length=6)
-
-
 class PinLoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=40)
     pin = serializers.CharField(max_length=6, trim_whitespace=False)
 
 
-class SetCredentialsSerializer(serializers.Serializer):
-    # Required only for an account that has no username yet; never changeable afterwards.
-    username = serializers.CharField(max_length=40, required=False)
+class ChangePinSerializer(serializers.Serializer):
     pin = serializers.CharField(max_length=6, trim_whitespace=False)
 
 
-class RegisterSerializer(LoginSerializer):
+class ResetPinSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=40)
+
+
+class RegisterSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=40)
     pin = serializers.CharField(max_length=6, trim_whitespace=False)
     name = serializers.CharField(max_length=120)
@@ -135,10 +116,17 @@ class MeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "phone", "username", "name", "role", "role_name", "preferred_language",
-            "farmer_profile_id", "fpo_ids", "is_demo_data",
+            "id", "username", "name", "role", "role_name", "preferred_language",
+            "farmer_profile_id", "fpo_ids", "is_demo_data", "must_change_pin",
         ]  # fmt: skip
-        read_only_fields = ["id", "phone", "username", "role", "role_name", "is_demo_data"]
+        read_only_fields = [
+            "id",
+            "username",
+            "role",
+            "role_name",
+            "is_demo_data",
+            "must_change_pin",
+        ]
 
     @extend_schema_field(OpenApiTypes.UUID)
     def get_farmer_profile_id(self, user):
@@ -155,7 +143,7 @@ class MeSerializer(serializers.ModelSerializer):
 
 class FarmerProfileSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="user.name", required=False, allow_blank=True)
-    phone = serializers.CharField(source="user.phone", read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
     land_area_unit = serializers.SlugRelatedField(
         slug_field="code", queryset=Unit.objects.all(), required=False, allow_null=True
     )
@@ -166,7 +154,7 @@ class FarmerProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = FarmerProfile
         fields = [
-            "id", "name", "phone", "village", "district", "land_area", "land_area_unit",
+            "id", "name", "username", "village", "district", "land_area", "land_area_unit",
             "operational_area", "operational_area_unit", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_demo_data", "created_at"]
@@ -239,12 +227,12 @@ class MembershipSerializer(RejectStatusWritesMixin, serializers.ModelSerializer)
     fpo_name = serializers.CharField(source="fpo.name", read_only=True)
     farmer_id = serializers.UUIDField(read_only=True)
     farmer_name = serializers.CharField(source="farmer.user.name", read_only=True)
-    farmer_phone = PhoneField(write_only=True, required=True)
+    farmer_username = serializers.CharField(write_only=True, required=True, max_length=40)
 
     class Meta:
         model = FPOMembership
         fields = [
-            "id", "fpo", "fpo_name", "farmer_id", "farmer_name", "farmer_phone", "scope",
+            "id", "fpo", "fpo_name", "farmer_id", "farmer_name", "farmer_username", "scope",
             "consent_granted", "consent_granted_at", "consent_revoked_at", "is_demo_data",
         ]  # fmt: skip
         read_only_fields = [

@@ -41,7 +41,7 @@ export function Shell() {
           </nav>
           <div className="space-y-2 border-t border-line pt-3">
             <p className="px-2 text-sm">
-              <span className="font-semibold">{user.name || user.phone}</span>
+              <span className="font-semibold">{user.name || user.username}</span>
               <DemoBadge show={user.is_demo_data} />
               <br />
               <span className="muted">{t(`roles.${user.role}`)}</span>

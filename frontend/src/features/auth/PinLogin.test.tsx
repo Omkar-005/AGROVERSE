@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Daily sign-in shows a username and a PIN and never a phone number. */
+/** Sign-in shows a username and a PIN and never a phone number or a code. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,7 +8,6 @@ import i18n from '../../lib/i18n'
 import { ApiError } from '../../lib/api'
 import { AuthProvider } from '../../lib/auth'
 import { LoginPage } from './LoginPage'
-import { ForgotPinPage } from './ForgotPinPage'
 
 const api = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/api', async (orig) => ({ ...(await orig<typeof import('../../lib/api')>()), api }))
@@ -36,8 +35,7 @@ describe('Sign in with username and PIN', () => {
     expect(pin.type).toBe('password')
     expect(pin.inputMode).toBe('numeric')
     expect(pin.maxLength).toBe(6)
-    expect(screen.queryByLabelText(i18n.t('auth.phone'))).toBeNull()
-    expect(screen.queryByLabelText(i18n.t('auth.code'))).toBeNull()
+    expect(screen.queryByLabelText(/mobile|phone|code/i)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.showPin') }))
     expect(pin.type).toBe('text')
   })
@@ -94,13 +92,10 @@ describe('Sign in with username and PIN', () => {
     expect(i18n.t('apiErrors.account_locked', { minutes: '15' })).toContain('15')
   })
 
-  it('links to the forgot-PIN screen, which asks for the phone only there', async () => {
+  it('says who resets a forgotten PIN, and there is no code or phone route', () => {
     mount(<LoginPage />)
-    const link = screen.getByRole('link', { name: i18n.t('auth.forgotPin') })
-    expect(link.getAttribute('href')).toBe('/forgot-pin')
-    cleanup()
-    api.mockResolvedValue({})
-    mount(<ForgotPinPage />)
-    expect(screen.getByLabelText(i18n.t('auth.phone'))).toBeTruthy()
+    expect(screen.getByText(i18n.t('auth.forgotPinHelp'))).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /forgot-pin/i })).toBeNull()
+    expect(screen.queryByLabelText(i18n.t('auth.username'))).toBeTruthy() // presence first
   })
 })

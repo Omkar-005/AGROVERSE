@@ -3,7 +3,6 @@
 import pytest
 from rest_framework import serializers
 
-from core.otp import OTPError, normalize_phone
 from core.serializers import GeoJSONField
 
 POINT = GeoJSONField("Point")
@@ -55,21 +54,3 @@ def test_polygon_roundtrip():
 def test_bad_polygons_rejected(rings):
     with pytest.raises(serializers.ValidationError):
         POLY.to_internal_value({"type": "Polygon", "coordinates": rings})
-
-
-@pytest.mark.parametrize(
-    "raw,expected",
-    [
-        ("9876543210", "+919876543210"),
-        ("+91 98765-43210", "+919876543210"),
-        ("919876543210", "+919876543210"),
-    ],
-)
-def test_phone_normalisation(raw, expected):
-    assert normalize_phone(raw) == expected
-
-
-@pytest.mark.parametrize("bad", ["", "12345", "5876543210", "98765432101", "abcdefghij"])
-def test_bad_phones(bad):
-    with pytest.raises(OTPError):
-        normalize_phone(bad)

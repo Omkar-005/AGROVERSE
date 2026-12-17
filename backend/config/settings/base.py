@@ -108,14 +108,13 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
         "rest_framework.throttling.ScopedRateThrottle",
     ],
-    # Per-IP ceilings. core/otp.py already limits codes per PHONE and wrong attempts per
-    # challenge; these limit what one source can do across MANY phones, which is the hole a
-    # per-phone limit leaves open - enumerating numbers, or hammering login with a list.
+    # Per-IP ceilings on account creation and PIN sign-in. The per-ACCOUNT lockout is in
+    # core/pin.py; these limit what one source can do across MANY accounts (walking a list of
+    # usernames).
     "DEFAULT_THROTTLE_RATES": {
         "anon": env("THROTTLE_ANON", default="60/min"),
         "user": env("THROTTLE_USER", default="600/min"),
-        "otp_request": env("THROTTLE_OTP_REQUEST", default="5/min"),
-        "otp_verify": env("THROTTLE_OTP_VERIFY", default="10/min"),
+        "register": env("THROTTLE_REGISTER", default="10/min"),
         "pin_login": env("THROTTLE_PIN_LOGIN", default="10/min"),
     },
 }
@@ -141,17 +140,6 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
-
-# Phone + OTP. The console backend prints the code; no SMS provider is wired.
-OTP_BACKEND = env("OTP_BACKEND", default="core.otp.ConsoleOTPBackend")
-# Only read by core.otp.SmsGatewayOTPBackend (SMS Gateway for Android, local server mode).
-SMS_GATEWAY_URL = env("SMS_GATEWAY_URL", default="")
-SMS_GATEWAY_USER = env("SMS_GATEWAY_USER", default="")
-SMS_GATEWAY_PASSWORD = env("SMS_GATEWAY_PASSWORD", default="")
-SMS_GATEWAY_TIMEOUT = env.int("SMS_GATEWAY_TIMEOUT", default=8)
-OTP_TTL_SECONDS = 300
-OTP_MAX_ATTEMPTS = 5
-OTP_MAX_PER_HOUR = 5
 
 # Celery on Valkey (wire-compatible with the redis:// scheme).
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/0")

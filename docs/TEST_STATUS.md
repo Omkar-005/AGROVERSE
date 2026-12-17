@@ -551,3 +551,16 @@ Backend: 330 passed (38 new in `tests/test_pin_login.py`), ruff clean. Guards pr
 | Forgot PIN | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/forgot-pin_mr_360.png` |
 
 Not verified: hi and desktop widths of these screens; the screenshots use a production build served by `vite preview` with the API mocked in the browser (real backend behaviour is covered by the pytest suite, not by these images); a real-phone run; Marathi/Hindi wording has not been reviewed by a native speaker; `scripts/smoke_prod.py` was edited but not run against a live stack; the demo sign-in card on the login screen is not built (the backend endpoint exists, off by default).
+
+## Phase 8 revision: no phone, no SMS (2026-12-18)
+The phone number and SMS code were removed from sign-up and sign-in at the user's request (code-style SMS from the gateway SIM was not delivered to other numbers). Sign-up is name, role, username, PIN; a platform admin resets a forgotten PIN. Supersedes the OTP rows above.
+
+Backend: see the run recorded in the commit message; ruff clean. Frontend: `tsc` clean, vitest all passing, `vite build` OK. Bundle (gzip): form screen 206.6 KB / 300 KB, form + map 251.2 KB, fonts first load 152.3 KB / 200 KB. Guards proven by breaking them: no-phone-field (a phone label added to Register made the test fail); earlier, lockout, identical errors and PIN-in-logs.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Create account (name, role, username, PIN x2) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/register_mr_360.png` |
+| Sign in (error shown) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/login_mr_360.png` |
+| Admin PIN reset (temporary PIN shown) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/admin-pin-reset_mr_360.png` |
+
+Not verified: hi and desktop widths of these screens; these screenshots are a production build with the API mocked in the browser (real behaviour is covered by pytest); the forced "choose your own PIN" screen was not photographed; `scripts/smoke_prod.py` was edited but not run against a live stack; no real-phone run; Marathi/Hindi wording not reviewed by a native speaker; `create_app_admin` was not run in a real container.

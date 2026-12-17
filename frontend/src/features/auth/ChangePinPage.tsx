@@ -12,35 +12,30 @@ import { homeFor } from '../../lib/roles'
 import type { Me } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
 import { PinInput } from './PinInput'
-import { setCredentialsSchema, type SetCredentialsForm } from './schemas'
+import { changePinSchema, type ChangePinForm } from './schemas'
 
-/** Accounts made before username + PIN existed choose them once, right after the code sign-in. */
-export function SetCredentialsPage() {
+/** After an admin issued a temporary PIN the person must choose their own before anything else. */
+export function ChangePinPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const qc = useQueryClient()
-  const form = useForm<SetCredentialsForm>({
-    resolver: zodResolver(setCredentialsSchema),
-    defaultValues: { username: '', pin: '', confirmPin: '' },
+  const form = useForm<ChangePinForm>({
+    resolver: zodResolver(changePinSchema),
+    defaultValues: { pin: '', confirmPin: '' },
   })
   const save = useMutation({
-    mutationFn: ({ confirmPin: _confirm, ...v }: SetCredentialsForm) =>
-      api<Me>('/auth/set-credentials/', {
-        method: 'POST', body: v, idempotencyKey: crypto.randomUUID(),
-      }),
+    mutationFn: ({ confirmPin: _confirm, ...v }: ChangePinForm) =>
+      api<Me>('/auth/change-pin/', { method: 'POST', body: v, idempotencyKey: crypto.randomUUID() }),
     onSuccess: (me) => qc.setQueryData(['me'], me),
   })
   const { errors } = form.formState
 
-  if (user?.username) return <Navigate to={homeFor(user.role)} replace />
+  if (user && !user.must_change_pin) return <Navigate to={homeFor(user.role)} replace />
   return (
-    <AuthLayout title={t('auth.setPinTitle')}>
+    <AuthLayout title={t('auth.changePinTitle')}>
       <form className="space-y-4" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
-        <p className="text-muted">{t('auth.setPinIntro')}</p>
-        <Field label={t('auth.username')} hint={t('auth.usernameHint')} error={errors.username?.message} htmlFor="username">
-          <input id="username" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...form.register('username')} />
-        </Field>
-        <Field label={t('auth.pin')} hint={t('auth.pinHint')} error={errors.pin?.message} htmlFor="pin">
+        <p className="text-muted">{t('auth.changePinIntro')}</p>
+        <Field label={t('auth.newPin')} hint={t('auth.pinHint')} error={errors.pin?.message} htmlFor="pin">
           <PinInput id="pin" autoComplete="new-password" {...form.register('pin')} />
         </Field>
         <Field label={t('auth.confirmPin')} error={errors.confirmPin?.message} htmlFor="confirmPin">

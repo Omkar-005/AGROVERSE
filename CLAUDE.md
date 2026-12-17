@@ -25,7 +25,7 @@ Each has a test that attempts the violation concurrently and expects `IntegrityE
 ## API rules
 - State changes are named action endpoints (`POST /orders/{id}/confirm/`), never PATCH on a status field. Serializers reject status writes.
 - Permissions in three layers: role on the route; object ownership in `get_queryset`; DB constraint where a wrong answer corrupts data.
-- Phone is verified by OTP at registration and PIN reset. Daily login is username + 6-digit PIN (lockout after 5 wrong PINs). No phone number on the sign-in page. Not email. The OTP backend writes to the console in dev.
+- Auth is username + 6-digit PIN. No phone number, no SMS, no email. Lockout after 5 wrong PINs; a forgotten PIN is reset by a platform admin (temporary PIN, audited). FPOs invite farmers by username.
 - Farmer documents are never publicly reachable: signed URLs only. Any admin read of a farmer document writes an `AuditLog` row with a reason code.
 
 ## Frontend rules

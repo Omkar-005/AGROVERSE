@@ -46,17 +46,12 @@
     "equipment": "Equipment",
     "work": "Work",
     "residue": "Residue",
-    "schemes": "Schemes"
+    "schemes": "Schemes",
+    "adminPins": "PIN reset"
   },
   "auth": {
     "loginTitle": "Sign in",
     "registerTitle": "Create your account",
-    "phone": "Mobile number",
-    "phoneHint": "10 digit Indian mobile number",
-    "sendCode": "Send code",
-    "code": "6 digit code",
-    "codeSent": "Code sent to {{phone}}.",
-    "verifyLogin": "Sign in",
     "verifyRegister": "Create account",
     "name": "Your name",
     "role": "I am a",
@@ -64,8 +59,6 @@
     "haveAccount": "Already registered?",
     "goRegister": "Create an account",
     "goLogin": "Sign in",
-    "devOtpHint": "Development: the code is printed in the backend console.",
-    "changeNumber": "Use a different number",
     "welcome": "Welcome to your farm market",
     "step": "Step {{n}} of {{total}}",
     "rolesLoadFailed": "We could not load the list of roles, so you cannot create an account yet. Check your connection and try again.",
@@ -78,15 +71,10 @@
     "showPin": "Show PIN",
     "hidePin": "Hide PIN",
     "signInButton": "Sign in",
-    "forgotPin": "Forgot your PIN?",
-    "forgotTitle": "Reset your PIN",
-    "forgotIntro": "We will send a code to the mobile number you registered with.",
-    "resetPin": "Save new PIN",
-    "backToSignIn": "Back to sign in",
-    "setPinTitle": "Choose a username and PIN",
-    "setPinIntro": "From now on you sign in with a username and PIN, not a code. Choose them once.",
     "savePin": "Save and continue",
-    "step3": "Step {{n}} of {{total}}"
+    "forgotPinHelp": "Forgot your PIN? Ask an administrator to reset it for you.",
+    "changePinTitle": "Choose your own PIN",
+    "changePinIntro": "An administrator gave you a temporary PIN. Choose a new 6 digit PIN that only you know."
   },
   "roles": {
     "farmer": "Farmer",
@@ -99,8 +87,6 @@
     "platform_admin": "Platform administrator"
   },
   "validation": {
-    "phone": "Enter a valid 10 digit mobile number",
-    "code": "Enter the 6 digit code",
     "name": "Enter your name",
     "role": "Choose a role",
     "required": "This field is required",
@@ -172,9 +158,9 @@
     "register": "Register FPO",
     "members": "Members",
     "noMembers": "No farmers invited yet.",
-    "invitePhone": "Farmer's mobile number",
     "invite": "Invite farmer",
-    "invited": "Invitation sent."
+    "invited": "Invitation sent.",
+    "inviteUsername": "Farmer's username"
   },
   "memberships": {
     "title": "FPO invitations",
@@ -475,8 +461,6 @@
     }
   },
   "apiErrors": {
-    "phone_registered": "This number is already registered. Please sign in instead.",
-    "sms_unavailable": "We could not send the code. Please try again in a minute.",
     "not_enough_quantity": "Not enough quantity available.",
     "not_enough_quantity_to_confirm": "Not enough quantity is left to confirm this order.",
     "offer_exceeds_available": "The quantity is more than what is available.",
@@ -535,10 +519,9 @@
     "username_taken": "That username is taken. Please choose another.",
     "username_invalid": "Enter a username (up to 40 characters).",
     "username_reserved": "That username is not available. Please choose another.",
-    "username_required": "Choose a username.",
-    "username_locked": "The username cannot be changed.",
     "pin_invalid": "The PIN must be exactly 6 digits.",
-    "weak_pin": "That PIN is too easy to guess. Avoid 123456, 111111 or parts of your phone number."
+    "weak_pin": "That PIN is too easy to guess. Avoid 123456, 111111 and repeated digits.",
+    "user_not_found": "No account can be reset with that username."
   },
   "equipment": {
     "title": "Work",
@@ -1027,5 +1010,12 @@
     "confirmDelete": "Yes, delete",
     "keep": "Keep it",
     "deleted": "Document deleted"
+  },
+  "admin": {
+    "resetTitle": "Reset a forgotten PIN",
+    "resetIntro": "Enter the person's username. You will get a temporary PIN to give them. They must choose their own PIN when they sign in.",
+    "resetButton": "Issue temporary PIN",
+    "resetDone": "Temporary PIN for {{username}}. Tell it to them now; it is shown only once.",
+    "resetNote": "They sign in with this PIN and are asked to choose a new one straight away."
   }
 }

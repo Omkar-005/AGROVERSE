@@ -11,12 +11,8 @@ Prerequisites
   * `docker compose -f docker-compose.prod.yml up -d --build` is healthy.
   * Reference data seeded: `exec backend python manage.py seed_schemes` (crops and units come from
     migrations). No demo data is needed, and none is created: the script registers two throwaway
-    users with random phone numbers. Those rows are real rows in that database (is_demo_data is
+    users with random usernames. Those rows are real rows in that database (is_demo_data is
     False); run it against a disposable stack or a database you are happy to leave them in.
-
-OTPs: the console OTP backend prints `[AGROVERSE OTP] +91XXXXXXXXXX: 123456` to the backend
-container log. Phone numbers are normalised to +91 by the API, so the log carries +91 + the ten
-digits you sent. Override the log command with SMOKE_OTP_CMD if your compose file differs.
 
 Every step prints its HTTP status. Each absence check (a thing must NOT be there) runs only after
 a presence check proving the thing it searches through was non-empty (CLAUDE.md test rule).
@@ -29,9 +25,6 @@ import base64
 import json
 import os
 import random
-import re
-import shlex
-import subprocess
 import sys
 import time
 import urllib.error
@@ -40,10 +33,6 @@ import uuid
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080").rstrip("/")
 API = BASE + "/api/v1"
-OTP_CMD = os.environ.get(
-    "SMOKE_OTP_CMD",
-    "docker compose -f docker-compose.prod.yml logs --no-log-prefix backend",
-)
 
 # A real 16x16 JPEG (about 0.6 KB), standing in for a phone photo already compressed client-side
 # to under 300 KB. Pillow validates it as an image on the server.
@@ -117,40 +106,15 @@ def step(name, resp, expect, check=None):
     return resp
 
 
-def otp_for(phone10: str) -> str:
-    """Read the latest OTP for this number from the backend log (console OTP backend)."""
-    needle = re.compile(r"\[AGROVERSE OTP\] \+91" + phone10 + r": (\d{6})")
-    for _ in range(10):
-        out = subprocess.run(
-            shlex.split(OTP_CMD), capture_output=True, text=True, check=False
-        ).stdout
-        found = needle.findall(out)
-        assert len(out) > 0, (
-            "OTP log command returned nothing: is the backend container up?"
-        )
-        if found:
-            return found[-1]
-        time.sleep(1)
-    raise SystemExit(f"no OTP for +91{phone10} in the backend log ({OTP_CMD})")
-
-
 def register(role, name):
     username = "smoke_" + "".join(random.choices("abcdefghjkmnpqrstuvwxyz", k=8))
     pin = "482915"
-    phone = str(random.randint(6, 9)) + "".join(random.choices("0123456789", k=9))
-    step(
-        f"otp request ({role})",
-        call("POST", f"{API}/auth/otp/request/", body={"phone": phone}),
-        202,
-    )
     r = step(
-        f"register {role} (+91{phone})",
+        f"register {role} ({username})",
         call(
             "POST",
             f"{API}/auth/register/",
             body={
-                "phone": phone,
-                "otp": otp_for(phone),
                 "name": name,
                 "role": role,
                 "username": username,

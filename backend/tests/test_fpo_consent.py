@@ -12,7 +12,7 @@ pytestmark = pytest.mark.django_db
 
 def invite(fpo_client, farmer):
     return fpo_client.post(
-        "/api/v1/memberships/", {"farmer_phone": farmer.user.phone}, format="json"
+        "/api/v1/memberships/", {"farmer_username": farmer.user.username}, format="json"
     )
 
 
@@ -175,7 +175,7 @@ def test_duplicate_invitation_is_rejected(fpo, farmer_a):
 
 def test_invite_unknown_phone_is_404(fpo):
     r = client_for(fpo.admin).post(
-        "/api/v1/memberships/", {"farmer_phone": "9123456789"}, format="json"
+        "/api/v1/memberships/", {"farmer_username": "nobody_here"}, format="json"
     )
     assert r.status_code == 404
 
