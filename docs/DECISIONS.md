@@ -264,3 +264,6 @@ Supersedes the section above about verifying the phone by OTP. The SMS route dep
 - FPOs used to invite a farmer by phone number. They now invite by the farmer's **username** (`farmer_username`).
 - Accounts created before this change have no username and cannot sign in; they must register again. The first platform admin is created with `manage.py create_app_admin`.
 
+
+## Map step: place search by OpenStreetMap Nominatim, plus GPS (2026-12-18)
+Every map that lets a person pick a spot (farm, produce, equipment, delivery place) now has a search box and a "use my current location" button. Search uses the public Nominatim server: free, no account, no key, so it stays inside the no-vendor rule. Its usage policy allows about one request per second and forbids autocomplete, so the search runs only when the person submits, results are limited to India and six rows, and the query text is sent to nominatim.openstreetmap.org. Heavy use should move to a self-hosted Nominatim (same code, change `ENDPOINT` in `lib/geocode.ts`). If the search or GPS fails, a message points the person back to tapping the map, which always works.

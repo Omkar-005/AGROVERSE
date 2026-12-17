@@ -564,3 +564,12 @@ Backend: see the run recorded in the commit message; ruff clean. Frontend: `tsc`
 | Admin PIN reset (temporary PIN shown) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/admin-pin-reset_mr_360.png` |
 
 Not verified: hi and desktop widths of these screens; these screenshots are a production build with the API mocked in the browser (real behaviour is covered by pytest); the forced "choose your own PIN" screen was not photographed; `scripts/smoke_prod.py` was edited but not run against a live stack; no real-phone run; Marathi/Hindi wording not reviewed by a native speaker; `create_app_admin` was not run in a real container.
+
+## Phase 8 addition: place search and "use my location" on every map-pick step (2026-12-18)
+Frontend: `tsc` clean; vitest 322 passed (8 new in `components/MapSearch.test.tsx`: request goes to Nominatim restricted to India, nothing is picked until a result is tapped, empty search sends no request, no-result and server-failure messages, GPS success, GPS refused). Guard proven by breaking it: with both empty-search checks removed the "no request for an empty search" test fails. Bundle (gzip): form screen 160.5, map screen 169.1, form + map 206.4 of 300 KB; fonts first load 152.3 of 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Farm map step with search results | viewed, scrollWidth 360, search box, search button, GPS button and results all 48px | mr | `docs/screenshots/phase8/map-search_mr_360.png` |
+
+Not verified: a real search against the live Nominatim server (the screenshot answers it from a stub); a real GPS fix on a phone; map tiles are blocked in the sandbox so the map area is blank in the screenshot; the Leaflet attribution links stay 15px tall (library element, unchanged); hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker.

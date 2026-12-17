@@ -1017,5 +1017,15 @@
     "resetButton": "Issue temporary PIN",
     "resetDone": "Temporary PIN for {{username}}. Tell it to them now; it is shown only once.",
     "resetNote": "They sign in with this PIN and are asked to choose a new one straight away."
+  },
+  "mapSearch": {
+    "label": "Search for a place",
+    "placeholder": "Search village, town or address",
+    "button": "Search",
+    "myLocation": "Use my current location",
+    "results": "Search results",
+    "none": "No place found. Try a nearby village or tap the map.",
+    "failed": "Search did not work. Check the connection, or tap the map.",
+    "gpsFailed": "Could not get your location. Search for a place or tap the map."
   }
 }

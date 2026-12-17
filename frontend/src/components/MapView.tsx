@@ -1,5 +1,7 @@
 import L from 'leaflet'
-import { MapContainer, Marker, Popup, TileLayer, useMapEvents } from 'react-leaflet'
+import { useEffect, useState } from 'react'
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { MapSearch } from './MapSearch'
 import { NASHIK } from '../lib/geo'
 
 /**
@@ -26,6 +28,15 @@ function ClickToPick({ onPick }: { onPick: (lat: number, lng: number) => void })
   return null
 }
 
+/** Moves the map when a searched place or the GPS fix is chosen. */
+function FlyTo({ target }: { target: [number, number] | null }) {
+  const map = useMap()
+  useEffect(() => {
+    if (target) map.setView(target, Math.max(map.getZoom(), 16))
+  }, [map, target])
+  return null
+}
+
 interface Props {
   points: MapPoint[]
   onPick?: (lat: number, lng: number) => void
@@ -37,23 +48,29 @@ interface Props {
 /** OpenStreetMap tiles: free, no key. Heavy production use should self-host tiles. */
 export function MapView({ points, onPick, center, zoom = 10, heightClass = 'h-72' }: Props) {
   const c = center ?? (points[0] ? [points[0].lat, points[0].lng] : NASHIK)
+  const [fly, setFly] = useState<[number, number] | null>(null)
+  const choose = (lat: number, lng: number) => { setFly([lat, lng]); onPick?.(lat, lng) }
   return (
-    <MapContainer
-      center={c as [number, number]}
-      zoom={zoom}
-      scrollWheelZoom={false}
-      className={`${heightClass} w-full rounded-md border border-line`}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {onPick && <ClickToPick onPick={onPick} />}
-      {points.map((p) => (
-        <Marker key={p.id} position={[p.lat, p.lng]} icon={PIN}>
-          {p.label && <Popup>{p.label}</Popup>}
-        </Marker>
-      ))}
-    </MapContainer>
+    <div className="space-y-3">
+      {onPick && <MapSearch onChoose={choose} />}
+      <MapContainer
+        center={c as [number, number]}
+        zoom={zoom}
+        scrollWheelZoom={false}
+        className={`${heightClass} w-full rounded-md border border-line`}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <FlyTo target={fly} />
+        {onPick && <ClickToPick onPick={onPick} />}
+        {points.map((p) => (
+          <Marker key={p.id} position={[p.lat, p.lng]} icon={PIN}>
+            {p.label && <Popup>{p.label}</Popup>}
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
   )
 }
