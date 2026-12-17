@@ -239,3 +239,9 @@ numbers; and (4) the phone is a login name, not a secret. What it does not stop:
 attacker spread over many sources. If that becomes a concern, the mitigation is to answer 202 for
 both and send the existing owner a "someone tried to register your number" message instead, at the
 cost of a confusing flow for the honest user.
+
+## Production serves JSON only (2026-12-17)
+`config/settings/prod.py` sets `DEFAULT_RENDERER_CLASSES` to `JSONRenderer`. The browsable API page is
+a developer tool; on a public site it lists every route and form field for strangers. Development
+and tests keep it. The test runs production settings in a fresh process and was proven by adding
+the browsable renderer back (the test then fails).

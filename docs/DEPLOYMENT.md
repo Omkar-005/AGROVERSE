@@ -88,6 +88,19 @@ docker run --rm -v agroverse_private_media:/data -v "$PWD/backups:/out" alpine \
   tar czf "/out/private-media-$(date +%F).tar.gz" -C /data .
 ```
 
+**On Windows with Docker Desktop**, `scripts/backup.ps1` does the database part: it dumps inside the
+container (PowerShell's `>` corrupts binary files, so the bash line above must not be used there),
+checks the archive is readable, and keeps the newest 7. Run it by hand, or daily:
+
+```powershell
+schtasks /Create /SC DAILY /ST 22:00 /TN "AGROVERSE backup" /TR "powershell -ExecutionPolicy Bypass -File C:\Users\admin\Downloads\AGROVERSE\scripts\backup.ps1"
+```
+
+`backups/` is in `.gitignore` because a dump holds farmer data. Copy the files off this machine
+(another drive or cloud storage you control); a backup on the same disk dies with it.
+UNVERIFIED on Windows: the same `pg_dump -Fc -f` / `pg_restore -l` commands were run against
+PostgreSQL in the build sandbox, the PowerShell wrapper was not.
+
 Restoring a dump:
 
 ```bash

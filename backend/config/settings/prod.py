@@ -62,6 +62,14 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = "Lax"
 
+# --------------------------------------------------------------------------- API output
+# JSON only. DRF's default also offers a browsable HTML page for every endpoint, which is a
+# developer tool: on a public site it only shows strangers every route and its form fields.
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+}
+
 # --------------------------------------------------------------------------- data layer
 # Reuse connections: a farmer's phone opens many short requests and a fresh TCP + TLS handshake
 # to PostgreSQL on each one is wasted latency on a 3G link.

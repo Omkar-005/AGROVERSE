@@ -19,3 +19,6 @@ backend/.env.test
 
 # stray test output
 /*.out
+
+# Database dumps and document archives hold farmer data: never commit them.
+backups/

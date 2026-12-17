@@ -222,6 +222,24 @@ class TestProductionSettings:
         assert "DEBUG False" in result.stdout
         assert "HSTS 31536000" in result.stdout
 
+    def test_the_api_answers_json_only_not_the_browsable_page(self):
+        """Presence first: the health route must answer at all, in JSON, before 'no HTML' counts."""
+        result = self.in_fresh_process(
+            "import django; django.setup();"
+            "from django.conf import settings as s;"
+            "from django.test import Client;"
+            "print('RENDERERS', s.REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES']);"
+            "r = Client(HTTP_HOST='agroverse.test', secure=True).get("
+            "'/api/v1/healthz/', HTTP_ACCEPT='text/html');"
+            "print('CT', r['Content-Type']);"
+            "print('HTML', b'Django REST framework' in r.content)",
+            DATABASE_URL="sqlite://:memory:",
+        )
+        assert result.returncode == 0, result.stderr
+        assert "JSONRenderer" in result.stdout, result.stdout
+        assert "CT application/json" in result.stdout, result.stdout
+        assert "HTML False" in result.stdout, result.stdout
+
     @pytest.mark.parametrize(
         ("field", "value", "message"),
         [
