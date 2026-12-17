@@ -21,12 +21,8 @@ from django.utils import timezone
 
 from .models import User
 
-USERNAME_RE = re.compile(r"^[a-z0-9_]{3,20}$")
+USERNAME_MAX = 40
 PIN_RE = re.compile(r"^\d{6}$")
-RESERVED_USERNAMES = {
-    "admin", "administrator", "root", "support", "agroverse", "system", "staff", "moderator",
-    "null", "none", "undefined", "api", "help",
-}  # fmt: skip
 
 
 class PinError(Exception):
@@ -40,15 +36,14 @@ class AccountLocked(Exception):
 
 
 def normalize_username(raw: str) -> str:
-    return (raw or "").strip().lower()
+    return " ".join((raw or "").split()).lower()
 
 
 def username_problem(username: str) -> str | None:
-    """An error code, or None when the name is acceptable for a NEW account."""
-    if not USERNAME_RE.match(username):
+    """No format rules: any text is a valid username. Only empty or absurdly long is refused;
+    uniqueness is decided by the database."""
+    if not username or len(username) > USERNAME_MAX:
         return "username_invalid"
-    if username in RESERVED_USERNAMES or username.startswith("demo_"):
-        return "username_reserved"
     return None
 
 

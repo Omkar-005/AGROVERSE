@@ -99,7 +99,7 @@ Strings: 843 per language.
 | `auth.step` | Step {{n}} of {{total}} | पायरी {{n}} / {{total}} |
 | `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकांची यादी लोड होऊ शकली नाही, त्यामुळे खाते तयार करता येणार नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा. |
 | `auth.username` | Username | वापरकर्तानाव |
-| `auth.usernameHint` | 3 to 20 letters, digits or _ . You cannot change it later. | ३ ते २० अक्षरे, अंक किंवा _ . हे नंतर बदलता येणार नाही. |
+| `auth.usernameHint` | Any name you like, up to 40 characters. You cannot change it later. | तुम्हाला हवे ते नाव, जास्तीत जास्त ४० अक्षरे. हे नंतर बदलता येणार नाही. |
 | `auth.pin` | 6 digit PIN | ६ अंकी पिन |
 | `auth.pinHint` | You will use this PIN to sign in. Do not share it. | साइन इन करण्यासाठी हा पिन वापरावा लागेल. तो कोणाला सांगू नका. |
 | `auth.newPin` | New 6 digit PIN | नवीन ६ अंकी पिन |
@@ -141,7 +141,7 @@ Strings: 843 per language.
 | `validation.required` | This field is required | ही माहिती आवश्यक आहे |
 | `validation.positive` | Enter a number greater than zero | शून्यापेक्षा मोठी संख्या टाका |
 | `validation.areaUnit` | Choose a unit for the area | क्षेत्राचे एकक निवडा |
-| `validation.username` | Use 3 to 20 letters, digits or _ | ३ ते २० अक्षरे, अंक किंवा _ वापरा |
+| `validation.username` | Enter a username (up to 40 characters) | वापरकर्तानाव टाका (जास्तीत जास्त ४० अक्षरे) |
 | `validation.pin` | Enter exactly 6 digits | नेमके ६ अंक टाका |
 | `validation.pinMatch` | The two PINs are not the same | दोन्ही पिन सारखे नाहीत |
 
@@ -587,7 +587,7 @@ Strings: 843 per language.
 | `apiErrors.invalid_credentials` | Wrong username or PIN. | वापरकर्तानाव किंवा पिन चुकीचा आहे. |
 | `apiErrors.account_locked` | Too many wrong PINs. Try again in {{minutes}} minutes, or reset your PIN with a code. | चुकीचे पिन खूप वेळा टाकले. {{minutes}} मिनिटांनी पुन्हा प्रयत्न करा, किंवा कोडने पिन पुन्हा ठरवा. |
 | `apiErrors.username_taken` | That username is taken. Please choose another. | हे वापरकर्तानाव आधीच घेतले आहे. दुसरे निवडा. |
-| `apiErrors.username_invalid` | Use 3 to 20 letters, digits or underscores. | ३ ते २० अक्षरे, अंक किंवा अंडरस्कोर वापरा. |
+| `apiErrors.username_invalid` | Enter a username (up to 40 characters). | वापरकर्तानाव टाका (जास्तीत जास्त ४० अक्षरे). |
 | `apiErrors.username_reserved` | That username is not available. Please choose another. | हे वापरकर्तानाव उपलब्ध नाही. दुसरे निवडा. |
 | `apiErrors.username_required` | Choose a username. | वापरकर्तानाव निवडा. |
 | `apiErrors.username_locked` | The username cannot be changed. | वापरकर्तानाव बदलता येत नाही. |
@@ -1129,7 +1129,7 @@ Strings: 843 per language.
 | `auth.step` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
 | `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकाओं की सूची लोड नहीं हो सकी, इसलिए अभी खाता नहीं बन सकता। कनेक्शन जाँचें और फिर कोशिश करें। |
 | `auth.username` | Username | यूज़रनेम |
-| `auth.usernameHint` | 3 to 20 letters, digits or _ . You cannot change it later. | 3 से 20 अक्षर, अंक या _ । इसे बाद में बदला नहीं जा सकता। |
+| `auth.usernameHint` | Any name you like, up to 40 characters. You cannot change it later. | आपकी पसंद का कोई भी नाम, अधिकतम 40 अक्षर। इसे बाद में बदला नहीं जा सकता। |
 | `auth.pin` | 6 digit PIN | 6 अंकों का पिन |
 | `auth.pinHint` | You will use this PIN to sign in. Do not share it. | साइन इन के लिए यही पिन चाहिए होगा। इसे किसी को न बताएं। |
 | `auth.newPin` | New 6 digit PIN | नया 6 अंकों का पिन |
@@ -1171,7 +1171,7 @@ Strings: 843 per language.
 | `validation.required` | This field is required | यह जानकारी ज़रूरी है |
 | `validation.positive` | Enter a number greater than zero | शून्य से बड़ी संख्या दर्ज करें |
 | `validation.areaUnit` | Choose a unit for the area | क्षेत्रफल की इकाई चुनें |
-| `validation.username` | Use 3 to 20 letters, digits or _ | 3 से 20 अक्षर, अंक या _ का उपयोग करें |
+| `validation.username` | Enter a username (up to 40 characters) | यूज़रनेम लिखें (अधिकतम 40 अक्षर) |
 | `validation.pin` | Enter exactly 6 digits | ठीक 6 अंक लिखें |
 | `validation.pinMatch` | The two PINs are not the same | दोनों पिन एक जैसे नहीं हैं |
 
@@ -1617,7 +1617,7 @@ Strings: 843 per language.
 | `apiErrors.invalid_credentials` | Wrong username or PIN. | यूज़रनेम या पिन गलत है। |
 | `apiErrors.account_locked` | Too many wrong PINs. Try again in {{minutes}} minutes, or reset your PIN with a code. | गलत पिन बहुत बार डाला गया। {{minutes}} मिनट बाद फिर कोशिश करें, या कोड से पिन फिर से बनाएं। |
 | `apiErrors.username_taken` | That username is taken. Please choose another. | यह यूज़रनेम पहले से लिया जा चुका है। कोई दूसरा चुनें। |
-| `apiErrors.username_invalid` | Use 3 to 20 letters, digits or underscores. | 3 से 20 अक्षर, अंक या अंडरस्कोर का उपयोग करें। |
+| `apiErrors.username_invalid` | Enter a username (up to 40 characters). | यूज़रनेम लिखें (अधिकतम 40 अक्षर)। |
 | `apiErrors.username_reserved` | That username is not available. Please choose another. | यह यूज़रनेम उपलब्ध नहीं है। कोई दूसरा चुनें। |
 | `apiErrors.username_required` | Choose a username. | यूज़रनेम चुनें। |
 | `apiErrors.username_locked` | The username cannot be changed. | यूज़रनेम बदला नहीं जा सकता। |

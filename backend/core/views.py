@@ -109,7 +109,7 @@ def _coded(code: str, detail: str, http_status: int = 400) -> Response:
 
 
 CREDENTIAL_MESSAGES = {
-    "username_invalid": "Use 3 to 20 letters, digits or underscores.",
+    "username_invalid": "Enter a username (up to 40 characters).",
     "username_reserved": "That username is not available. Please choose another.",
     "pin_invalid": "The PIN must be exactly 6 digits.",
     "weak_pin": "That PIN is too easy to guess. Choose a different one.",

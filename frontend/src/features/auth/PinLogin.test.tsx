@@ -57,6 +57,23 @@ describe('Sign in with username and PIN', () => {
     expect(stored).not.toContain('482915')
   })
 
+  it('accepts any username text, including spaces and Marathi, and only refuses an empty one', async () => {
+    api.mockResolvedValue({ access: 'a', refresh: 'r', user: { preferred_language: 'en', username: 'x' } })
+    mount(<LoginPage />)
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: '  राजू   Patil ' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.signInButton') }))
+    await waitFor(() => expect(api).toHaveBeenCalled())
+    expect(api.mock.calls[0][1].body.username).toBe('राजू patil')
+    cleanup()
+    api.mockClear()
+    mount(<LoginPage />)
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.signInButton') }))
+    expect(await screen.findByText(i18n.t('validation.username'))).toBeTruthy()
+    expect(api).not.toHaveBeenCalled()
+  })
+
   it('rejects a short PIN before calling the server', async () => {
     mount(<LoginPage />)
     fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: 'asha_k' } })

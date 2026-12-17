@@ -10,9 +10,8 @@ export const otpSchema = z.string().regex(/^\d{6}$/, 'validation.code')
 // Lower-cased before it is sent; the server stores and compares lower-case.
 export const usernameSchema = z
   .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9_]{3,20}$/, 'validation.username')
+  .transform((v) => v.split(/\s+/).filter(Boolean).join(' ').toLowerCase())
+  .pipe(z.string().min(1, 'validation.username').max(40, 'validation.username'))
 export const pinSchema = z.string().regex(/^\d{6}$/, 'validation.pin')
 
 export const requestSchema = z.object({ phone: phoneSchema })

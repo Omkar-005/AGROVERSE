@@ -77,9 +77,17 @@ def test_taken_username_is_409_and_does_not_burn_the_code(client):
 
 
 @pytest.mark.parametrize(
-    "name", ["ab", "has space", "a" * 21, "bad-dash", "ਪੰਜਾਬ", "admin", "demo_x"]
+    "name", ["ab", "has space", "bad-dash", "ਪੰਜਾਬ", "राजू पाटील", "admin", "demo_x", "a" * 40]
 )
-def test_bad_or_reserved_usernames_are_refused(client, name):
+def test_any_text_is_a_valid_username(client, name):
+    r = register(client, username=name)
+    assert r.status_code == 201, r.content
+    assert r.data["user"]["username"] == " ".join(name.split()).lower()
+    assert sign_in(client, name).status_code == 200  # and it signs in with the same text
+
+
+@pytest.mark.parametrize("name", ["", "   ", "a" * 41])
+def test_only_empty_or_too_long_usernames_are_refused(client, name):
     r = register(client, username=name)
     assert r.status_code == 400, r.content
     assert not User.objects.exists()
@@ -108,8 +116,6 @@ def test_the_database_itself_refuses_a_second_user_with_the_same_username():
     assert User.objects.filter(username="racer").count() == 1  # presence first
     with pytest.raises(IntegrityError), transaction.atomic():
         User.objects.create_user("+919000099992", role.code, username="racer")
-    with pytest.raises(IntegrityError), transaction.atomic():  # and the format check holds too
-        User.objects.create_user("+919000099993", role.code, username="Bad Name")
     assert User.objects.filter(username="racer").count() == 1
 
 
