@@ -67,6 +67,7 @@ describe('Sign in with username and PIN', () => {
     expect(api.mock.calls[0][1].body.username).toBe('राजू patil')
     cleanup()
     api.mockClear()
+    localStorage.clear() // the first username was kept as a draft
     mount(<LoginPage />)
     fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
     fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.signInButton') }))
