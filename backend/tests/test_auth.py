@@ -12,11 +12,18 @@ PHONE = "9876543210"
 NORMALISED = "+919876543210"
 
 
-def register(client, phone=PHONE, role="farmer", name="Asha"):
+def register(client, phone=PHONE, role="farmer", name="Asha", username="asha_k", pin="482915"):
     client.post("/api/v1/auth/otp/request/", {"phone": phone}, format="json")
     return client.post(
         "/api/v1/auth/register/",
-        {"phone": phone, "otp": last_otp(NORMALISED), "name": name, "role": role},
+        {
+            "phone": phone,
+            "otp": last_otp(NORMALISED),
+            "name": name,
+            "role": role,
+            "username": username,
+            "pin": pin,
+        },
         format="json",
     )
 
@@ -72,7 +79,14 @@ def test_wrong_otp_rejected(client):
     client.post("/api/v1/auth/otp/request/", {"phone": PHONE}, format="json")
     r = client.post(
         "/api/v1/auth/register/",
-        {"phone": PHONE, "otp": "000000", "name": "x", "role": "farmer"},
+        {
+            "phone": PHONE,
+            "otp": "000000",
+            "name": "x",
+            "role": "farmer",
+            "username": "asha_k",
+            "pin": "482915",
+        },
         format="json",
     )
     assert r.status_code == 400

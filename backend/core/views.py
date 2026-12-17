@@ -17,7 +17,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from coordination import outbox
 
-from . import access, otp
+from . import access, otp, pin
 from .constants import RoleCode
 from .idempotency import idempotent
 from .models import (
@@ -49,8 +49,10 @@ from .serializers import (
     MeSerializer,
     NotificationSerializer,
     OTPRequestSerializer,
+    PinLoginSerializer,
     RegisterSerializer,
     RoleSerializer,
+    SetCredentialsSerializer,
     UnitSerializer,
 )
 from .services import audit, notify
@@ -102,6 +104,18 @@ class OTPRequestView(APIView):
         return Response({"detail": "Code sent."}, status=status.HTTP_202_ACCEPTED)
 
 
+def _coded(code: str, detail: str, http_status: int = 400) -> Response:
+    return Response({"detail": detail, "code": code}, status=http_status)
+
+
+CREDENTIAL_MESSAGES = {
+    "username_invalid": "Use 3 to 20 letters, digits or underscores.",
+    "username_reserved": "That username is not available. Please choose another.",
+    "pin_invalid": "The PIN must be exactly 6 digits.",
+    "weak_pin": "That PIN is too easy to guess. Choose a different one.",
+}
+
+
 class RegisterView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
@@ -114,18 +128,138 @@ class RegisterView(APIView):
         d = s.validated_data
         if User.objects.filter(phone=d["phone"]).exists():
             return Response({"detail": "This number is already registered."}, status=409)
+        username = pin.normalize_username(d["username"])
+        problem = pin.username_problem(username) or pin.pin_problem(d["pin"], d["phone"])
+        if problem:
+            return _coded(problem, CREDENTIAL_MESSAGES[problem])
+        # Checked before the code is consumed, so a taken name does not cost a new SMS.
+        if User.objects.filter(username=username).exists():
+            return _coded("username_taken", "That username is taken.", 409)
         try:
             otp.verify_otp(d["phone"], d["otp"])
         except otp.OTPError as exc:
             raise ValidationError({"otp": str(exc)}) from exc
-        with transaction.atomic():
-            user = User.objects.create_user(d["phone"], d["role"].code, name=d["name"])
-            if d["role"].code == RoleCode.FARMER:
-                FarmerProfile.objects.create(user=user)
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    d["phone"], d["role"].code, name=d["name"], username=username
+                )
+                pin.set_pin(user, d["pin"])
+                user.save(update_fields=["password", "failed_pin_attempts", "pin_locked_until"])
+                if d["role"].code == RoleCode.FARMER:
+                    FarmerProfile.objects.create(user=user)
+        except IntegrityError:
+            # Two registrations raced for the same username (or phone); the database decided.
+            return _coded("username_taken", "That username is taken.", 409)
         user = User.objects.get(pk=user.pk)
         return Response(
             {**tokens_for(user), "user": MeSerializer(user).data}, status=status.HTTP_201_CREATED
         )
+
+
+class PinLoginView(APIView):
+    """Daily sign-in: username + 6 digit PIN. No phone number, no SMS."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_scope = "pin_login"
+
+    @extend_schema(request=PinLoginSerializer, responses={200: MeSerializer})
+    def post(self, request):
+        s = PinLoginSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            user = pin.pin_login(s.validated_data["username"], s.validated_data["pin"])
+        except pin.AccountLocked as exc:
+            response = Response(
+                {
+                    "detail": "Too many wrong PINs. Try again later.",
+                    "code": "account_locked",
+                    "params": {"minutes": str(max(1, -(-exc.retry_after // 60)))},
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+            response["Retry-After"] = str(exc.retry_after)
+            return response
+        except pin.PinError:
+            return _coded("invalid_credentials", "Wrong username or PIN.", 401)
+        return Response({**tokens_for(user), "user": MeSerializer(user).data})
+
+
+class SetCredentialsView(APIView):
+    """Choose or replace the PIN after proving the phone by OTP (forgot PIN, or an older account).
+
+    A username can be set once and never changed. The caller is signed in, so this is retry-safe
+    with an Idempotency-Key.
+    """
+
+    throttle_scope = "otp_verify"
+
+    @extend_schema(request=SetCredentialsSerializer, responses={200: MeSerializer})
+    @idempotent
+    def post(self, request):
+        s = SetCredentialsSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        user = User.objects.select_for_update().get(pk=request.user.pk)
+        if user.is_staff or user.is_superuser:
+            raise PermissionDenied("Staff accounts do not use a PIN.")
+        wanted = pin.normalize_username(d["username"]) if d.get("username") else None
+        if user.username is None:
+            if not wanted:
+                return _coded("username_required", "Choose a username.")
+            problem = pin.username_problem(wanted)
+            if problem:
+                return _coded(problem, CREDENTIAL_MESSAGES[problem])
+            if User.objects.filter(username=wanted).exclude(pk=user.pk).exists():
+                return _coded("username_taken", "That username is taken.", 409)
+            user.username = wanted
+        elif wanted and wanted != user.username:
+            return _coded("username_locked", "The username cannot be changed.")
+        problem = pin.pin_problem(d["pin"], user.phone)
+        if problem:
+            return _coded(problem, CREDENTIAL_MESSAGES[problem])
+        pin.set_pin(user, d["pin"])
+        try:
+            with transaction.atomic():
+                user.save(
+                    update_fields=[
+                        "username",
+                        "password",
+                        "failed_pin_attempts",
+                        "pin_locked_until",
+                    ]
+                )
+        except IntegrityError:
+            return _coded("username_taken", "That username is taken.", 409)
+        return Response(MeSerializer(user).data)
+
+
+class DemoAccountsView(APIView):
+    """Demo sign-in details for evaluators. 404 unless DEMO_LOGIN_ENABLED is switched on."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    @extend_schema(responses={200: None})
+    def get(self, request):
+        if not settings.DEMO_LOGIN_ENABLED:
+            raise NotFound()
+        accounts = []
+        seen: dict[str, int] = {}
+        users = User.objects.filter(
+            is_demo_data=True,
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+            username__isnull=False,
+        ).order_by("role__code", "username")
+        for u in users:
+            if seen.get(u.role_code, 0) >= 2:
+                continue
+            seen[u.role_code] = seen.get(u.role_code, 0) + 1
+            accounts.append({"username": u.username, "role": u.role_code, "name": u.name})
+        return Response({"pin": settings.DEMO_LOGIN_PIN, "accounts": accounts})
 
 
 class LoginView(APIView):

@@ -50,6 +50,15 @@ LABELS = {
     "machinery_provider": "Demo Machinery Provider",
     "labour_provider": "Demo Labour Group",
 }
+# Short role names so "demo_<role>_<n>" stays within the 20 character username limit.
+USERNAME_ROLE = {
+    "farmer": "farmer",
+    "fpo": "fpo",
+    "agri_buyer": "buyer",
+    "industrial_buyer": "industry",
+    "machinery_provider": "machine",
+    "labour_provider": "labour",
+}
 COUNTS = {
     "farmer": 100,
     "fpo": 1,
@@ -143,11 +152,15 @@ class Command(BaseCommand):
                 "name": f"{LABELS[code]} {i:03d}" if code == "farmer" else f"{LABELS[code]} {i}",
                 "is_demo_data": True,
                 "preferred_language": "mr" if code == "farmer" else "en",
+                "username": f"demo_{USERNAME_ROLE[code]}_{i}",
             },
         )
         if created:
             user.set_unusable_password()
             user.save(update_fields=["password"])
+        elif user.username is None:
+            user.username = f"demo_{USERNAME_ROLE[code]}_{i}"
+            user.save(update_fields=["username"])
         return user
 
     def _seed_fpo(self, admin: User, farmers: list[FarmerProfile]) -> None:

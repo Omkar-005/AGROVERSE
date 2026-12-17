@@ -18,5 +18,6 @@ REST_FRAMEWORK = {  # noqa: F405
         "user": "10000/min",
         "otp_request": "10000/min",
         "otp_verify": "10000/min",
+        "pin_login": "10000/min",
     },
 }

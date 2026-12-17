@@ -245,3 +245,14 @@ cost of a confusing flow for the honest user.
 a developer tool; on a public site it lists every route and form field for strangers. Development
 and tests keep it. The test runs production settings in a fresh process and was proven by adding
 the browsable renderer back (the test then fails).
+
+## Sign-in is username + 6 digit PIN; the phone is verified once (2026-12-17)
+Sending an SMS for every sign-in made the product depend on one Android phone on the home Wi-Fi, cost an SMS per login and put the phone number on the sign-in page. Now the phone is proved by OTP at registration and when a forgotten PIN is reset, and daily sign-in is a username and a 6 digit PIN.
+- **A PIN has only 10^6 values**, so the lockout is mandatory, not optional: 5 wrong PINs lock the account for 15 minutes (`PIN_MAX_FAILED`, `PIN_LOCK_MINUTES`), counted under a row lock so parallel guesses cannot skip the counter, plus a per-IP throttle (`pin_login`, 10/min). The right PIN is refused during a lock. The cost is that someone who knows a username can lock that person out for 15 minutes; resetting through the phone code clears it.
+- Wrong username and wrong PIN return the same 401 body, and an unknown username still pays for one password hash, so neither the response nor the timing says which was wrong. Registration still tells you a username is taken (409), which is unavoidable for a public name.
+- The PIN is stored only as a Django password hash. Trivial PINs (one digit repeated, 123456-style runs, repeated pairs/triples, a 6 digit run inside the user's own phone) are refused. Staff and superusers cannot sign in with a PIN.
+- Usernames are stored lower-case, 3-20 of `[a-z0-9_]`, enforced by a CHECK constraint and a UNIQUE index (NULL allowed for accounts created before this change). A username is set once and cannot be changed. `demo_` and a small reserved list are not available to users.
+- Older accounts (OTP only) keep the OTP route `POST /auth/login/` and are asked to choose a username and PIN afterwards through `POST /auth/set-credentials/`. That same route is the forgot-PIN flow: prove the phone with a code, then set a new PIN.
+- Registration order checks the username and PIN before the code is consumed, so a taken name does not waste an SMS.
+- Demo sign-in (`DEMO_LOGIN_ENABLED`, default off, `DEMO_LOGIN_PIN`) lets evaluators sign in to seeded `is_demo_data` accounts without SMS. It never accepts the shared PIN for a real or staff account, and `GET /auth/demo-accounts/` is a 404 while it is off. Never enable it on a deployment that holds real farmers.
+

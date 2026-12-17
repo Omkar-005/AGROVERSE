@@ -73,10 +73,25 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
     preferred_language = models.CharField(max_length=2, choices=LANGUAGES, default="en")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # Daily sign-in is username + 6 digit PIN. The phone is verified by OTP at registration and when
+    # a forgotten PIN is reset. The PIN lives in `password`, hashed by Django's hashers, never raw.
+    # Stored lower-case, so "Raj" and "raj" are one name and the plain unique index is enough.
+    # NULL for accounts that have not chosen one yet (PostgreSQL allows many NULLs under UNIQUE).
+    username = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    failed_pin_attempts = models.PositiveSmallIntegerField(default=0)
+    pin_locked_until = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
     USERNAME_FIELD = "phone"
     REQUIRED_FIELDS: list[str] = []
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(username__isnull=True) | Q(username__regex=r"^[a-z0-9_]{3,20}$"),
+                name="user_username_format",
+            ),
+        ]
 
     @property
     def role_code(self) -> str:

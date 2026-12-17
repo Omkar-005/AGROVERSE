@@ -19,6 +19,9 @@ urlpatterns = [
     path("auth/otp/request/", views.OTPRequestView.as_view(), name="otp-request"),
     path("auth/register/", views.RegisterView.as_view(), name="register"),
     path("auth/login/", views.LoginView.as_view(), name="login"),
+    path("auth/pin-login/", views.PinLoginView.as_view(), name="pin-login"),
+    path("auth/set-credentials/", views.SetCredentialsView.as_view(), name="set-credentials"),
+    path("auth/demo-accounts/", views.DemoAccountsView.as_view(), name="demo-accounts"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("auth/me/", views.MeView.as_view(), name="me"),
     # Must precede the router: otherwise "download" is parsed as a document pk.

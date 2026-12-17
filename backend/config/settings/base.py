@@ -116,6 +116,7 @@ REST_FRAMEWORK = {
         "user": env("THROTTLE_USER", default="600/min"),
         "otp_request": env("THROTTLE_OTP_REQUEST", default="5/min"),
         "otp_verify": env("THROTTLE_OTP_VERIFY", default="10/min"),
+        "pin_login": env("THROTTLE_PIN_LOGIN", default="10/min"),
     },
 }
 
@@ -171,3 +172,11 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
+
+# Username + PIN sign-in. A 6 digit PIN has only 10^6 values, so the lockout is what makes it safe.
+PIN_MAX_FAILED = env.int("PIN_MAX_FAILED", default=5)
+PIN_LOCK_MINUTES = env.int("PIN_LOCK_MINUTES", default=15)
+# Evaluation helper, OFF unless switched on: demo accounts (is_demo_data) sign in with this shared
+# PIN and no SMS. Real accounts never accept it. Never enable on a deployment with real farmers.
+DEMO_LOGIN_ENABLED = env.bool("DEMO_LOGIN_ENABLED", default=False)
+DEMO_LOGIN_PIN = env("DEMO_LOGIN_PIN", default="246810")

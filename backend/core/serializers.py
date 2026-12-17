@@ -106,7 +106,20 @@ class LoginSerializer(serializers.Serializer):
     otp = serializers.CharField(min_length=6, max_length=6)
 
 
+class PinLoginSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=40)
+    pin = serializers.CharField(max_length=6, trim_whitespace=False)
+
+
+class SetCredentialsSerializer(serializers.Serializer):
+    # Required only for an account that has no username yet; never changeable afterwards.
+    username = serializers.CharField(max_length=40, required=False)
+    pin = serializers.CharField(max_length=6, trim_whitespace=False)
+
+
 class RegisterSerializer(LoginSerializer):
+    username = serializers.CharField(max_length=40)
+    pin = serializers.CharField(max_length=6, trim_whitespace=False)
     name = serializers.CharField(max_length=120)
     role = serializers.SlugRelatedField(
         slug_field="code", queryset=Role.objects.filter(self_service=True)
@@ -122,10 +135,10 @@ class MeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "phone", "name", "role", "role_name", "preferred_language",
+            "id", "phone", "username", "name", "role", "role_name", "preferred_language",
             "farmer_profile_id", "fpo_ids", "is_demo_data",
         ]  # fmt: skip
-        read_only_fields = ["id", "phone", "role", "role_name", "is_demo_data"]
+        read_only_fields = ["id", "phone", "username", "role", "role_name", "is_demo_data"]
 
     @extend_schema_field(OpenApiTypes.UUID)
     def get_farmer_profile_id(self, user):
