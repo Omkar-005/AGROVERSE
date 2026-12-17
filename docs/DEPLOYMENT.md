@@ -260,3 +260,7 @@ code, and shipping without them would be shipping a demo with real people's data
    than trusting the registry indefinitely. PMFBY cut-off dates and Maharashtra's notified crops
    are the first to change.
 6. **Nothing is backed up until you set up the job above.**
+
+## Sign-in model and demo accounts
+Daily sign-in is username + 6 digit PIN, so SMS is needed only at registration and when a PIN is reset. After updating from an older version, run `docker compose -f docker-compose.prod.yml up -d --build`; the migration adds the username and lockout columns. Existing accounts keep working with a code once and are then asked to choose a username and PIN.
+Optional, for evaluators only: set `DEMO_LOGIN_ENABLED=true` and run `seed_demo` to let seeded demo accounts (`demo_farmer_1`, ...) sign in with `DEMO_LOGIN_PIN` and no SMS. Leave it off on any deployment with real farmers.

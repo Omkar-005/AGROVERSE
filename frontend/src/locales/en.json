@@ -68,7 +68,25 @@
     "changeNumber": "Use a different number",
     "welcome": "Welcome to your farm market",
     "step": "Step {{n}} of {{total}}",
-    "rolesLoadFailed": "We could not load the list of roles, so you cannot create an account yet. Check your connection and try again."
+    "rolesLoadFailed": "We could not load the list of roles, so you cannot create an account yet. Check your connection and try again.",
+    "username": "Username",
+    "usernameHint": "3 to 20 letters, digits or _ . You cannot change it later.",
+    "pin": "6 digit PIN",
+    "pinHint": "You will use this PIN to sign in. Do not share it.",
+    "newPin": "New 6 digit PIN",
+    "confirmPin": "Type the PIN again",
+    "showPin": "Show PIN",
+    "hidePin": "Hide PIN",
+    "signInButton": "Sign in",
+    "forgotPin": "Forgot your PIN?",
+    "forgotTitle": "Reset your PIN",
+    "forgotIntro": "We will send a code to the mobile number you registered with.",
+    "resetPin": "Save new PIN",
+    "backToSignIn": "Back to sign in",
+    "setPinTitle": "Choose a username and PIN",
+    "setPinIntro": "From now on you sign in with a username and PIN, not a code. Choose them once.",
+    "savePin": "Save and continue",
+    "step3": "Step {{n}} of {{total}}"
   },
   "roles": {
     "farmer": "Farmer",
@@ -87,7 +105,10 @@
     "role": "Choose a role",
     "required": "This field is required",
     "positive": "Enter a number greater than zero",
-    "areaUnit": "Choose a unit for the area"
+    "areaUnit": "Choose a unit for the area",
+    "username": "Use 3 to 20 letters, digits or _",
+    "pin": "Enter exactly 6 digits",
+    "pinMatch": "The two PINs are not the same"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -508,7 +529,16 @@
     "not_your_farm": "That farm is not yours.",
     "outside_booking": "That date is outside the booking ({{starts_on}} to {{ends_on}}).",
     "payment_not_found": "That payment is not on this booking.",
-    "unknown_question": "That question was not recognised."
+    "unknown_question": "That question was not recognised.",
+    "invalid_credentials": "Wrong username or PIN.",
+    "account_locked": "Too many wrong PINs. Try again in {{minutes}} minutes, or reset your PIN with a code.",
+    "username_taken": "That username is taken. Please choose another.",
+    "username_invalid": "Use 3 to 20 letters, digits or underscores.",
+    "username_reserved": "That username is not available. Please choose another.",
+    "username_required": "Choose a username.",
+    "username_locked": "The username cannot be changed.",
+    "pin_invalid": "The PIN must be exactly 6 digits.",
+    "weak_pin": "That PIN is too easy to guess. Avoid 123456, 111111 or parts of your phone number."
   },
   "equipment": {
     "title": "Work",

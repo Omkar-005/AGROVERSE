@@ -11,6 +11,7 @@ export type RoleCode =
 export interface Me {
   id: string
   phone: string
+  username: string | null
   name: string
   role: RoleCode
   role_name: string

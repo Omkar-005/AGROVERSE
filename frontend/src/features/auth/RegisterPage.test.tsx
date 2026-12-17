@@ -42,6 +42,9 @@ describe('Register: role selector', () => {
     fireEvent.change(select, { target: { value: 'machinery_provider' } })
     expect(select.value).toBe('machinery_provider')
     fireEvent.change(screen.getByLabelText(i18n.t('auth.name')), { target: { value: 'Ravi' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: 'Ravi_K' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.confirmPin')), { target: { value: '482915' } })
     fireEvent.change(screen.getByLabelText(i18n.t('auth.phone')), { target: { value: '9876543210' } })
     fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.sendCode') }))
     const code = await screen.findByLabelText(i18n.t('auth.code'))
@@ -51,6 +54,9 @@ describe('Register: role selector', () => {
     await waitFor(() => expect(api).toHaveBeenCalledWith('/auth/register/', expect.anything()))
     const call = api.mock.calls.find((c) => c[0] === '/auth/register/')!
     expect(call[1].body.role).toBe('machinery_provider')
+    expect(call[1].body.username).toBe('ravi_k') // lower-cased before it is sent
+    expect(call[1].body.pin).toBe('482915')
+    expect('confirmPin' in call[1].body).toBe(false)
   })
 
   it('says so, and can retry, when the roles cannot be loaded (e.g. a blocked host)', async () => {
@@ -79,6 +85,9 @@ describe('Register: role selector', () => {
     page()
     await waitFor(() => expect((screen.getByLabelText(i18n.t('auth.role')) as HTMLSelectElement).options.length).toBe(3))
     fireEvent.change(screen.getByLabelText(i18n.t('auth.name')), { target: { value: 'Ravi' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.username')), { target: { value: 'Ravi_K' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.pin')), { target: { value: '482915' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.confirmPin')), { target: { value: '482915' } })
     fireEvent.change(screen.getByLabelText(i18n.t('auth.phone')), { target: { value: '9876543210' } })
     fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.sendCode') }))
     expect(await screen.findByText(i18n.t('apiErrors.phone_registered'))).toBeTruthy()

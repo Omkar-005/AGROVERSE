@@ -11,6 +11,7 @@ import { api, errorCode } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import type { AuthResponse, Me, RoleOption } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
+import { PinInput } from './PinInput'
 import { registerSchema, type RegisterForm } from './schemas'
 import { useOtpFlow } from './useOtpFlow'
 
@@ -26,7 +27,7 @@ export function RegisterPage() {
   })
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { phone: '', otp: '', name: '', role: 'farmer' },
+    defaultValues: { phone: '', otp: '', name: '', role: 'farmer', username: '', pin: '', confirmPin: '' },
   })
   // The <select> has no options until /roles/ answers, so the browser shows the first option
   // while the form still holds the default. Re-apply the default once the options exist.
@@ -34,7 +35,7 @@ export function RegisterPage() {
     if (roles.data) form.setValue('role', 'farmer')
   }, [roles.data, form])
   const register = useMutation({
-    mutationFn: (v: RegisterForm) =>
+    mutationFn: ({ confirmPin: _confirm, ...v }: RegisterForm) =>
       api<AuthResponse>('/auth/register/', { method: 'POST', body: v, auth: false }),
     onSuccess: (r) => {
       signIn(r)
@@ -51,7 +52,7 @@ export function RegisterPage() {
   const { errors } = form.formState
 
   async function sendCode() {
-    if (await form.trigger(['phone', 'name', 'role'])) request.mutate(form.getValues('phone'))
+    if (await form.trigger(['phone', 'name', 'role', 'username', 'pin', 'confirmPin'])) request.mutate(form.getValues('phone'))
   }
 
   return (
@@ -74,6 +75,15 @@ export function RegisterPage() {
               </option>
             ))}
           </select>
+        </Field>
+        <Field label={t('auth.username')} hint={t('auth.usernameHint')} error={errors.username?.message} htmlFor="username">
+          <input id="username" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} readOnly={!!sentTo} {...form.register('username')} />
+        </Field>
+        <Field label={t('auth.pin')} hint={t('auth.pinHint')} error={errors.pin?.message} htmlFor="pin">
+          <PinInput id="pin" autoComplete="new-password" readOnly={!!sentTo} {...form.register('pin')} />
+        </Field>
+        <Field label={t('auth.confirmPin')} error={errors.confirmPin?.message} htmlFor="confirmPin">
+          <PinInput id="confirmPin" autoComplete="new-password" readOnly={!!sentTo} {...form.register('confirmPin')} />
         </Field>
         <Field label={t('auth.phone')} hint={t('auth.phoneHint')} error={errors.phone?.message} htmlFor="phone">
           <input id="phone" className="input !text-2xl !tracking-wider" inputMode="numeric" autoComplete="tel" readOnly={!!sentTo} {...form.register('phone')} />
@@ -98,7 +108,7 @@ export function RegisterPage() {
       </form>
       <p>
         {t('auth.haveAccount')}{' '}
-        <Link className="inline-link font-semibold" to="/login">
+        <Link className="inline-link inline-flex min-h-[44px] items-center font-semibold" to="/login">
           {t('auth.goLogin')}
         </Link>
       </p>

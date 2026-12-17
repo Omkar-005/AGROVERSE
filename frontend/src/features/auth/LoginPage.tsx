@@ -8,60 +8,53 @@ import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { useDraft } from '../../lib/draft'
 import type { AuthResponse } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
-import { loginSchema, type LoginForm } from './schemas'
-import { useOtpFlow } from './useOtpFlow'
+import { PinInput } from './PinInput'
+import { pinLoginSchema, type PinLoginForm } from './schemas'
 
+/** Daily sign-in: a username and a 6 digit PIN. No phone number and no SMS here. */
 export function LoginPage() {
   const { t } = useTranslation()
   const { signIn } = useAuth()
-  const { sentTo, request, reset } = useOtpFlow()
-  const form = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { phone: '', otp: '' },
+  // Only the username is remembered between visits. The PIN is never written to storage.
+  const [draft, setDraft] = useDraft('login', { username: '' })
+  const form = useForm<PinLoginForm>({
+    resolver: zodResolver(pinLoginSchema),
+    defaultValues: { username: draft.username, pin: '' },
   })
   const login = useMutation({
-    mutationFn: (v: LoginForm) =>
-      api<AuthResponse>('/auth/login/', { method: 'POST', body: v, auth: false }),
+    mutationFn: (v: PinLoginForm) =>
+      api<AuthResponse>('/auth/pin-login/', { method: 'POST', body: v, auth: false }),
     onSuccess: signIn,
   })
   const { errors } = form.formState
-
-  async function sendCode() {
-    if (await form.trigger('phone')) request.mutate(form.getValues('phone'))
-  }
+  const username = form.register('username', {
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDraft({ username: e.target.value }),
+  })
 
   return (
-    <AuthLayout title={t('auth.loginTitle')} step={sentTo ? 2 : 1}>
-      <form
-        className="space-y-4"
-        onSubmit={form.handleSubmit((v) => login.mutate(v))}
-        noValidate
-      >
-        <Field label={t('auth.phone')} hint={t('auth.phoneHint')} error={errors.phone?.message} htmlFor="phone">
-          <input id="phone" className="input !text-2xl !tracking-wider" inputMode="numeric" autoComplete="tel" readOnly={!!sentTo} {...form.register('phone')} />
+    <AuthLayout title={t('auth.loginTitle')}>
+      <form className="space-y-4" onSubmit={form.handleSubmit((v) => login.mutate(v))} noValidate>
+        <Field label={t('auth.username')} error={errors.username?.message} htmlFor="username">
+          <input
+            id="username" className="input" autoComplete="username" autoCapitalize="none"
+            autoCorrect="off" spellCheck={false} {...username}
+          />
         </Field>
-        {!sentTo ? (
-          <Button variant="accent" block loading={request.isPending} onClick={() => void sendCode()}>{t('auth.sendCode')}</Button>
-        ) : (
-          <>
-            <p className="rounded-[var(--radius-control)] bg-tint-info p-3">{t('auth.codeSent', { phone: sentTo })}</p>
-            <p className="text-sm text-muted">{t('auth.devOtpHint')}</p>
-            <Field label={t('auth.code')} error={errors.otp?.message} htmlFor="otp">
-              <input id="otp" className="input !text-3xl !tracking-[0.4em] text-center" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...form.register('otp')} />
-            </Field>
-            <Button type="submit" variant="accent" block loading={login.isPending}>{t('auth.verifyLogin')}</Button>
-            <Button variant="secondary" block onClick={reset}>{t('auth.changeNumber')}</Button>
-          </>
-        )}
-        <ErrorList error={request.error ?? login.error} />
+        <Field label={t('auth.pin')} error={errors.pin?.message} htmlFor="pin">
+          <PinInput id="pin" autoComplete="current-password" {...form.register('pin')} />
+        </Field>
+        <ErrorList error={login.error} />
+        <Button type="submit" variant="accent" block loading={login.isPending}>{t('auth.signInButton')}</Button>
+        <p>
+          <Link className="inline-link inline-flex min-h-[44px] items-center font-semibold" to="/forgot-pin">{t('auth.forgotPin')}</Link>
+        </p>
       </form>
       <p>
         {t('auth.noAccount')}{' '}
-        <Link className="inline-link font-semibold" to="/register">
-          {t('auth.goRegister')}
-        </Link>
+        <Link className="inline-link inline-flex min-h-[44px] items-center font-semibold" to="/register">{t('auth.goRegister')}</Link>
       </p>
     </AuthLayout>
   )

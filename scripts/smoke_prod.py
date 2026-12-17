@@ -135,6 +135,8 @@ def otp_for(phone10: str) -> str:
 
 
 def register(role, name):
+    username = "smoke_" + "".join(random.choices("abcdefghjkmnpqrstuvwxyz", k=8))
+    pin = "482915"
     phone = str(random.randint(6, 9)) + "".join(random.choices("0123456789", k=9))
     step(
         f"otp request ({role})",
@@ -146,13 +148,30 @@ def register(role, name):
         call(
             "POST",
             f"{API}/auth/register/",
-            body={"phone": phone, "otp": otp_for(phone), "name": name, "role": role},
+            body={
+                "phone": phone,
+                "otp": otp_for(phone),
+                "name": name,
+                "role": role,
+                "username": username,
+                "pin": pin,
+            },
         ),
         201,
         lambda x: (
             None
             if x.json()["user"]["role"] == role and x.json()["access"]
             else (_ for _ in ()).throw(AssertionError("no token or wrong role"))
+        ),
+    )
+    step(
+        f"sign in with username + PIN ({role})",
+        call("POST", f"{API}/auth/pin-login/", body={"username": username, "pin": pin}),
+        200,
+        lambda x: (
+            None
+            if x.json()["access"]
+            else (_ for _ in ()).throw(AssertionError("no token"))
         ),
     )
     return r.json()["access"]

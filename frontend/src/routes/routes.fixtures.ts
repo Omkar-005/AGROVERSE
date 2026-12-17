@@ -222,7 +222,7 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   const p = path.split('?')[0]
   if (p === '/auth/me/') {
     return Promise.resolve({
-      id: 'u1', phone: '+919000000001', name: 'Test User', role, role_name: role,
+      id: 'u1', phone: '+919000000001', username: 'test_user', name: 'Test User', role, role_name: role,
       preferred_language: lang, farmer_profile_id: null, fpo_ids: [], is_demo_data: true,
     })
   }

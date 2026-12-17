@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 813 per language.
+Strings: 843 per language.
 
 ## Marathi (मराठी)
 
@@ -74,7 +74,7 @@ Strings: 813 per language.
 | `nav.residue` | Residue | अवशेष |
 | `nav.schemes` | Schemes | योजना |
 
-### auth (20)
+### auth (38)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -98,6 +98,24 @@ Strings: 813 per language.
 | `auth.welcome` | Welcome to your farm market | तुमच्या शेतीच्या बाजारात स्वागत आहे |
 | `auth.step` | Step {{n}} of {{total}} | पायरी {{n}} / {{total}} |
 | `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकांची यादी लोड होऊ शकली नाही, त्यामुळे खाते तयार करता येणार नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा. |
+| `auth.username` | Username | वापरकर्तानाव |
+| `auth.usernameHint` | 3 to 20 letters, digits or _ . You cannot change it later. | ३ ते २० अक्षरे, अंक किंवा _ . हे नंतर बदलता येणार नाही. |
+| `auth.pin` | 6 digit PIN | ६ अंकी पिन |
+| `auth.pinHint` | You will use this PIN to sign in. Do not share it. | साइन इन करण्यासाठी हा पिन वापरावा लागेल. तो कोणाला सांगू नका. |
+| `auth.newPin` | New 6 digit PIN | नवीन ६ अंकी पिन |
+| `auth.confirmPin` | Type the PIN again | पिन पुन्हा टाका |
+| `auth.showPin` | Show PIN | पिन दाखवा |
+| `auth.hidePin` | Hide PIN | पिन लपवा |
+| `auth.signInButton` | Sign in | साइन इन करा |
+| `auth.forgotPin` | Forgot your PIN? | पिन विसरलात? |
+| `auth.forgotTitle` | Reset your PIN | पिन पुन्हा ठरवा |
+| `auth.forgotIntro` | We will send a code to the mobile number you registered with. | नोंदणी केलेल्या मोबाइल नंबरवर आम्ही कोड पाठवू. |
+| `auth.resetPin` | Save new PIN | नवीन पिन जतन करा |
+| `auth.backToSignIn` | Back to sign in | साइन इनकडे परत जा |
+| `auth.setPinTitle` | Choose a username and PIN | वापरकर्तानाव आणि पिन निवडा |
+| `auth.setPinIntro` | From now on you sign in with a username and PIN, not a code. Choose them once. | आता तुम्ही कोडऐवजी वापरकर्तानाव आणि पिनने साइन इन कराल. हे फक्त एकदा निवडा. |
+| `auth.savePin` | Save and continue | जतन करा आणि पुढे जा |
+| `auth.step3` | Step {{n}} of {{total}} | पायरी {{n}} / {{total}} |
 
 ### roles (8)
 
@@ -112,7 +130,7 @@ Strings: 813 per language.
 | `roles.scheme_admin` | Scheme administrator | योजना प्रशासक |
 | `roles.platform_admin` | Platform administrator | प्लॅटफॉर्म प्रशासक |
 
-### validation (7)
+### validation (10)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -123,6 +141,9 @@ Strings: 813 per language.
 | `validation.required` | This field is required | ही माहिती आवश्यक आहे |
 | `validation.positive` | Enter a number greater than zero | शून्यापेक्षा मोठी संख्या टाका |
 | `validation.areaUnit` | Choose a unit for the area | क्षेत्राचे एकक निवडा |
+| `validation.username` | Use 3 to 20 letters, digits or _ | ३ ते २० अक्षरे, अंक किंवा _ वापरा |
+| `validation.pin` | Enter exactly 6 digits | नेमके ६ अंक टाका |
+| `validation.pinMatch` | The two PINs are not the same | दोन्ही पिन सारखे नाहीत |
 
 ### errors (2)
 
@@ -504,7 +525,7 @@ Strings: 813 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर झाला |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (55)
+### apiErrors (64)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -563,6 +584,15 @@ Strings: 813 per language.
 | `apiErrors.outside_booking` | That date is outside the booking ({{starts_on}} to {{ends_on}}). | ही तारीख बुकिंगच्या कालावधीबाहेर आहे ({{starts_on}} ते {{ends_on}}). |
 | `apiErrors.payment_not_found` | That payment is not on this booking. | ही रक्कम या बुकिंगवर नोंदलेली नाही. |
 | `apiErrors.unknown_question` | That question was not recognised. | हा प्रश्न ओळखता आला नाही. |
+| `apiErrors.invalid_credentials` | Wrong username or PIN. | वापरकर्तानाव किंवा पिन चुकीचा आहे. |
+| `apiErrors.account_locked` | Too many wrong PINs. Try again in {{minutes}} minutes, or reset your PIN with a code. | चुकीचे पिन खूप वेळा टाकले. {{minutes}} मिनिटांनी पुन्हा प्रयत्न करा, किंवा कोडने पिन पुन्हा ठरवा. |
+| `apiErrors.username_taken` | That username is taken. Please choose another. | हे वापरकर्तानाव आधीच घेतले आहे. दुसरे निवडा. |
+| `apiErrors.username_invalid` | Use 3 to 20 letters, digits or underscores. | ३ ते २० अक्षरे, अंक किंवा अंडरस्कोर वापरा. |
+| `apiErrors.username_reserved` | That username is not available. Please choose another. | हे वापरकर्तानाव उपलब्ध नाही. दुसरे निवडा. |
+| `apiErrors.username_required` | Choose a username. | वापरकर्तानाव निवडा. |
+| `apiErrors.username_locked` | The username cannot be changed. | वापरकर्तानाव बदलता येत नाही. |
+| `apiErrors.pin_invalid` | The PIN must be exactly 6 digits. | पिन नेमका ६ अंकी असावा. |
+| `apiErrors.weak_pin` | That PIN is too easy to guess. Avoid 123456, 111111 or parts of your phone number. | हा पिन ओळखायला खूप सोपा आहे. १२३४५६, १११११ किंवा फोन नंबरचा भाग टाळा. |
 
 ### equipment (88)
 
@@ -1074,7 +1104,7 @@ Strings: 813 per language.
 | `nav.residue` | Residue | अवशेष |
 | `nav.schemes` | Schemes | योजनाएँ |
 
-### auth (20)
+### auth (38)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1098,6 +1128,24 @@ Strings: 813 per language.
 | `auth.welcome` | Welcome to your farm market | किसान बाज़ार में आपका स्वागत है |
 | `auth.step` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
 | `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकाओं की सूची लोड नहीं हो सकी, इसलिए अभी खाता नहीं बन सकता। कनेक्शन जाँचें और फिर कोशिश करें। |
+| `auth.username` | Username | यूज़रनेम |
+| `auth.usernameHint` | 3 to 20 letters, digits or _ . You cannot change it later. | 3 से 20 अक्षर, अंक या _ । इसे बाद में बदला नहीं जा सकता। |
+| `auth.pin` | 6 digit PIN | 6 अंकों का पिन |
+| `auth.pinHint` | You will use this PIN to sign in. Do not share it. | साइन इन के लिए यही पिन चाहिए होगा। इसे किसी को न बताएं। |
+| `auth.newPin` | New 6 digit PIN | नया 6 अंकों का पिन |
+| `auth.confirmPin` | Type the PIN again | पिन दोबारा लिखें |
+| `auth.showPin` | Show PIN | पिन दिखाएं |
+| `auth.hidePin` | Hide PIN | पिन छिपाएं |
+| `auth.signInButton` | Sign in | साइन इन करें |
+| `auth.forgotPin` | Forgot your PIN? | पिन भूल गए? |
+| `auth.forgotTitle` | Reset your PIN | पिन फिर से बनाएं |
+| `auth.forgotIntro` | We will send a code to the mobile number you registered with. | आपके पंजीकृत मोबाइल नंबर पर हम एक कोड भेजेंगे। |
+| `auth.resetPin` | Save new PIN | नया पिन सहेजें |
+| `auth.backToSignIn` | Back to sign in | साइन इन पर वापस जाएं |
+| `auth.setPinTitle` | Choose a username and PIN | यूज़रनेम और पिन चुनें |
+| `auth.setPinIntro` | From now on you sign in with a username and PIN, not a code. Choose them once. | अब आप कोड की जगह यूज़रनेम और पिन से साइन इन करेंगे। इसे सिर्फ एक बार चुनें। |
+| `auth.savePin` | Save and continue | सहेजें और आगे बढ़ें |
+| `auth.step3` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
 
 ### roles (8)
 
@@ -1112,7 +1160,7 @@ Strings: 813 per language.
 | `roles.scheme_admin` | Scheme administrator | योजना प्रशासक |
 | `roles.platform_admin` | Platform administrator | प्लेटफ़ॉर्म प्रशासक |
 
-### validation (7)
+### validation (10)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1123,6 +1171,9 @@ Strings: 813 per language.
 | `validation.required` | This field is required | यह जानकारी ज़रूरी है |
 | `validation.positive` | Enter a number greater than zero | शून्य से बड़ी संख्या दर्ज करें |
 | `validation.areaUnit` | Choose a unit for the area | क्षेत्रफल की इकाई चुनें |
+| `validation.username` | Use 3 to 20 letters, digits or _ | 3 से 20 अक्षर, अंक या _ का उपयोग करें |
+| `validation.pin` | Enter exactly 6 digits | ठीक 6 अंक लिखें |
+| `validation.pinMatch` | The two PINs are not the same | दोनों पिन एक जैसे नहीं हैं |
 
 ### errors (2)
 
@@ -1504,7 +1555,7 @@ Strings: 813 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर हुआ |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (55)
+### apiErrors (64)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1563,6 +1614,15 @@ Strings: 813 per language.
 | `apiErrors.outside_booking` | That date is outside the booking ({{starts_on}} to {{ends_on}}). | यह तारीख़ बुकिंग की अवधि से बाहर है ({{starts_on}} से {{ends_on}})। |
 | `apiErrors.payment_not_found` | That payment is not on this booking. | यह भुगतान इस बुकिंग पर दर्ज नहीं है। |
 | `apiErrors.unknown_question` | That question was not recognised. | यह सवाल पहचाना नहीं गया। |
+| `apiErrors.invalid_credentials` | Wrong username or PIN. | यूज़रनेम या पिन गलत है। |
+| `apiErrors.account_locked` | Too many wrong PINs. Try again in {{minutes}} minutes, or reset your PIN with a code. | गलत पिन बहुत बार डाला गया। {{minutes}} मिनट बाद फिर कोशिश करें, या कोड से पिन फिर से बनाएं। |
+| `apiErrors.username_taken` | That username is taken. Please choose another. | यह यूज़रनेम पहले से लिया जा चुका है। कोई दूसरा चुनें। |
+| `apiErrors.username_invalid` | Use 3 to 20 letters, digits or underscores. | 3 से 20 अक्षर, अंक या अंडरस्कोर का उपयोग करें। |
+| `apiErrors.username_reserved` | That username is not available. Please choose another. | यह यूज़रनेम उपलब्ध नहीं है। कोई दूसरा चुनें। |
+| `apiErrors.username_required` | Choose a username. | यूज़रनेम चुनें। |
+| `apiErrors.username_locked` | The username cannot be changed. | यूज़रनेम बदला नहीं जा सकता। |
+| `apiErrors.pin_invalid` | The PIN must be exactly 6 digits. | पिन ठीक 6 अंकों का होना चाहिए। |
+| `apiErrors.weak_pin` | That PIN is too easy to guess. Avoid 123456, 111111 or parts of your phone number. | इस पिन का अंदाज़ा लगाना बहुत आसान है। 123456, 111111 या फोन नंबर का हिस्सा न रखें। |
 
 ### equipment (88)
 

@@ -3,7 +3,9 @@ import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } 
 import { useTranslation } from 'react-i18next'
 import { Shell } from '../app/Shell'
 import { LoginPage } from '../features/auth/LoginPage'
+import { ForgotPinPage } from '../features/auth/ForgotPinPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
+import { SetCredentialsPage } from '../features/auth/SetCredentialsPage'
 import { useAuth } from '../lib/auth'
 import { canAccess, homeFor } from '../lib/roles'
 const DocumentsPage = lazy(() => import('../features/farmers/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
@@ -39,7 +41,15 @@ function Protected() {
   const { t } = useTranslation()
   if (loading) return <p className="p-4">{t('common.loading')}</p>
   if (!user) return <Navigate to="/login" replace />
+  // Older accounts without a username choose one first. Demo accounts already have one.
+  if (!user.username) return <Navigate to="/set-pin" replace />
   return <Shell />
+}
+
+function SetPinGate() {
+  const { user, loading } = useAuth()
+  if (loading) return null
+  return user ? <SetCredentialsPage /> : <Navigate to="/login" replace />
 }
 
 /** Route-level role guard (layer 1 on the client; the API enforces it again). */
@@ -73,8 +83,10 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/forgot-pin', element: <ForgotPinPage /> },
     ],
   },
+  { path: '/set-pin', element: <SetPinGate /> },
   {
     element: <Protected />,
     children: [

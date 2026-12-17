@@ -540,3 +540,14 @@ have not been read by a native speaker.
 | Frontend `vite build` | OK |
 | `npm run budget` | within budget: read-only 123.1 KB, form 160.4, map 167.7, form+map 205.0 (of 300); fonts first load 152.3 KB (of 200). The script crashed on Windows (`C:\C:\...`); fixed with `fileURLToPath`. |
 | `scripts/export_i18n_review.py` | regenerated: 810 strings per language; the file is byte-identical to the committed one |
+
+## Phase 8: username + PIN sign-in (2026-12-17)
+Backend: 330 passed (38 new in `tests/test_pin_login.py`), ruff clean. Guards proven by breaking them: lockout threshold disabled (lock test failed), error body made to differ for unknown user (identical-body test failed), PIN written to a log (no-leak test failed). Frontend: `tsc` clean, vitest 309 passed (5 new in `PinLogin.test.tsx`; the no-phone-field guard was proven by adding a phone field, which failed it), `vite build` OK. Bundle (gzip): form screen 207.2 KB / 300 KB, form + map 251.8 KB, fonts first load 152.3 KB / 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Sign in (username + PIN, lock message) | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/login_mr_360.png` |
+| Create account (username, PIN, confirm) | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/register_mr_360.png` |
+| Forgot PIN | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/forgot-pin_mr_360.png` |
+
+Not verified: hi and desktop widths of these screens; the screenshots use a production build served by `vite preview` with the API mocked in the browser (real backend behaviour is covered by the pytest suite, not by these images); a real-phone run; Marathi/Hindi wording has not been reviewed by a native speaker; `scripts/smoke_prod.py` was edited but not run against a live stack; the demo sign-in card on the login screen is not built (the backend endpoint exists, off by default).
