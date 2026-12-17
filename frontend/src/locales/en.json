@@ -67,7 +67,8 @@
     "devOtpHint": "Development: the code is printed in the backend console.",
     "changeNumber": "Use a different number",
     "welcome": "Welcome to your farm market",
-    "step": "Step {{n}} of {{total}}"
+    "step": "Step {{n}} of {{total}}",
+    "rolesLoadFailed": "We could not load the list of roles, so you cannot create an account yet. Check your connection and try again."
   },
   "roles": {
     "farmer": "Farmer",

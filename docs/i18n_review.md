@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 811 per language.
+Strings: 812 per language.
 
 ## Marathi (मराठी)
 
@@ -74,7 +74,7 @@ Strings: 811 per language.
 | `nav.residue` | Residue | अवशेष |
 | `nav.schemes` | Schemes | योजना |
 
-### auth (19)
+### auth (20)
 
 | Key | English | Marathi |
 |---|---|---|
@@ -97,6 +97,7 @@ Strings: 811 per language.
 | `auth.changeNumber` | Use a different number | दुसरा नंबर वापरा |
 | `auth.welcome` | Welcome to your farm market | तुमच्या शेतीच्या बाजारात स्वागत आहे |
 | `auth.step` | Step {{n}} of {{total}} | पायरी {{n}} / {{total}} |
+| `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकांची यादी लोड होऊ शकली नाही, त्यामुळे खाते तयार करता येणार नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा. |
 
 ### roles (8)
 
@@ -1072,7 +1073,7 @@ Strings: 811 per language.
 | `nav.residue` | Residue | अवशेष |
 | `nav.schemes` | Schemes | योजनाएँ |
 
-### auth (19)
+### auth (20)
 
 | Key | English | Hindi |
 |---|---|---|
@@ -1095,6 +1096,7 @@ Strings: 811 per language.
 | `auth.changeNumber` | Use a different number | दूसरा नंबर इस्तेमाल करें |
 | `auth.welcome` | Welcome to your farm market | किसान बाज़ार में आपका स्वागत है |
 | `auth.step` | Step {{n}} of {{total}} | चरण {{n}} / {{total}} |
+| `auth.rolesLoadFailed` | We could not load the list of roles, so you cannot create an account yet. Check your connection and try again. | भूमिकाओं की सूची लोड नहीं हो सकी, इसलिए अभी खाता नहीं बन सकता। कनेक्शन जाँचें और फिर कोशिश करें। |
 
 ### roles (8)
 

@@ -60,8 +60,14 @@ export function RegisterPage() {
         <Field label={t('auth.name')} error={errors.name?.message} htmlFor="name">
           <input id="name" className="input" autoComplete="name" readOnly={!!sentTo} {...form.register('name')} />
         </Field>
+        {roles.isError && (
+          <div role="alert" className="space-y-2 rounded-[var(--radius-control)] bg-tint-err p-3 text-sm font-semibold text-chilli">
+            <p>{t('auth.rolesLoadFailed')}</p>
+            <Button variant="secondary" block loading={roles.isFetching} onClick={() => void roles.refetch()}>{t('common.retry')}</Button>
+          </div>
+        )}
         <Field label={t('auth.role')} error={errors.role?.message} htmlFor="role">
-          <select id="role" className="input" {...form.register('role')}>
+          <select id="role" className="input" disabled={!roles.data?.length} {...form.register('role')}>
             {(roles.data ?? []).map((r) => (
               <option key={r.code} value={r.code}>
                 {t(`roles.${r.code}`)}
