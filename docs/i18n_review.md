@@ -6,7 +6,7 @@ judged for quality: it is the full list for a native reader to check. Strings ar
 correction. Plural pairs (`_one` / `_other`) are separate rows. Please send corrections as
 `key: corrected text`.
 
-Strings: 812 per language.
+Strings: 813 per language.
 
 ## Marathi (मराठी)
 
@@ -504,10 +504,11 @@ Strings: 812 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर झाला |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (54)
+### apiErrors (55)
 
 | Key | English | Marathi |
 |---|---|---|
+| `apiErrors.phone_registered` | This number is already registered. Please sign in instead. | हा नंबर आधीच नोंदणीकृत आहे. कृपया लॉगिन करा. |
 | `apiErrors.sms_unavailable` | We could not send the code. Please try again in a minute. | कोड पाठवता आला नाही. कृपया एका मिनिटाने पुन्हा प्रयत्न करा. |
 | `apiErrors.not_enough_quantity` | Not enough quantity available. | पुरेसे प्रमाण उपलब्ध नाही. |
 | `apiErrors.not_enough_quantity_to_confirm` | Not enough quantity is left to confirm this order. | या ऑर्डरची पुष्टी करण्यासाठी पुरेसे प्रमाण शिल्लक नाही. |
@@ -1503,10 +1504,11 @@ Strings: 812 per language.
 | `lots.status.ordered` | Ordered | ऑर्डर हुआ |
 | `lots.status.cancelled` | Cancelled | रद्द |
 
-### apiErrors (54)
+### apiErrors (55)
 
 | Key | English | Hindi |
 |---|---|---|
+| `apiErrors.phone_registered` | This number is already registered. Please sign in instead. | यह नंबर पहले से पंजीकृत है। कृपया साइन इन करें। |
 | `apiErrors.sms_unavailable` | We could not send the code. Please try again in a minute. | कोड भेजा नहीं जा सका। कृपया एक मिनट बाद फिर कोशिश करें। |
 | `apiErrors.not_enough_quantity` | Not enough quantity available. | पर्याप्त मात्रा उपलब्ध नहीं है। |
 | `apiErrors.not_enough_quantity_to_confirm` | Not enough quantity is left to confirm this order. | इस ऑर्डर की पुष्टि के लिए पर्याप्त मात्रा नहीं बची है। |

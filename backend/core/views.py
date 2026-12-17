@@ -79,8 +79,16 @@ class OTPRequestView(APIView):
     def post(self, request):
         s = OTPRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        phone = s.validated_data["phone"]
+        if s.validated_data["purpose"] == "register" and User.objects.filter(phone=phone).exists():
+            # Before issue_otp: no code is created, the SMS backend is not called and the hourly
+            # per-phone limit is not touched. See docs/DECISIONS.md for the enumeration tradeoff.
+            return Response(
+                {"detail": "This number is already registered.", "code": "phone_registered"},
+                status=status.HTTP_409_CONFLICT,
+            )
         try:
-            otp.issue_otp(s.validated_data["phone"])
+            otp.issue_otp(phone)
         except otp.OTPError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
         except otp.OTPDeliveryError:

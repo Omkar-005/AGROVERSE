@@ -4,10 +4,10 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Button } from '../../components/ui/Button'
+import { Button, LinkButton } from '../../components/ui/Button'
 import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
-import { api } from '../../lib/api'
+import { api, errorCode } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import type { AuthResponse, Me, RoleOption } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
@@ -18,7 +18,7 @@ export function RegisterPage() {
   const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const { signIn } = useAuth()
-  const { sentTo, request, reset } = useOtpFlow()
+  const { sentTo, request, reset } = useOtpFlow('register')
   const roles = useQuery({
     queryKey: ['roles'],
     queryFn: () => api<RoleOption[]>('/roles/', { auth: false }),
@@ -92,6 +92,9 @@ export function RegisterPage() {
           </>
         )}
         <ErrorList error={request.error ?? register.error} />
+        {errorCode(request.error)?.code === 'phone_registered' && (
+          <LinkButton to="/login" variant="accent" block>{t('auth.goLogin')}</LinkButton>
+        )}
       </form>
       <p>
         {t('auth.haveAccount')}{' '}

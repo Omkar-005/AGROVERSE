@@ -96,6 +96,9 @@ class PhoneField(serializers.CharField):
 
 class OTPRequestSerializer(serializers.Serializer):
     phone = PhoneField()
+    # "register" refuses a phone that already has an account before any code is issued or sent.
+    # "login" (the default) is the original behaviour: any number may ask for a code.
+    purpose = serializers.ChoiceField(choices=["login", "register"], default="login")
 
 
 class LoginSerializer(serializers.Serializer):

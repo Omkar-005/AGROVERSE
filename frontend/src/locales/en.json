@@ -454,6 +454,7 @@
     }
   },
   "apiErrors": {
+    "phone_registered": "This number is already registered. Please sign in instead.",
     "sms_unavailable": "We could not send the code. Please try again in a minute.",
     "not_enough_quantity": "Not enough quantity available.",
     "not_enough_quantity_to_confirm": "Not enough quantity is left to confirm this order.",

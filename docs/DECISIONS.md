@@ -221,3 +221,21 @@ neither counts toward the hourly cap nor stays valid, and the code is never logg
 error message. The request body uses the gateway's current `textMessage` form; if a phone's app
 version rejects it with 400, the older `"message": "<text>"` form is the one to try. Tested with the
 network faked; not yet tried with a real phone.
+
+
+### Registering a phone that already has an account is refused before any SMS (phone enumeration tradeoff)
+`POST /auth/otp/request/` takes a `purpose`: `login` (default, unchanged) or `register`. For `register`,
+an existing phone gets 409 `{"code": "phone_registered"}` before a code is created or the SMS backend
+is called, and it does not count against the per-phone hourly limit. Before this, the request sent a
+real SMS (a cost on a phone gateway, and a text to someone who never asked) and only the final
+register step answered 409, after the person had typed the code.
+
+The tradeoff is deliberate: this endpoint now tells an anonymous caller whether a number has an
+account, which a generic 202 would not. We accept it because (1) the final register step already
+answered 409 for the same fact, so nothing new is disclosed, only earlier; (2) a farmer told "you
+already have an account, sign in" is the better outcome than a code that can never be used;
+(3) the per-source ceiling `otp_request` (5/min) still applies and limits walking a list of
+numbers; and (4) the phone is a login name, not a secret. What it does not stop: a patient
+attacker spread over many sources. If that becomes a concern, the mitigation is to answer 202 for
+both and send the existing owner a "someone tried to register your number" message instead, at the
+cost of a confusing flow for the honest user.

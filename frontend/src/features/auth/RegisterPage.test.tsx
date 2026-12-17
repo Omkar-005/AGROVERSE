@@ -70,4 +70,23 @@ describe('Register: role selector', () => {
     expect(select.disabled).toBe(false)
     expect(screen.queryByText(i18n.t('auth.rolesLoadFailed'))).toBeNull()
   })
+
+  it('asks for a register-purpose code, and on phone_registered shows the message and a sign-in link', async () => {
+    api.mockImplementation((path: string) =>
+      path === '/roles/' ? Promise.resolve(ROLES)
+        : path === '/auth/otp/request/' ? Promise.reject(new ApiError(409, { detail: 'x', code: 'phone_registered' }))
+          : Promise.resolve({}))
+    page()
+    await waitFor(() => expect((screen.getByLabelText(i18n.t('auth.role')) as HTMLSelectElement).options.length).toBe(3))
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.name')), { target: { value: 'Ravi' } })
+    fireEvent.change(screen.getByLabelText(i18n.t('auth.phone')), { target: { value: '9876543210' } })
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('auth.sendCode') }))
+    expect(await screen.findByText(i18n.t('apiErrors.phone_registered'))).toBeTruthy()
+    const links = screen.getAllByRole('link', { name: i18n.t('auth.goLogin') })
+    expect(links.length).toBe(2) // the new button and the footer link
+    links.forEach((l) => expect(l.getAttribute('href')).toBe('/login'))
+    const sent = api.mock.calls.find((c) => c[0] === '/auth/otp/request/')!
+    expect(sent[1].body).toEqual({ phone: '9876543210', purpose: 'register' })
+    expect(screen.queryByLabelText(i18n.t('auth.code'))).toBeNull() // no code step was opened
+  })
 })

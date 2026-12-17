@@ -141,3 +141,57 @@ def test_roles_endpoint_lists_only_self_service_roles(client):
         "farmer", "fpo", "agri_buyer", "machinery_provider", "labour_provider",
     }  # fmt: skip
     assert "industrial_buyer" not in codes
+
+
+# ---- registration purpose: a registered phone is refused before any code is issued ----------
+
+
+def test_register_purpose_refuses_registered_phone_before_any_send(client):
+    assert register(client).status_code == 201  # PHONE now has an account
+    LocMemOTPBackend.outbox.clear()
+    before = OTPChallenge.objects.count()
+    assert before > 0  # presence: the first registration really created a challenge
+    r = client.post(
+        "/api/v1/auth/otp/request/", {"phone": PHONE, "purpose": "register"}, format="json"
+    )
+    assert r.status_code == 409
+    assert r.data["code"] == "phone_registered"
+    assert LocMemOTPBackend.outbox == []  # the SMS backend was never called
+    assert OTPChallenge.objects.count() == before  # nothing issued, nothing counted
+
+
+def test_register_purpose_for_a_new_phone_sends_one_code(client):
+    r = client.post(
+        "/api/v1/auth/otp/request/", {"phone": PHONE, "purpose": "register"}, format="json"
+    )
+    assert r.status_code == 202
+    assert len(LocMemOTPBackend.outbox) == 1
+    assert LocMemOTPBackend.outbox[0][0] == NORMALISED
+
+
+def test_refused_register_requests_do_not_use_up_the_hourly_limit(client, settings):
+    assert register(client).status_code == 201
+    for _ in range(settings.OTP_MAX_PER_HOUR + 2):
+        r = client.post(
+            "/api/v1/auth/otp/request/", {"phone": PHONE, "purpose": "register"}, format="json"
+        )
+        assert r.status_code == 409
+    # The real owner can still ask for a login code afterwards.
+    LocMemOTPBackend.outbox.clear()
+    r = client.post("/api/v1/auth/otp/request/", {"phone": PHONE}, format="json")
+    assert r.status_code == 202
+    assert len(LocMemOTPBackend.outbox) == 1
+
+
+def test_default_purpose_is_login_and_unchanged_for_a_registered_phone(client):
+    assert register(client).status_code == 201
+    LocMemOTPBackend.outbox.clear()
+    r = client.post("/api/v1/auth/otp/request/", {"phone": PHONE}, format="json")
+    assert r.status_code == 202
+    assert len(LocMemOTPBackend.outbox) == 1
+
+
+def test_unknown_purpose_is_rejected(client):
+    r = client.post("/api/v1/auth/otp/request/", {"phone": PHONE, "purpose": "x"}, format="json")
+    assert r.status_code == 400
+    assert LocMemOTPBackend.outbox == []
