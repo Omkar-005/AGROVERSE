@@ -82,8 +82,10 @@ class SchemeViewSet(
     def questions(self, request):
         """The declaration catalogue with this farmer's current answers, if any."""
         given = services.declarations_for(self.farmer)
+        users = services.question_users()
         payload = [
-            sz.question_payload(q, given.get(q.code)) for q in services.declaration_catalogue()
+            sz.question_payload(q, given.get(q.code), users.get(q.code, ()))
+            for q in services.declaration_catalogue()
         ]
         return Response({"questions": payload})
 
@@ -95,7 +97,9 @@ class SchemeViewSet(
         s.is_valid(raise_exception=True)
         services.record_declarations(self.farmer, s.validated_data["answers"])
         given = services.declarations_for(self.farmer)
+        users = services.question_users()
         payload = [
-            sz.question_payload(q, given.get(q.code)) for q in services.declaration_catalogue()
+            sz.question_payload(q, given.get(q.code), users.get(q.code, ()))
+            for q in services.declaration_catalogue()
         ]
         return Response({"questions": payload})

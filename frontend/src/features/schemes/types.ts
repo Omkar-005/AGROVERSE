@@ -72,6 +72,8 @@ export interface Question {
   answers: string[]
   source_clause: string
   family_scoped: boolean
+  step: 'land' | 'family' | 'papers'
+  used_by: { code: string; name_i18n_key: string }[]
   tags: string[]
   answer: string | null
   declared_at: string | null

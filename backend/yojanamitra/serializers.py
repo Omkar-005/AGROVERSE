@@ -74,8 +74,10 @@ def evaluation_payload(scheme, evaluation) -> dict:
     }
 
 
-def question_payload(question: "questions.Question", declaration=None) -> dict:
+def question_payload(question: "questions.Question", declaration=None, used_by=()) -> dict:
     return {
+        "step": question.step,
+        "used_by": [{"code": s.code, "name_i18n_key": s.name_i18n_key} for s in used_by],
         "code": question.code,
         "i18n_key": question.i18n_key,
         "help_i18n_key": question.help_i18n_key,

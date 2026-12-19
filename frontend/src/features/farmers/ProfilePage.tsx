@@ -9,6 +9,8 @@ import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
 import { api } from '../../lib/api'
 import type { FarmerProfile, Unit } from '../../lib/types'
+import { ProfileSchemeQuestions } from '../schemes/ProfileSchemeQuestions'
+import { SchemesForYou } from '../schemes/SchemesForYou'
 
 const schema = z
   .object({
@@ -79,6 +81,7 @@ export function ProfilePage() {
       }),
     onSuccess: (p) => {
       qc.setQueryData(['farmer-me'], p)
+      void qc.invalidateQueries({ queryKey: ['schemes'] })
       void qc.invalidateQueries({ queryKey: ['me'] })
     },
   })
@@ -88,7 +91,8 @@ export function ProfilePage() {
   if (profile.isError) return <ErrorList error={profile.error} />
 
   return (
-    <section className="card max-w-xl space-y-4">
+    <div className="max-w-xl space-y-6">
+    <section className="card space-y-4">
       <h2 className="text-xl font-semibold">
         {t('profile.title')}
         <DemoBadge show={!!profile.data?.is_demo_data} />
@@ -152,5 +156,8 @@ export function ProfilePage() {
         <ErrorList error={save.error} />
       </form>
     </section>
+    <ProfileSchemeQuestions />
+    <SchemesForYou />
+    </div>
   )
 }

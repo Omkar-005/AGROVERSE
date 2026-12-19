@@ -14,6 +14,7 @@ import type { Farm, Membership, Page } from '../../lib/types'
 import { OrderCard } from '../market/OrderCard'
 import type { Listing, Order } from '../market/types'
 import { consentState } from '../fpo/FpoPage'
+import { SchemesForYou } from '../schemes/SchemesForYou'
 
 /** Every number on this page is a query result; none is typed in. */
 function Stat({ icon, label, value, loading }: { icon: IconName; label: string; value?: number; loading: boolean }) {
@@ -85,6 +86,7 @@ export function HomePage() {
             <Stat icon="receipt" label={t('home.stat.orders')} value={orders.data?.count} loading={orders.isLoading} />
           </div>
           <ActiveOrders orders={orders} />
+          <SchemesForYou />
         </>
       )}
 

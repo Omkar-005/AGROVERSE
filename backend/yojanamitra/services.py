@@ -150,6 +150,10 @@ def record_declarations(farmer: FarmerProfile, answers: dict[str, str]) -> list[
     now = timezone.now()
     saved = []
     for code, answer in validated.items():
+        if answer == questions.DONT_KNOW:
+            # "I don't know" withdraws an earlier answer; the rule goes back to UNKNOWN.
+            SchemeDeclaration.objects.filter(farmer=farmer, question_code=code).delete()
+            continue
         row, _ = SchemeDeclaration.objects.update_or_create(
             farmer=farmer,
             question_code=code,
@@ -161,6 +165,20 @@ def record_declarations(farmer: FarmerProfile, answers: dict[str, str]) -> list[
     # the same transaction as the answers it is based on.
     transaction.on_commit(lambda: refresh_eligibility(farmer))
     return saved
+
+
+def question_users() -> dict[str, list[Scheme]]:
+    """Which shown schemes read each question, so the screen can say why it is being asked.
+
+    Read from the seeded rules themselves, never from a hand-kept list that could drift from them.
+    """
+    used: dict[str, list[Scheme]] = {}
+    for scheme in schemes_queryset():
+        for row in scheme.rules.all():
+            code = (row.params or {}).get("question")
+            if code and scheme not in used.setdefault(code, []):
+                used[code].append(scheme)
+    return used
 
 
 def declarations_for(farmer: FarmerProfile) -> dict[str, SchemeDeclaration]:

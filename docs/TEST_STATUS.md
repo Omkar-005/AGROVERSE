@@ -573,3 +573,9 @@ Frontend: `tsc` clean; vitest 322 passed (8 new in `components/MapSearch.test.ts
 | Farm map step with search results | viewed, scrollWidth 360, search box, search button, GPS button and results all 48px | mr | `docs/screenshots/phase8/map-search_mr_360.png` |
 
 Not verified: a real search against the live Nominatim server (the screenshot answers it from a stub); a real GPS fix on a phone; map tiles are blocked in the sandbox so the map area is blank in the screenshot; the Leaflet attribution links stay 15px tall (library element, unchanged); hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker.
+
+## Phase 8: profile-fed scheme matching (2026-12-19)
+- ruff: All checks passed. Backend: 329 tests, 328 passed in the container; the 1 failure (`test_error_codes_translated`) is only because the container does not mount `../frontend`; re-run with the frontend mounted: 2 passed. New: `tests/test_scheme_profile_match.py`, 21 passed (each fact flips a scheme result both ways; presence guard proven by `test_presence_guard_fails_when_the_result_is_empty`).
+- Frontend: `tsc --noEmit` clean; vitest 329 passed (20 files), including `ProfileMatching.test.tsx`.
+- Bundle (gzip): read-only screen 123.2/300 KB, form screen 160.5/300, map 169.1/300, form+map 206.4/300, fonts 152.3/200 KB.
+- **360px Marathi screens: NOT YET VIEWED.** They need the rebuilt stack and a signed-in session; to be viewed in Chrome with the demo accounts and saved under `docs/screenshots/phase8/`. Phase gate is open until then.

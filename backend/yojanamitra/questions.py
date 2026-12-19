@@ -25,6 +25,16 @@ EMPLOYMENT_GROUP_D_MTS = "group_d_mts"
 EMPLOYMENT_OTHER = "other"
 EMPLOYMENT_ANSWERS = (EMPLOYMENT_NONE, EMPLOYMENT_GROUP_D_MTS, EMPLOYMENT_OTHER)
 
+# "I don't know" is accepted by the API but never stored: it deletes any earlier answer, so the rule
+# goes back to UNKNOWN. A stored non-answer would just be a second way of saying "unanswered".
+DONT_KNOW = "unknown"
+
+# The profile screen asks the questions in three short steps.
+STEP_LAND = "land"
+STEP_FAMILY = "family"
+STEP_PAPERS = "papers"
+STEPS = (STEP_LAND, STEP_FAMILY, STEP_PAPERS)
+
 
 @dataclass(frozen=True)
 class Question:
@@ -41,16 +51,18 @@ class Question:
     source_clause: str
     family_scoped: bool = False
     help_i18n_key: str = ""
+    step: str = STEP_FAMILY
     tags: tuple[str, ...] = field(default_factory=tuple)
 
     def allows(self, answer: str) -> bool:
-        return answer in self.answers
+        return answer == DONT_KNOW or answer in self.answers
 
 
 QUESTIONS: tuple[Question, ...] = (
     Question(
         code="institutional_holder",
         i18n_key="schemes.questions.institutional_holder",
+        step=STEP_LAND,
         answers=YES_NO,
         source_clause="PM-KISAN Operational Guidelines 4.1(a)",
         family_scoped=False,
@@ -114,6 +126,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         code="land_record_seeded",
         i18n_key="schemes.questions.land_record_seeded",
+        step=STEP_LAND,
         answers=YES_NO,
         source_clause="PM-KISAN: PIB Release ID 2330414",
         family_scoped=False,
@@ -123,6 +136,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         code="aadhaar_seeded_bank",
         i18n_key="schemes.questions.aadhaar_seeded_bank",
+        step=STEP_PAPERS,
         answers=YES_NO,
         source_clause="PM-KISAN: PIB Release ID 2330414",
         family_scoped=False,
@@ -132,6 +146,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         code="ekyc_done",
         i18n_key="schemes.questions.ekyc_done",
+        step=STEP_PAPERS,
         answers=YES_NO,
         source_clause="PM-KISAN: PIB Release ID 2330414",
         family_scoped=False,
@@ -141,6 +156,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         code="tenant_or_sharecropper_documents",
         i18n_key="schemes.questions.tenant_or_sharecropper_documents",
+        step=STEP_LAND,
         answers=YES_NO,
         source_clause="PMFBY Operational Guidelines 2023, 3.1",
         family_scoped=False,
