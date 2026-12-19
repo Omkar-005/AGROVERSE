@@ -579,3 +579,12 @@ Not verified: a real search against the live Nominatim server (the screenshot an
 - Frontend: `tsc --noEmit` clean; vitest 329 passed (20 files), including `ProfileMatching.test.tsx`.
 - Bundle (gzip): read-only screen 123.2/300 KB, form screen 160.5/300, map 169.1/300, form+map 206.4/300, fonts 152.3/200 KB.
 - **360px Marathi screens: NOT YET VIEWED.** They need the rebuilt stack and a signed-in session; to be viewed in Chrome with the demo accounts and saved under `docs/screenshots/phase8/`. Phase gate is open until then.
+
+## Phase 8 addition: "Try a demo account" dropdown on sign-in (2026-12-19)
+Shown only when the server answers `GET /auth/demo-accounts/` (404 unless `DEMO_LOGIN_ENABLED`); renders nothing otherwise. Lists the usable demo accounts by role and name, hides roles that have no screens (industrial buyer, scheme admin), and fills the username and the shared demo PIN; the person still presses Sign in. Frontend: `tsc` clean, vitest 331 passed, exit code 0 (checked by exit code, not only by the summary line). A latent test fault was found and fixed on the way: `AdminPin.test.tsx` faked the change-PIN answer as `{}`, which crashed the redirect and printed an unhandled error that a pass-count filter hid; the real endpoint returns the full user. Guard proven by breaking it: with the role filter removed, the "hides roles with no screens" test fails. Bundle gzip: form screen 160.5 of 300 KB, fonts 152.3 of 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Sign in with the demo picker, farmer chosen | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/login-demo-picker_mr_360.png` |
+
+Not verified: against the live server (the screenshot answers the demo list from a stub); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker.

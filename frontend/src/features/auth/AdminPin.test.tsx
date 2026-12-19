@@ -60,7 +60,11 @@ describe('Change PIN', () => {
 
   it('asks for the new PIN twice and posts only the PIN', async () => {
     api.mockImplementation((path: string) =>
-      Promise.resolve(path === '/auth/me/' ? { role: 'farmer', must_change_pin: true, preferred_language: 'en' } : {}))
+      Promise.resolve(
+        path === '/auth/me/' ? { role: 'farmer', must_change_pin: true, preferred_language: 'en' }
+        // the real endpoint answers with the full, updated user
+        : path === '/auth/change-pin/' ? { role: 'farmer', must_change_pin: false, preferred_language: 'en' }
+        : {}))
     localStorage.setItem('agroverse.tokens', JSON.stringify({ access: 'a', refresh: 'r' }))
     mount(<ChangePinPage />)
     expect(screen.getByLabelText(i18n.t('auth.newPin'))).toBeTruthy() // presence first

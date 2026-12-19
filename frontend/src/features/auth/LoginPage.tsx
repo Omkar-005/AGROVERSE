@@ -11,6 +11,7 @@ import { useAuth } from '../../lib/auth'
 import { useDraft } from '../../lib/draft'
 import type { AuthResponse } from '../../lib/types'
 import { AuthLayout } from './AuthLayout'
+import { DemoPicker } from './DemoPicker'
 import { PinInput } from './PinInput'
 import { pinLoginSchema, type PinLoginForm } from './schemas'
 
@@ -37,6 +38,7 @@ export function LoginPage() {
   return (
     <AuthLayout title={t('auth.loginTitle')}>
       <form className="space-y-4" onSubmit={form.handleSubmit((v) => login.mutate(v))} noValidate>
+        <DemoPicker onPick={(u, pin) => { form.setValue('username', u); form.setValue('pin', pin) }} />
         <Field label={t('auth.username')} error={errors.username?.message} htmlFor="username">
           <input
             id="username" className="input" autoComplete="username" autoCapitalize="none"
