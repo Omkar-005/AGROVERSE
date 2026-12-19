@@ -9,8 +9,6 @@ import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
 import { api } from '../../lib/api'
 import type { FarmerProfile, Unit } from '../../lib/types'
-import { ProfileSchemeQuestions } from '../schemes/ProfileSchemeQuestions'
-import { SchemesForYou } from '../schemes/SchemesForYou'
 
 const schema = z
   .object({
@@ -156,8 +154,6 @@ export function ProfilePage() {
         <ErrorList error={save.error} />
       </form>
     </section>
-    <ProfileSchemeQuestions />
-    <SchemesForYou />
     </div>
   )
 }

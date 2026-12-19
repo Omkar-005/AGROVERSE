@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
@@ -11,7 +11,13 @@ import { api } from '../../lib/api'
 import { dateOnly } from '../../lib/format'
 import { summaryTone } from './summary'
 import { Button } from '../../components/ui/Button'
-import type { Coverage, Evaluation, GroupSummary, NewlyEligible, RuleResult } from './types'
+import { DeclarationsSheet } from './DeclarationsSheet'
+import type { Coverage, Evaluation, NewlyEligible, RuleResult, Summary } from './types'
+
+/** Most useful first: likely, then needs an action, then needs answers, ruled out last. */
+const ORDER: Record<Summary, number> = {
+  likely_eligible_self_declared: 0, action_needed: 1, more_info_needed: 2, not_eligible: 3,
+}
 
 /** Where a missing piece of the profile is actually fixed. */
 const PROFILE_LINK: Record<string, { to: string; labelKey: string }> = {
@@ -81,14 +87,14 @@ function SchemeCard({ row }: { row: Evaluation }) {
 export function SchemesPage() {
   const { t, i18n } = useTranslation()
   const qc = useQueryClient()
-  const [showRejected, setShowRejected] = useState(false)
+  const [query, setQuery] = useState('')
+  const [asking, setAsking] = useState(false)
 
   const list = useQuery({
     queryKey: ['schemes', 'eligibility'],
     queryFn: () =>
       api<{
         schemes: Evaluation[]
-        groups: GroupSummary[]
         coverage: Coverage
         newly_eligible: NewlyEligible[]
       }>('/schemes/eligibility/'),
@@ -102,7 +108,6 @@ export function SchemesPage() {
   })
 
   const rows = list.data?.schemes ?? []
-  const groups = list.data?.groups ?? []
   const coverage = list.data?.coverage
   const newly = list.data?.newly_eligible ?? []
   const newlyNames = newly
@@ -111,10 +116,40 @@ export function SchemesPage() {
     .filter((r): r is Evaluation => Boolean(r))
     .map((r) => t(r.scheme.name_i18n_key))
 
+  // One list, every scheme, searched in the language on screen (name, one-line summary, issuer).
+  const needle = query.trim().toLowerCase()
+  const shown = useMemo(() => {
+    const hay = (r: Evaluation) =>
+      [t(r.scheme.name_i18n_key), t(r.scheme.summary_i18n_key), r.scheme.authority].join(' ').toLowerCase()
+    return rows
+      .filter((r) => !needle || hay(r).includes(needle))
+      .sort((a, b) => ORDER[a.summary] - ORDER[b.summary])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, needle, i18n.language])
+  const unanswered = new Set(rows.flatMap((r) => r.needs_questions)).size
+
   return (
     <div className="space-y-4">
       <PageHeader title={t('schemes.title')} />
       <p className="muted">{t('schemes.subtitle')}</p>
+
+      <div role="search">
+        <label htmlFor="scheme-search" className="sr-only">{t('schemes.search.label')}</label>
+        <input
+          id="scheme-search" type="search" className="input" value={query}
+          onChange={(e) => setQuery(e.target.value)} placeholder={t('schemes.search.placeholder')}
+          enterKeyHint="search" autoComplete="off" maxLength={80}
+        />
+      </div>
+
+      {/* One step to see which schemes suit the farmer: answer the questions once, here. */}
+      {unanswered > 0 && (
+        <Card className="space-y-2">
+          <h2 className="text-lg">{t('schemes.ask.title')}</h2>
+          <p className="text-sm muted">{t('schemes.ask.body', { count: unanswered })}</p>
+          <Button variant="accent" block onClick={() => setAsking(true)}>{t('schemes.ask.button')}</Button>
+        </Card>
+      )}
 
       {/* "Adding your details made you eligible for N more schemes" - the binding spec's notice. */}
       {newly.length > 0 && newlyNames.length > 0 && (
@@ -140,46 +175,18 @@ export function SchemesPage() {
       {list.isSuccess && rows.length === 0 && (
         <EmptyState title={t('schemes.empty')} hint={t('schemes.emptyHint')} />
       )}
+      {list.isSuccess && rows.length > 0 && (
+        <p role="status" className="text-sm muted">{t('schemes.search.count', { count: shown.length })}</p>
+      )}
+      {list.isSuccess && rows.length > 0 && shown.length === 0 && (
+        <EmptyState title={t('schemes.search.none', { q: query.trim() })} hint={t('schemes.search.noneHint')} />
+      )}
 
-      {groups.map((group) => {
-        const inGroup = rows.filter((r) => r.group === group.code)
-        const collapsible = group.code === 'not_eligible'
-        if (collapsible && inGroup.length === 0) return null
-        return (
-          <section key={group.code} className="space-y-3">
-            <h2 className="text-xl font-semibold">{t(group.i18n_key, { count: group.count })}</h2>
-            {group.code === 'potentially_eligible' && inGroup.length === 0 && (
-              <p className="muted">{t('schemes.groups.emptyEligible')}</p>
-            )}
-            {/* Not-eligible is collapsed by default: it is the least useful group and the longest. */}
-            {collapsible ? (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-secondary w-full"
-                  aria-expanded={showRejected}
-                  onClick={() => setShowRejected((v) => !v)}
-                >
-                  {t(showRejected ? 'schemes.hideNotEligible' : 'schemes.showNotEligible')}
-                </button>
-                {showRejected && (
-                  <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {inGroup.map((row) => (
-                      <SchemeCard key={row.scheme.id} row={row} />
-                    ))}
-                  </ul>
-                )}
-              </>
-            ) : (
-              <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {inGroup.map((row) => (
-                  <SchemeCard key={row.scheme.id} row={row} />
-                ))}
-              </ul>
-            )}
-          </section>
-        )
-      })}
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {shown.map((row) => (
+          <SchemeCard key={row.scheme.id} row={row} />
+        ))}
+      </ul>
 
       {/* Never imply full India coverage: say what is here, when it was read, and where the rest is. */}
       {coverage && (
@@ -197,11 +204,12 @@ export function SchemesPage() {
             })}
           </p>
           <p className="text-sm muted">{t('schemes.coverageHint')}</p>
-          <a className="text-sm underline" href={coverage.directory_url} target="_blank" rel="noreferrer">
+          <a className="inline-flex min-h-[44px] items-center text-sm underline" href={coverage.directory_url} target="_blank" rel="noreferrer">
             {t('schemes.coverageLink')}
           </a>
         </Card>
       )}
+      {asking && <DeclarationsSheet onClose={() => setAsking(false)} />}
     </div>
   )
 }

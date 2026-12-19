@@ -116,22 +116,7 @@
     "unit": "Unit",
     "saved": "Profile saved.",
     "operationalArea": "Cultivated area (owned plus leased in, minus leased out)",
-    "operationalAreaHint": "Government size limits are on this, not on the land you own. Leave it blank if you are not sure.",
-    "schemeQ": {
-      "title": "Questions for schemes",
-      "intro": "Answer once. We use your answers to show which government schemes may suit you. You can skip any question.",
-      "steps": {
-        "land": "Land",
-        "family": "Family",
-        "papers": "Papers"
-      },
-      "stepOf": "Step {{n}} of {{total}}",
-      "farms_one": "You have {{count}} farm recorded.",
-      "farms_other": "You have {{count}} farms recorded.",
-      "farmsWhy": "Schemes that need cultivable land look for a farm here.",
-      "manageFarms": "Add or edit farms",
-      "save": "Save answers"
-    }
+    "operationalAreaHint": "Government size limits are on this, not on the land you own. Leave it blank if you are not sure."
   },
   "farms": {
     "title": "Farms",
@@ -974,21 +959,19 @@
     "dismiss": "Got it",
     "dontKnow": "I don't know",
     "whyAsked": "Asked for: {{schemes}}",
-    "forYou": {
-      "title": "Schemes for you",
-      "intro": "Based only on what you told us. Nothing here is a promise, and we never apply for you.",
-      "likely_one": "May suit you ({{count}})",
-      "likely_other": "May suit you ({{count}})",
-      "unknown_one": "Need one more answer ({{count}})",
-      "unknown_other": "Need more answers ({{count}})",
-      "ruledOut_one": "Ruled out ({{count}})",
-      "ruledOut_other": "Ruled out ({{count}})",
-      "missing": "Missing: {{question}}",
-      "moreQuestions_one": "and {{count}} more question",
-      "moreQuestions_other": "and {{count}} more questions",
-      "answerNow": "Answer now",
-      "none": "No schemes to show yet.",
-      "all": "See all schemes"
+    "search": {
+      "label": "Search schemes",
+      "placeholder": "Search schemes, e.g. insurance, irrigation, machinery",
+      "count_one": "{{count}} scheme",
+      "count_other": "{{count}} schemes",
+      "none": "No scheme matches “{{q}}”",
+      "noneHint": "Try a shorter or different word."
+    },
+    "ask": {
+      "title": "Find out which schemes suit you",
+      "body_one": "Answer {{count}} short question. You can skip any.",
+      "body_other": "Answer {{count}} short questions. You can skip any.",
+      "button": "Answer questions"
     }
   },
   "states": {

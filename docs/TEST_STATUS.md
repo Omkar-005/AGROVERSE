@@ -588,3 +588,13 @@ Shown only when the server answers `GET /auth/demo-accounts/` (404 unless `DEMO_
 | Sign in with the demo picker, farmer chosen | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/login-demo-picker_mr_360.png` |
 
 Not verified: against the live server (the screenshot answers the demo list from a stub); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker.
+
+## Phase 8 change: one Schemes page with search (2026-12-19)
+Frontend: `tsc` clean; vitest 331 passed, exit code 0 (old panel tests replaced by 7 in `features/schemes/SchemesSearch.test.tsx`: flat list sorted by usefulness, search by name and by summary in the language on screen, no-match message and recovery, distinct-question count, hidden when all answered, Marathi with no raw keys). Guard proven by breaking it: with the sort removed the ordering test fails. Home and Profile no longer render a schemes panel (confirmed on a 360px load of Home: no panel). Bundle gzip: form screen 160.5 of 300 KB, fonts 152.3 of 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Schemes page: search, questions card, flat list | viewed, scrollWidth 360, controls 44px or more after the directory link fix | mr | `docs/screenshots/phase8/schemes-search_mr_360.png` |
+| Schemes page with a search typed | viewed | mr | `docs/screenshots/phase8/schemes-search-filtered_mr_360.png` |
+
+Not verified: against the live server (API stubbed in the screenshot); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker; the scheme detail page's question flow was not re-walked.
