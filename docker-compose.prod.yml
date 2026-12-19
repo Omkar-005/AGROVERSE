@@ -58,6 +58,9 @@ services:
       CELERY_BROKER_URL: redis://valkey:6379/0
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
       NTFY_BASE_URL: ${NTFY_BASE_URL:-}
+      # Evaluator demo sign-in. Off unless .env turns it on; never enable it with real farmers.
+      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-false}
+      DEMO_LOGIN_PIN: ${DEMO_LOGIN_PIN:-246810}
     volumes:
       # Farmer documents. Never served directly; Django hands out signed URLs.
       - private_media:/app/private_media
