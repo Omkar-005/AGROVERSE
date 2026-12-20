@@ -106,9 +106,9 @@ export function FarmsPage() {
       <Pager page={page} data={farms.data} onChange={setPage} />
 
       <Sheet open={!!deleting} title={t('farms.deleteTitle')} onClose={() => setDeleting(null)}>
-        <p className="mb-4">{t('farms.confirmDelete')}</p>
+        <p className="mb-4 font-semibold">{t('farms.deleteBody', { name: deleting?.name })}</p>
         <ErrorList error={remove.error} />
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-6 sm:grid-cols-2 sm:gap-2">
           <Button variant="danger" icon="x" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>{t('common.delete')}</Button>
           <Button variant="secondary" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button>
         </div>
