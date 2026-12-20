@@ -1384,3 +1384,26 @@ Screenshots, 360px (`docs/screenshots/phase8/`, suffix `_ledger`):
 NOT verified on screen: "Advance not yet confirmed by the farmer" note in the real app (unit test only); buyer's Record-a-payment sheet showing "Remaining" (unit test only); over-payment refusal in the UI; D-27 where the saved language differs (I did not check the buyer's saved language); bar for every role at 360px Marathi (only farmer pending/dispatched, buyer pending seen); confirm sheet with a phone present in hi/en. Test photo for the Demo Farmer 010 listing is an app screenshot.
 
 Backend full-suite note: the first full run failed `test_money.py::test_the_database_itself_refuses_an_overpayment...` because its raw SQL insert omitted the new `is_advance` column, which had only a Django-side default. Fixed with a database default (core migration 0015, `db_default=False`), so a raw insert still works. Second full run: 388 passed, exit 0. Rebuild applies 0015 on container start.
+
+## Phase 8: in-app notifications and smoke clean-up (2026-12-20)
+
+Gates: ruff 0, `ruff format --check` 0, drift 0, `tsc -b` 0, vitest 428 passed (33 files), build 0, budget within (form+map 206.8/300 KB, fonts 152.3/200 KB). Backend full suite: 413 passed, exit 0 (scripts and frontend mounted so the smoke-script and kinds tests run).
+
+| Item | Test | Guard proven by breaking |
+|---|---|---|
+| Each event tells exactly the right user, none other | `backend/tests/test_notifications.py` (22 tests) | handler creating nothing failed 14 |
+| Retried event, redrained event, replayed HTTP action: no duplicate | same | stripping `source_event` failed 1 |
+| Another user's notification is a 404, read-all never reaches it | same | removing the recipient filter failed 2 |
+| No phone, PIN or reason in params; forbidden keys refused | same | skipping the param check failed 6 |
+| Event rolls back with the action | same | |
+| Retention deletes read >90 days only, safe twice | same | |
+| Smoke listings closed + demo, real ones untouched, twice safe, script cleans up | `backend/tests/test_smoke_cleanup.py` | script `finally` removed failed 1; command close removed failed 2 |
+| Every backend kind reads in mr/hi/en with no key, no empty slot, no fall-back sentence; plurals; links | `frontend/src/features/notifications/Notifications.test.tsx` (17) | deleting a Hindi key failed 1 |
+| Bell badge, 9+ cap, polling stops when hidden and resumes, only the count is polled | same | polling in background failed 1; polling the list failed 2; no cap failed 1 |
+| Unread count drops after read and read-all; thumb-zone Mark all read; empty state in 3 languages | same | |
+
+Production check (real stack, 360px, Marathi): farmer 010 confirmed an order, which created exactly one `order.confirmed` row for the buyer and none for the farmer; the buyer's offer created exactly one `offer.received` row for the farmer. Smoke clean-up on prod: `closed 3, already closed 0, marked demo 3, skipped 0`, then `closed 0, already closed 3, marked demo 0, skipped 0`.
+
+Screenshots (`docs/screenshots/phase8/`, suffix `_notifications`): `notifications-empty-state-{mr,hi}_360`, `bell-with-badge-buyer-home-mr_360`, `notifications-list-order-confirmed-buyer-mr_360`, `notification-opened-its-order-buyer-mr_360`, `bell-with-badge-farmer-home-mr_360`, `notifications-list-offer-received-farmer-mr_360`, `notification-opened-its-offer-farmer-mr_360`.
+
+NOT verified on screen: the notification kinds other than order.confirmed and offer.received (covered by tests only, with the sentences checked in all three languages in a unit test, not seen in the app); the English empty state and the Hindi list; the "9+" badge in the real app; the 30 s poll in a real browser tab (tested with fake timers); a booking, document-read or FPO invitation notice arriving; paging past 50 notices; the 90-day deletion on the running beat container (the task is registered and the command is tested, but 90 days of real data does not exist). The listing photo used for Demo Farmer 010 is an app screenshot. The header change (44px buttons, logo hidden under 420px) was viewed in Hindi, Marathi and English on the notifications page only, not on every screen.
