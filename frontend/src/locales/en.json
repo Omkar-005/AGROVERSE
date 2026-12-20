@@ -803,11 +803,6 @@
       "family_nri_pass": "Nobody in the family is a Non-Resident Indian",
       "family_nri_fail": "A Non-Resident Indian in the family is excluded",
       "family_nri_unknown": "Tell us whether anyone in the family is a Non-Resident Indian",
-      "land_record_seeded": "Has your land record been entered on the scheme portal?",
-      "land_record_seeded_help": "Your talathi or the Common Service Centre can do this if it is not done.",
-      "land_record_seeded_pass": "Land record entered on the portal",
-      "land_record_seeded_fail": "Get your land record entered on the portal first",
-      "land_record_seeded_unknown": "Tell us whether your land record is on the portal",
       "aadhaar_seeded_bank": "Is your bank account linked to your Aadhaar?",
       "aadhaar_seeded_bank_help": "Scheme money is sent only to an Aadhaar-linked account. Your bank branch can link it.",
       "aadhaar_seeded_bank_pass": "Bank account is linked to Aadhaar",
@@ -817,12 +812,7 @@
       "ekyc_done_help": "It can be done by OTP on the portal, or at a Common Service Centre.",
       "ekyc_done_pass": "e-KYC is complete",
       "ekyc_done_fail": "Complete your e-KYC first",
-      "ekyc_done_unknown": "Tell us whether your e-KYC is complete",
-      "tenant_or_sharecropper_documents": "Do you have the land papers for the field you want to insure - a 7/12 extract, or a written tenancy or sharecropping agreement?",
-      "tenant_or_sharecropper_documents_help": "Tenants and sharecroppers are covered, but the agreement must be on paper.",
-      "tenant_or_sharecropper_documents_pass": "You have the land papers",
-      "tenant_or_sharecropper_documents_fail": "Get the land papers or a written agreement first",
-      "tenant_or_sharecropper_documents_unknown": "Tell us whether you have the land papers"
+      "ekyc_done_unknown": "Tell us whether your e-KYC is complete"
     },
     "documents": {
       "aadhaar": "Aadhaar card",
@@ -900,7 +890,8 @@
       },
       "pm_kisan": {
         "amendments_after_2020_not_checked": "Whether the exclusion list changed after March 2020",
-        "no_application_dates_stated": "Any last date to apply"
+        "no_application_dates_stated": "Any last date to apply",
+        "land_record_checked_by_portal": "Your land record must be entered on the PM-KISAN portal. The portal checks it when you register."
       },
       "pm_kusum": {
         "no_end_date": "When the scheme closes",
@@ -912,7 +903,8 @@
         "maharashtra_notified_crops_unknown": "Which crops and areas Maharashtra has notified this season",
         "maharashtra_cutoff_dates_unknown": "The last date to enrol in your district",
         "sum_insured_unknown": "The insured sum per hectare for your crop",
-        "insurer_unknown": "Which insurance company covers your district"
+        "insurer_unknown": "Which insurance company covers your district",
+        "land_papers_checked_by_portal": "You must show you cultivate the land (7/12 extract or a written tenancy). The bank or portal checks it when you buy cover."
       }
     },
     "apply": {

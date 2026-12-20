@@ -124,16 +124,6 @@ QUESTIONS: tuple[Question, ...] = (
         tags=("pm_kisan",),
     ),
     Question(
-        code="land_record_seeded",
-        i18n_key="schemes.questions.land_record_seeded",
-        step=STEP_LAND,
-        answers=YES_NO,
-        source_clause="PM-KISAN: PIB Release ID 2330414",
-        family_scoped=False,
-        help_i18n_key="schemes.questions.land_record_seeded_help",
-        tags=("pm_kisan",),
-    ),
-    Question(
         code="aadhaar_seeded_bank",
         i18n_key="schemes.questions.aadhaar_seeded_bank",
         step=STEP_PAPERS,
@@ -152,16 +142,6 @@ QUESTIONS: tuple[Question, ...] = (
         family_scoped=False,
         help_i18n_key="schemes.questions.ekyc_done_help",
         tags=("pm_kisan",),
-    ),
-    Question(
-        code="tenant_or_sharecropper_documents",
-        i18n_key="schemes.questions.tenant_or_sharecropper_documents",
-        step=STEP_LAND,
-        answers=YES_NO,
-        source_clause="PMFBY Operational Guidelines 2023, 3.1",
-        family_scoped=False,
-        help_i18n_key="schemes.questions.tenant_or_sharecropper_documents_help",
-        tags=("pmfby",),
     ),
 )
 

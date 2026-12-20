@@ -803,11 +803,6 @@
       "family_nri_pass": "परिवार में कोई अनिवासी भारतीय नहीं",
       "family_nri_fail": "परिवार में अनिवासी भारतीय बाहर रखा जाता है",
       "family_nri_unknown": "बताइए कि परिवार में कोई अनिवासी भारतीय है या नहीं",
-      "land_record_seeded": "क्या आपका भूमि रिकॉर्ड योजना पोर्टल पर दर्ज हो चुका है?",
-      "land_record_seeded_help": "न हुआ हो तो आपके पटवारी या कॉमन सर्विस सेंटर यह कर सकते हैं।",
-      "land_record_seeded_pass": "भूमि रिकॉर्ड पोर्टल पर दर्ज है",
-      "land_record_seeded_fail": "पहले अपना भूमि रिकॉर्ड पोर्टल पर दर्ज कराइए",
-      "land_record_seeded_unknown": "बताइए कि आपका भूमि रिकॉर्ड पोर्टल पर है या नहीं",
       "aadhaar_seeded_bank": "क्या आपका बैंक खाता आधार से जुड़ा है?",
       "aadhaar_seeded_bank_help": "योजना का पैसा केवल आधार से जुड़े खाते में आता है। आपकी बैंक शाखा इसे जोड़ सकती है।",
       "aadhaar_seeded_bank_pass": "बैंक खाता आधार से जुड़ा है",
@@ -817,12 +812,7 @@
       "ekyc_done_help": "यह पोर्टल पर ओटीपी से या कॉमन सर्विस सेंटर पर की जा सकती है।",
       "ekyc_done_pass": "ई-केवाईसी पूरी है",
       "ekyc_done_fail": "पहले अपनी ई-केवाईसी पूरी कीजिए",
-      "ekyc_done_unknown": "बताइए कि आपकी ई-केवाईसी पूरी है या नहीं",
-      "tenant_or_sharecropper_documents": "जिस खेत का बीमा कराना है उसके कागज़ आपके पास हैं - सात-बारह उतारा, या लिखित काश्तकारी या बटाई का करार?",
-      "tenant_or_sharecropper_documents_help": "काश्तकार और बटाईदार भी शामिल हैं, पर करार कागज़ पर होना चाहिए।",
-      "tenant_or_sharecropper_documents_pass": "आपके पास ज़मीन के कागज़ हैं",
-      "tenant_or_sharecropper_documents_fail": "पहले ज़मीन के कागज़ या लिखित करार लीजिए",
-      "tenant_or_sharecropper_documents_unknown": "बताइए कि आपके पास ज़मीन के कागज़ हैं या नहीं"
+      "ekyc_done_unknown": "बताइए कि आपकी ई-केवाईसी पूरी है या नहीं"
     },
     "documents": {
       "aadhaar": "आधार कार्ड",
@@ -900,7 +890,8 @@
       },
       "pm_kisan": {
         "amendments_after_2020_not_checked": "क्या मार्च 2020 के बाद बहिष्करण सूची बदली",
-        "no_application_dates_stated": "आवेदन की अंतिम तिथि"
+        "no_application_dates_stated": "आवेदन की अंतिम तिथि",
+        "land_record_checked_by_portal": "आपकी ज़मीन का रिकॉर्ड पीएम-किसान पोर्टल पर दर्ज होना ज़रूरी है। पंजीकरण के समय पोर्टल इसे जाँचता है।"
       },
       "pm_kusum": {
         "no_end_date": "योजना कब बंद होती है",
@@ -912,7 +903,8 @@
         "maharashtra_notified_crops_unknown": "इस मौसम में महाराष्ट्र ने कौन सी फसलें और क्षेत्र अधिसूचित किए हैं",
         "maharashtra_cutoff_dates_unknown": "आपके ज़िले में नामांकन की अंतिम तिथि",
         "sum_insured_unknown": "आपकी फसल के लिए प्रति हेक्टेयर बीमित राशि",
-        "insurer_unknown": "आपके ज़िले के लिए कौन सी बीमा कंपनी है"
+        "insurer_unknown": "आपके ज़िले के लिए कौन सी बीमा कंपनी है",
+        "land_papers_checked_by_portal": "आपको दिखाना होगा कि आप वह ज़मीन जोतते हैं (7/12 उतारा या लिखित किरायेदारी)। बीमा लेते समय बैंक या पोर्टल इसे जाँचता है।"
       }
     },
     "apply": {

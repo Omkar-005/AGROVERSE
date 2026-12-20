@@ -44,7 +44,6 @@ def answer_all(farmer, **overrides):
         "family_income_tax": "no",
         "family_registered_professional": "no",
         "family_nri": "no",
-        "land_record_seeded": "yes",
         "aadhaar_seeded_bank": "yes",
         "ekyc_done": "yes",
     }
@@ -287,7 +286,6 @@ def test_area_converts_from_acres_to_hectares(farmer_a):
 def test_pmfby_never_produces_a_rupee_premium(schemes, farmer_a):
     FarmFactory(owner=farmer_a)
     answer_all(farmer_a)
-    services.record_declarations(farmer_a, {"tenant_or_sharecropper_documents": "yes"})
     evaluation = services.evaluate_scheme(farmer_a, schemes["pmfby"])
 
     premium = [r for r in evaluation.results if r.rule_code == "premium_cap_only"]
@@ -303,7 +301,6 @@ def test_pmfby_never_produces_a_rupee_premium(schemes, farmer_a):
 def test_pmfby_stays_undecided_without_the_state_notification(schemes, farmer_a):
     FarmFactory(owner=farmer_a)
     answer_all(farmer_a)
-    services.record_declarations(farmer_a, {"tenant_or_sharecropper_documents": "yes"})
     evaluation = services.evaluate_scheme(farmer_a, schemes["pmfby"])
     assert evaluation.summary == eligibility.MORE_INFO_NEEDED
 

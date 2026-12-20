@@ -153,7 +153,11 @@ SCHEMES: list[dict] = [
         "benefit_value_rs": "6000.00",
         "benefit_period_i18n_key": "schemes.periods.per_year",
         "documents": ["aadhaar", "land_record", "bank_passbook"],
-        "unknowns": ["amendments_after_2020_not_checked", "no_application_dates_stated"],
+        "unknowns": [
+            "amendments_after_2020_not_checked",
+            "no_application_dates_stated",
+            "land_record_checked_by_portal",
+        ],
         "rules": [
             # Section 5.1: benefit only to families whose names are in the land records.
             ("has_cultivable_land", {}, "PM-KISAN Operational Guidelines 5.1"),
@@ -186,7 +190,6 @@ SCHEMES: list[dict] = [
                 "PM-KISAN Operational Guidelines 4.1(b)(vi)",
             ),
             ("declaration", _no("family_nri"), "PM-KISAN Operational Guidelines 4.1(c)"),
-            ("declaration", _yes("land_record_seeded"), "PIB Release ID 2330414"),
             ("declaration", _yes("aadhaar_seeded_bank"), "PIB Release ID 2330414"),
             ("declaration", _yes("ekyc_done"), "PIB Release ID 2330414"),
         ],
@@ -247,6 +250,7 @@ SCHEMES: list[dict] = [
             "maharashtra_cutoff_dates_unknown",
             "sum_insured_unknown",
             "insurer_unknown",
+            "land_papers_checked_by_portal",
         ],
         "rules": [
             ("has_cultivable_land", {}, "PMFBY Operational Guidelines 2023, 3.1"),
@@ -254,11 +258,6 @@ SCHEMES: list[dict] = [
                 "needs_state_notification",
                 {"what_i18n_key": "schemes.notifications.notified_crop_and_area"},
                 "PMFBY Operational Guidelines 2023, 3.1: notified crops in notified areas",
-            ),
-            (
-                "declaration",
-                _yes("tenant_or_sharecropper_documents"),
-                "PMFBY Operational Guidelines 2023, 3.1: insurable interest and land documents",
             ),
             ("declaration", _yes("aadhaar_seeded_bank"), "PMFBY Operational Guidelines 2023, 3.1"),
             (

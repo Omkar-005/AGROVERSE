@@ -28,7 +28,6 @@ CLEAR = {
     "family_income_tax": "no",
     "family_registered_professional": "no",
     "family_nri": "no",
-    "land_record_seeded": "yes",
     "aadhaar_seeded_bank": "yes",
     "ekyc_done": "yes",
 }
@@ -67,7 +66,6 @@ def rule_outcome(farmer, scheme, question=None, rule_code=None):
         ("family_registered_professional", "yes", eligibility.GROUP_NOT_ELIGIBLE),
         ("family_nri", "yes", eligibility.GROUP_NOT_ELIGIBLE),
         # A missing prerequisite is "do this first", folded into the more-information group.
-        ("land_record_seeded", "no", eligibility.GROUP_MORE_INFO_REQUIRED),
         ("aadhaar_seeded_bank", "no", eligibility.GROUP_MORE_INFO_REQUIRED),
         ("ekyc_done", "no", eligibility.GROUP_MORE_INFO_REQUIRED),
     ],
@@ -98,13 +96,18 @@ def test_aadhaar_seeded_bank_also_moves_the_other_schemes_that_read_it(schemes, 
         assert rule_outcome(farmer_a, schemes[code], question="aadhaar_seeded_bank") == FAIL
 
 
-def test_tenant_documents_move_the_pmfby_insurable_interest_rule(schemes, farmer_a):
-    q = "tenant_or_sharecropper_documents"
-    assert rule_outcome(farmer_a, schemes["pmfby"], question=q) == UNKNOWN
-    services.record_declarations(farmer_a, {q: "yes"})
-    assert rule_outcome(farmer_a, schemes["pmfby"], question=q) == PASS
-    services.record_declarations(farmer_a, {q: "no"})
-    assert rule_outcome(farmer_a, schemes["pmfby"], question=q) == FAIL
+def test_document_questions_are_gone_and_the_portal_checks_are_noted_instead(schemes, farmer_a):
+    """Farmers upload papers on the government portal, so the app asks no document questions."""
+    from yojanamitra import questions
+
+    assert {"land_record_seeded", "tenant_or_sharecropper_documents"}.isdisjoint(questions.CODES)
+    assert len(questions.CODES) > 5  # presence first: the catalogue is not simply empty
+    kisan, pmfby = schemes["pm_kisan"], schemes["pmfby"]
+    assert "land_record_checked_by_portal" in kisan.unknown_i18n_keys[-1]
+    assert "land_papers_checked_by_portal" in pmfby.unknown_i18n_keys[-1]
+    for scheme in (kisan, pmfby):
+        asked = {r.needs_question for r in services.evaluate_scheme(farmer_a, scheme).results}
+        assert not {"land_record_seeded", "tenant_or_sharecropper_documents"} & asked
 
 
 def test_operational_area_moves_the_micro_irrigation_scheme_both_ways(schemes, farmer_a):
