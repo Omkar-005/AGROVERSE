@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { LANGUAGES, type Language } from '../lib/i18n'
+import { signInLanguage } from '../lib/signInLanguage'
 import type { Me } from '../lib/types'
 
 const SHORT: Record<Language, string> = { mr: 'मराठी', hi: 'हिन्दी', en: 'English' }
@@ -15,6 +16,7 @@ export function LanguageSwitcher() {
 
   async function choose(lng: Language) {
     await i18n.changeLanguage(lng)
+    if (!user) signInLanguage.pick(lng) // signed out: remember it for the sign-in that follows
     if (user) {
       const me = await api<Me>('/auth/me/', { method: 'PATCH', body: { preferred_language: lng } })
       qc.setQueryData(['me'], me)

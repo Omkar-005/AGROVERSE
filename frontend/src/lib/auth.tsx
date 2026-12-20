@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import i18n from './i18n'
 import { api, tokenStore } from './api'
+import { signInLanguage } from './signInLanguage'
 import type { AuthResponse, Me } from './types'
 
 interface AuthState {
@@ -43,6 +44,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(
     (r: AuthResponse) => {
       tokenStore.set({ access: r.access, refresh: r.refresh })
+      const picked = signInLanguage.take()
+      if (picked && picked !== r.user.preferred_language) {
+        // Keep what the person chose on the sign-in screen, and save it to the account.
+        qc.setQueryData(['me'], { ...r.user, preferred_language: picked })
+        setHasTokens(true)
+        void api<Me>('/auth/me/', { method: 'PATCH', body: { preferred_language: picked } })
+          .then((me) => qc.setQueryData(['me'], me))
+          .catch(() => {}) // the session still shows their choice; it is saved on the next change
+        return
+      }
       qc.setQueryData(['me'], r.user)
       setHasTokens(true)
     },
@@ -50,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   const signOut = useCallback(() => {
+    signInLanguage.clear()
     tokenStore.clear()
     setHasTokens(false)
     qc.clear()
