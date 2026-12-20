@@ -59,6 +59,29 @@ describe('Demo account picker', () => {
   })
 })
 
+describe('Demo picker label says it is for evaluation', () => {
+  beforeEach(() => { api.mockReset(); localStorage.clear() })
+  afterEach(cleanup)
+
+  const EXACT: Record<string, string> = {
+    en: 'Try a demo account (Just for evaluation)',
+    mr: 'डेमो खाते वापरून पहा (फक्त मूल्यमापनासाठी)',
+    hi: 'डेमो खाता आज़माएँ (केवल मूल्यांकन के लिए)',
+  }
+
+  for (const lng of ['en', 'mr', 'hi']) {
+    it(`reads the full label in ${lng}`, async () => {
+      await i18n.changeLanguage(lng)
+      api.mockResolvedValue(DEMO)
+      mount(<LoginPage />)
+      const select = (await screen.findByLabelText(new RegExp(EXACT[lng].replace(/[()]/g, '\\$&')))) as HTMLSelectElement
+      expect(select.id).toBe('demo-account') // presence first: the control was found
+      const label = document.querySelector('label[for="demo-account"]')
+      expect(label?.textContent ?? '').toContain(EXACT[lng]) // then the exact text, suffix included
+    })
+  }
+})
+
 describe('Sign in with username and PIN', () => {
   beforeEach(async () => {
     api.mockReset()

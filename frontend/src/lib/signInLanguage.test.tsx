@@ -45,7 +45,7 @@ afterEach(cleanup)
 describe('language on the sign-in screen', () => {
   it('keeps the language tapped before signing in, and saves it to the account', async () => {
     mount(response('en')) // the account says English
-    fireEvent.click(screen.getByRole('radio', { name: 'मराठी' }))
+    fireEvent.change(screen.getByLabelText(i18n.t('language.label')), { target: { value: 'mr' } })
     await waitFor(() => expect(i18n.language).toBe('mr'))
     expect(patches()).toHaveLength(0) // signed out: nothing to save to yet
     fireEvent.click(screen.getByText('sign-in'))
@@ -66,7 +66,7 @@ describe('language on the sign-in screen', () => {
 
   it('does not save anything when the tapped language already is the account language', async () => {
     mount(response('mr'))
-    fireEvent.click(screen.getByRole('radio', { name: 'मराठी' }))
+    fireEvent.change(screen.getByLabelText(i18n.t('language.label')), { target: { value: 'mr' } })
     await waitFor(() => expect(i18n.language).toBe('mr'))
     fireEvent.click(screen.getByText('sign-in'))
     await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('in'))

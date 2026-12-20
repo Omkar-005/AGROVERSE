@@ -141,7 +141,7 @@ async function checkSheet(dlg: Element, lang: string, where: string) {
 }
 
 const clickables = () =>
-  [...document.querySelectorAll<HTMLElement>('main button:not([role="radio"]):not([disabled])')]
+  [...document.querySelectorAll<HTMLElement>('main button:not([disabled])')]
 const click = (b: HTMLElement) => act(async () => { b.click(); await new Promise((r) => setTimeout(r, 15)) })
 
 /**
