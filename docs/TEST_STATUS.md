@@ -1241,3 +1241,18 @@ Frontend: `tsc` clean, vitest 334 passed, exit code 0; bundle gzip fonts 152.3 o
 | D-07 | place name in localStorage | CLOSED | after reload, the 7 localStorage keys (language, tokens, two drafts) contain no place name; treated as browser form restore |
 
 Product note from the user (not a defect, not acted on): the Schemes page should not ask for or list documents; farmers upload those on the government portal. Our app should only ask questions, let the farmer pick or type answers, and show schemes from them. To consider in the fix list: the scheme detail "what you need" document list and the two document-status questions ("land papers for the field you want to insure", "land record entered on the scheme portal").
+
+### Farmer listing flow (demo_farmer_1, 2026-12-20)
+Note: the user said the schemes flow changed (no documents card, 9 questions instead of 11) in a build that is in the next pull; the Schemes results above are from the build before that.
+
+| Role | Screen / flow | Result | Notes |
+|---|---|---|---|
+| farmer | Document Remove (inline "Yes, remove / Keep" confirm) | PASS | `DELETE /documents/{id}/` 204, empty state back |
+| farmer | New listing: map step, place search, Next, details form | PASS | quantity and price have `inputmode=decimal` |
+| farmer | Save listing as draft | PASS | `POST /market/listings/` 201; "10 quintal available of 10" |
+| farmer | Listing photo upload (generated PNG) | PASS | `POST .../photos/` 201, thumbnail via `signed-url/` 200, "Sent at 2 KB" |
+| farmer | Publish listing | PASS | `POST .../publish/` 200; status Open |
+| farmer | Close listing | PASS | `POST .../close/` 200; tomato test listing now Closed |
+| farmer | Sign out | PASS | back to /login |
+
+Defects / requirements, not fixed: **D-11** "New listing" is top-right on the listings screen (same thumb-reach issue as D-06; the fix covered Farms and Requirements only), Low. **D-12** a listing can be saved as a draft AND published with 0 photos (`publish` returned 200 with "Photos (0)"); the user's requirement is that photos are compulsory for a crop listing, Medium. **D-13** (requirement from the user) the Grade dropdown (A/B/C) gives no description of what each grade means, Low/Medium. **D-14** the sign-in form keeps the last typed username (`demo_farmer_1`) after sign out, Low (shared-phone privacy).
