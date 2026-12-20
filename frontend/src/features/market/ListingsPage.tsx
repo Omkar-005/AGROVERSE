@@ -142,10 +142,21 @@ export function ListingsPage() {
               <p className="flex items-center gap-1.5 text-sm muted"><Icon name="pin" size={18} />{formatPoint(l.location)}</p>
 
               {isFarmer && l.status !== 'closed' && (
-                <Button variant="secondary" icon="camera" block onClick={() => setPhotoFor(l)}>{t('photos.button', { count: l.photos?.length ?? 0 })}</Button>
+                <Button variant="secondary" icon="camera" block onClick={() => setPhotoFor(l)}>
+                  {t('photos.button', { count: l.photos?.length ?? 0 })}
+                  {l.status === 'draft' && (l.photos?.length ?? 0) === 0 && ` · ${t('photos.required')}`}
+                </Button>
+              )}
+              {isFarmer && l.status === 'draft' && (l.photos?.length ?? 0) === 0 && (
+                <p id={`need-photo-${l.id}`} className="rounded-[var(--radius-control)] bg-tint-warn p-3 text-sm">{t('photos.needOne')}</p>
               )}
               {isFarmer && l.status === 'draft' && (
-                <Button variant="accent" icon="check" block onClick={() => act.mutate({ id: l.id, action: 'publish' })}>{t('listings.publish')}</Button>
+                <Button
+                  variant="accent" icon="check" block
+                  disabled={(l.photos?.length ?? 0) === 0}
+                  aria-describedby={(l.photos?.length ?? 0) === 0 ? `need-photo-${l.id}` : undefined}
+                  onClick={() => act.mutate({ id: l.id, action: 'publish' })}
+                >{t('listings.publish')}</Button>
               )}
               {isFarmer && l.status === 'open' && (
                 <Button variant="secondary" block onClick={() => act.mutate({ id: l.id, action: 'close' })}>{t('listings.close')}</Button>

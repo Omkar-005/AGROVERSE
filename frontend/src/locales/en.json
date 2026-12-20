@@ -465,6 +465,7 @@
   },
   "apiErrors": {
     "not_enough_quantity": "Not enough quantity available.",
+    "listing_needs_photo": "Add at least one photo before you open this listing.",
     "not_enough_quantity_to_confirm": "Not enough quantity is left to confirm this order.",
     "offer_exceeds_available": "The quantity is more than what is available.",
     "listing_cannot_supply": "This listing can no longer supply that quantity.",
@@ -1001,7 +1002,9 @@
     "uploading": "Preparing and uploading your photo…",
     "added": "Photo added",
     "size": "Sent at {{size}}",
-    "alt": "Produce photo"
+    "alt": "Produce photo",
+    "required": "Required",
+    "needOne": "Add at least one photo before you open this listing."
   },
   "documents": {
     "title": "My documents",

@@ -32,6 +32,24 @@ def make_listing(farmer=None, quantity="10", status=Listing.OPEN, crop="wheat", 
     )
 
 
+def photo_file():
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), (10, 120, 10)).save(buf, "JPEG")
+    return SimpleUploadedFile("p.jpg", buf.getvalue(), content_type="image/jpeg")
+
+
+def add_photo(client, listing_id):
+    r = client.post(
+        f"/api/v1/market/listings/{listing_id}/photos/", {"image": photo_file()}, format="multipart"
+    )
+    assert r.status_code == 201, r.content
+
+
 def buyer():
     return UserFactory(role_code="agri_buyer")
 
@@ -240,8 +258,37 @@ def test_listing_create_publish_and_buyer_sees_only_open():
     assert r.json()["status"] == "draft"
     bc = client_for(buyer())
     assert bc.get(f"/api/v1/market/listings/{lid}/").status_code == 404
+    add_photo(c, lid)
     assert c.post(f"/api/v1/market/listings/{lid}/publish/").status_code == 200
     assert bc.get(f"/api/v1/market/listings/{lid}/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_listing_cannot_be_opened_without_a_photo():
+    """D-12. Presence first: the same listing opens once a photo is added, so the 400 below is
+    the photo rule and not some other failure."""
+    listing = make_listing(status=Listing.DRAFT)
+    c = client_for(listing.farmer.user)
+    r = c.post(f"/api/v1/market/listings/{listing.pk}/publish/")
+    assert r.status_code == 400, r.content
+    assert r.json()["code"] == "listing_needs_photo"
+    listing.refresh_from_db()
+    assert listing.status == Listing.DRAFT
+    add_photo(c, listing.pk)
+    assert c.post(f"/api/v1/market/listings/{listing.pk}/publish/").status_code == 200
+    listing.refresh_from_db()
+    assert listing.status == Listing.OPEN
+
+
+@pytest.mark.django_db
+def test_seeded_demo_listings_all_have_a_photo():
+    from django.core.management import call_command
+
+    call_command("seed_demo")
+    call_command("seed_market")
+    demo = Listing.objects.filter(is_demo_data=True, status=Listing.OPEN)
+    assert demo.count() >= 3, "the seed produced too few open listings to check"
+    assert [str(x.pk) for x in demo if not x.photos.exists()] == []
 
 
 @pytest.mark.django_db

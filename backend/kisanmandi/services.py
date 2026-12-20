@@ -64,6 +64,11 @@ class MarketForbidden(_MarketError):
 def publish_listing(listing: Listing) -> Listing:
     if listing.status != Listing.DRAFT:
         raise MarketConflict("Only a draft listing can be published.")
+    if not listing.photos.exists():
+        raise MarketRuleError(
+            "Add at least one photo of the produce before opening the listing.",
+            code="listing_needs_photo",
+        )
     listing.status = Listing.OPEN
     listing.save(update_fields=["status", "updated_at"])
     return listing

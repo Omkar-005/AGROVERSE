@@ -7,13 +7,15 @@ Idempotent. Everything is flagged is_demo_data=True. Run after `seed_demo`:
 
 from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
 
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from core.models import FPO, FPOMembership, Unit, User
 from kisanmandi import services
-from kisanmandi.models import Crop, Listing, ProcurementRequirement, SaleLot
+from kisanmandi.models import Crop, Listing, ListingPhoto, ProcurementRequirement, SaleLot
 
 TAG = "Demo listing"
 # (quantity in quintal, price per quintal) for the FPO members who granted manage consent.
@@ -26,6 +28,26 @@ FPO_ONION = [
 ]
 # What each contributes to the demo lot (kept below the listing quantity so some stays unlocked).
 LOT_SHARES = ["10", "6", "12", "5"]
+
+
+def _demo_photo() -> bytes:
+    """A plain green card that says DEMO PHOTO: it can never be mistaken for a real photo."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (480, 360), (47, 125, 50))
+    ImageDraw.Draw(img).text((170, 170), "DEMO PHOTO", fill=(255, 255, 255))
+    out = BytesIO()
+    img.save(out, "JPEG", quality=70)
+    return out.getvalue()
+
+
+def ensure_demo_photo(listing: Listing) -> None:
+    """Every open listing needs a photo (D-12); the seed path attaches a marked demo photo."""
+    if listing.photos.exists():
+        return
+    photo = ListingPhoto(listing=listing, original_name="demo-photo.jpg", content_type="image/jpeg")
+    photo.image.save("demo-photo.jpg", ContentFile(_demo_photo()), save=False)
+    photo.save()
 
 
 class Command(BaseCommand):
@@ -55,6 +77,7 @@ class Command(BaseCommand):
                     available_from=date.today(), location=farm.location if farm else fpo.location,
                     description=TAG, status=Listing.OPEN, is_demo_data=True,
                 )  # fmt: skip
+            ensure_demo_photo(listing)
             listings.append(listing)
 
         lot = SaleLot.objects.filter(fpo=fpo, status=SaleLot.OPEN, title="Nashik onion lot").first()

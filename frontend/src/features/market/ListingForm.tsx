@@ -98,6 +98,7 @@ export function ListingForm({ onDone }: { onDone: () => void }) {
           <Field label={`${t('listings.description')} (${t('common.optional')})`} htmlFor="l-desc">
             <textarea id="l-desc" className="input py-2" rows={2} {...form.register('description')} />
           </Field>
+          <p className="text-sm muted">{t('photos.needOne')}</p>
           <ErrorList error={save.error} />
           <div className="grid gap-2 sm:grid-cols-2">
             <Button type="submit" variant="accent" icon="check" loading={save.isPending}>{t('common.save')}</Button>
