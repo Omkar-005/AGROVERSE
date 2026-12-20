@@ -1,3 +1,4 @@
+import { GradeHelp, GradeOptions } from '../../components/GradeHelp'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -87,11 +88,12 @@ export function ListingForm({ onDone }: { onDone: () => void }) {
               <input id="l-price" className="input" inputMode="decimal" {...form.register('price_per_unit')} />
             </Field>
             <Field label={t('listings.grade')} htmlFor="l-grade">
-              <select id="l-grade" className="input" {...form.register('grade')}>
-                {['A', 'B', 'C'].map((g) => <option key={g} value={g}>{g}</option>)}
+              <select id="l-grade" className="input" aria-describedby="l-grade-help" {...form.register('grade')}>
+                <GradeOptions />
               </select>
             </Field>
           </div>
+          <GradeHelp id="l-grade-help" />
           <Field label={t('listings.availableFrom')} error={errors.available_from?.message} htmlFor="l-from">
             <input id="l-from" type="date" className="input" {...form.register('available_from')} />
           </Field>

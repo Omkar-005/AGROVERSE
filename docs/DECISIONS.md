@@ -288,3 +288,6 @@ Farmers upload their papers on the government portal themselves, so the scheme f
 - Seeded demo listings get a generated green "DEMO PHOTO" card (Pillow, no network) instead of exempting the seed path. Chosen so that every open listing in the database satisfies the rule, demo or not, and the card cannot be mistaken for a real photo. `seed_market` attaches it only when a listing has none (idempotent).
 - Not a database constraint: a photo lives in another table and listings can be seeded directly in tests; the three PostgreSQL invariants in CLAUDE.md are unchanged.
 - Frontend: the draft card says why Publish is off (`aria-describedby`), the photo button is tagged "Required", and the new-listing form tells the farmer a photo is needed after saving. Camera capture and client-side compression are untouched.
+
+## D-13: grade descriptions are the app's own guide (phase 8)
+Asked for official, sourced descriptions; found none for A/B/C (Agmark names classes per crop). The owner chose to keep A/B/C with general descriptions. Shown as a three-line guide plus "not a government grade" under both grade dropdowns (listing form, requirement form), and as short option labels ("A: Best"). Details and sources in docs/GRADE_SOURCES.md. Grade stays required; it was not made optional.

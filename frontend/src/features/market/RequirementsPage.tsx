@@ -1,3 +1,4 @@
+import { GradeHelp, GradeOptions } from '../../components/GradeHelp'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -177,13 +178,12 @@ function RequirementForm({ onDone }: { onDone: () => void }) {
               <input id="r-price" className="input" inputMode="decimal" {...form.register('max_price_per_unit')} />
             </Field>
             <Field label={t('requirements.minGrade')} htmlFor="r-grade">
-              <select id="r-grade" className="input" {...form.register('min_grade')}>
-                {['A', 'B', 'C'].map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
+              <select id="r-grade" className="input" aria-describedby="r-grade-help" {...form.register('min_grade')}>
+                <GradeOptions />
               </select>
             </Field>
           </div>
+          <GradeHelp id="r-grade-help" />
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('requirements.neededBy')} error={errors.needed_by?.message} htmlFor="r-by">
               <input id="r-by" type="date" className="input" {...form.register('needed_by')} />

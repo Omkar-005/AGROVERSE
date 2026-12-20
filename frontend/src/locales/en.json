@@ -993,6 +993,15 @@
     "takePhoto": "Take a photo",
     "choose": "Choose a file"
   },
+  "gradeHelp": {
+    "note": "A general guide used in this app. It is not a government grade.",
+    "A": "Best: fresh, clean, even size, no damage or rot.",
+    "B": "Good: small marks or mixed sizes, little damage.",
+    "C": "Fair: visible marks, damage or uneven size; sells at a lower price.",
+    "optA": "A: Best",
+    "optB": "B: Good",
+    "optC": "C: Fair"
+  },
   "photos": {
     "button": "Photos ({{count}})",
     "title": "Photos of this produce",
