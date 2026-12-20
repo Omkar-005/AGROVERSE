@@ -1224,3 +1224,20 @@ Not verified: against the live server (API stubbed in the screenshot); a real ph
 - **D-08** (PM-KUSUM "a few answers are still missing" with nothing to answer): when a scheme is undecided only because the decision is the State agency's, the label now reads "Decided by the State agency, not by your answers". Schemes with an answerable question keep the old label. Guard proven by breaking it: with the check forced off the new test fails.
 - **D-07** (a place name in the farm search box after a reload): not reproduced here. The search box is plain page state and the farm form keeps no draft, so the app writes no place name to local storage. Most likely the browser's own form restore on reload. To settle it: after the reload, list the localStorage keys of localhost:8080 and look for any value holding a place name.
 Frontend: `tsc` clean, vitest 334 passed, exit code 0; bundle gzip fonts 152.3 of 200 KB.
+
+### Walkthrough continued after pulling 3f3c966 and rebuilding web (demo_farmer_1, 2026-12-20)
+| Role | Screen / flow | Result | Notes |
+|---|---|---|---|
+| farmer | Farms: "Add a farm" button position (was D-06) | PASS, fixed | floats above bottom tabs at 360px in Marathi (`farms-add-button-thumb-mr_360_walkthrough.jpg`) |
+| farmer | Farm Edit (rename, area 3.25) | PASS | `PATCH /farms/{id}/` 200, list shows new values |
+| farmer | Farm Delete (confirm sheet) | PASS | `DELETE` 204; list back to 2 demo plots. Confirm sheet body repeats its title and does not name the farm (D-09, Low) |
+| farmer | Schemes: PM-KUSUM label (was D-08) | PASS, fixed | "Decided by the State agency, not by your answers" (en); Marathi version fits at 360 (`schemes-page-list-mr_360_walkthrough.jpg`) |
+| farmer | Schemes: search "insurance" | PASS | filters to 1 scheme (PMFBY) |
+| farmer | Schemes: "Answer questions" sheet, Yes/No answers | PASS (open/close only) | sheet closes with hardware Back and stays on /schemes with the search kept. Answers not changed this round |
+| farmer | Schemes page 360px Marathi: top, list | PASS | `schemes-page-top_mr_360_walkthrough.jpg`, `schemes-page-list-mr_360_walkthrough.jpg`. Questions sheet at 360px Marathi not yet viewed |
+| farmer | Document upload (generated JPEG, 6 KB, Marathi UI) | PASS | `POST /documents/` 201; listed under "जमीन नोंद (७/१२)" |
+| farmer | Document View | UNCLEAR | `GET /documents/{id}/signed-url/` 200 (signed URL flow), but nothing visibly opened (possible popup block); D-10, unconfirmed |
+| farmer | Document Remove | NOT DONE | left the test upload in place; needs user OK |
+| D-07 | place name in localStorage | CLOSED | after reload, the 7 localStorage keys (language, tokens, two drafts) contain no place name; treated as browser form restore |
+
+Product note from the user (not a defect, not acted on): the Schemes page should not ask for or list documents; farmers upload those on the government portal. Our app should only ask questions, let the farmer pick or type answers, and show schemes from them. To consider in the fix list: the scheme detail "what you need" document list and the two document-status questions ("land papers for the field you want to insure", "land record entered on the scheme portal").
