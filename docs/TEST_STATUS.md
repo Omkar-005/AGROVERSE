@@ -648,3 +648,579 @@ Not seen: a scheme moving INTO "May suit you" (needs all 10 answers set; covered
 | farmer | Schemes page (search, 11 questions card, 5 schemes) | PASS (load) | `schemes/eligibility/` 200 |
 
 New observations (not fixed): D-06 "Add a farm" is top-right, not in the bottom third (Low). D-07 the farm place-search box showed stray text I never typed after I used "Use my current location" and reloaded (it looks like a restored draft of a reverse-geocoded place name); this also leaves a place name derived from the user's real position in localStorage (Low, unconfirmed). D-08 PM-KUSUM shows "A few answers are still missing" but there is no question the farmer can answer; the wording promises something that cannot happen (Low/Medium).
+| `tests/test_auth.py` | 19 | 0 | registration, OTP single-use/attempt lock/hourly limit, login, refresh, role claim |
+| `tests/test_permissions.py` | 12 | 0 | role on route, FPO-only registration, consent actions farmer-only, status writes rejected, schema served |
+| `tests/test_ownership.py` | 16 | 0 | other farmer's farm is 404 on GET/PATCH/PUT/DELETE; geometry and unit validation; DB CHECKs |
+| `tests/test_fpo_consent.py` | 14 | 0 | no access before consent; read vs manage; revocation immediate; history kept; re-grant |
+| `tests/test_documents.py` | 8 | 0 | signed URLs, expiry, tamper, admin reason + AuditLog row, FPO never sees documents |
+| `tests/test_outbox.py` | 9 | 0 | idempotent drain, retry, max attempts, handler IntegrityError is a failure |
+| `tests/test_seed.py` | 1 | 0 | 100 farmers, 1 FPO, 3+2 buyers, all `is_demo_data`, idempotent, Nashik bounds |
+| `tests/test_roles_seed.py` | 2 | **1** | the failure is `test_postgis_and_btree_gist_created_by_migration`: expected under the shim, which skips extensions. Must pass under **real**. |
+| `tests/test_kisanmandi.py` | 17 | 0 | 1 skipped (needs PostGIS). Concurrent oversell (6 confirms of 4 units on a 10-unit listing: exactly 2 win, the rest 409), raw concurrent increments stopped by the CHECK alone, one open lot per listing under 4 concurrent contributions + direct unique-index violation, offer alternation (service and DB CHECK), named-action API, role/ownership rules |
+| `tests/test_boundaries.py` | 17 | 0 | import graph + string refs + self-tests that the checker detects violations |
+| `tests/test_geojson.py` | 23 | 0 | GeoJSON validation and phone normalisation |
+
+Mutation check (shim): removing `consent_granted` from FPO access failed 4 tests; removing the owner filter failed 1; letting read-scope FPOs write failed 1. All restored.
+
+## Other checks that ran
+
+- `ruff check .`: clean. `ruff format`: applied.
+- `manage.py check`: no issues. `makemigrations --check --dry-run`: no drift.
+- `manage.py migrate` on real PostgreSQL 16.10 (shim): all migrations of `core`, `coordination`, `kisanmandi` applied, including CHECK constraints, partial unique indexes and the `round % 2` constraint.
+- `manage.py spectacular --validate`: 0 errors.
+- Frontend (scratch toolchain, same library versions as `package.json`): `tsc --noEmit` clean, `vitest` 10/10, `vite build` OK. Pinned Vite 8 / Vitest 5 cannot run on this machine (native binding blocked).
+- **Browser run** (shimmed backend + built frontend, Chrome): registered a farmer through the UI, signed in, created a farm by clicking the map, hard-reloaded and saw it again (20.05412, 73.84403, 2.500 acre); switched to Marathi; signed in as the demo FPO admin and confirmed the FPO sees exactly the 60 consenting farmers' farms (80 farms) and none from the revoked or pending ones. Found and fixed one bug this way (register role select out of sync with form state).
+
+## Not run
+
+- Everything under **real** (PostGIS, extension migration, the spatial matching SQL, `make up`, `make test`).
+- `test_kisanmandi.py::test_matches_are_ranked_and_explained_with_translatable_keys` (skipped: needs PostGIS spatial SQL).
+- khetisadhan invariant 2 (EXCLUDE) is Phase 3.
+
+## Bugs the Phase 2 tests found (fixed)
+
+- `OrderViewSet.dispatch` action shadowed Django's `View.dispatch`: every request to the order endpoints returned 500. Renamed the method, kept URL `/dispatch/`.
+- `select_for_update()` with `select_related` across a nullable FK is rejected by PostgreSQL; all such locks now use `of=("self",)`.
+
+## Phase 2 browser run (shimmed backend, built frontend, Chrome)
+
+Farmer created an onion listing by clicking the map, published it; a demo agri buyer saw it (drafts are 404 to buyers), placed a 4-quintal order; the farmer saw Confirm/Cancel (the buyer saw Cancel only), confirmed it; the timeline advanced, the history rendered in Marathi, and the API showed committed 4.000 / available 6.000. Bugs found this way and fixed: unit select out of sync with form default, missing label for the `create` order event.
+
+## Phase 2 UI not built yet
+
+Offers (counter/accept), procurement requirements and match results, FPO sale lots and payment declaration have working backends (tested above, except matching SQL) but **no screens yet**. No control exists for them, per the "no UI without a backend" rule's mirror image: nothing is shown that does not work.
+
+## Frontend redesign (scratch toolchain)
+
+`tsc` clean, `vitest` 33/33 (adds token contrast tests and role navigation), `vite build` OK. Browser (Chrome, 360px iframe, mr/en): Home, Market and order timeline viewed as farmer. **Not verified:** hi at 360px, desktop width after redesign, auth screens, the farm/listing create sheets, offers, lots, payment, requirements and match screens (match needs PostGIS), keyboard/focus pass.
+
+## Frontend toolchain
+- `frontend/` on Vite 6.4.6 + WASM overrides (see DECISIONS.md): `npm install` OK, `tsc --noEmit` exit 0, `vitest run` 4 files / 33 tests passed, `vite build` OK, all natively from `frontend/` on this machine.
+- TODO (once Docker / an unrestricted machine exists): one build with the `overrides` temporarily stripped; record pass/fail here. Not yet run.
+- Backend (Postgres shim, no PostGIS), re-run after the payment, seed_market and serializer changes: **144 passed, 1 expected failure** (frontend vitest: 36 passed) (`test_postgis_and_btree_gist_created_by_migration`, the shim skips extensions), **1 skipped** (PostGIS spatial matching). Run with `DJANGO_SETTINGS_MODULE=nogis_settings`; the e2e (console OTP) settings fail the OTP tests by design.
+
+## Screens viewed (browser, 360px wide via same-origin iframe)
+| Screen / path | mr | hi | en | desktop |
+|---|---|---|---|---|
+| Register (2 steps) | viewed; language kept after sign-up (re-tested on final build, server stores mr) | - | viewed | - |
+| Home (farmer), hero furrow | viewed (furrow faint, clear of text) | viewed | - | - |
+| Farms: empty, map pick, create sheet, saved | viewed | - | viewed | - |
+| Listing create sheet + publish, list | viewed | - | viewed | - |
+| Order sheet (buyer) + place | viewed | - | viewed | - |
+| Order detail + farmer confirm | viewed | viewed | viewed | viewed |
+| Home / Farms / Listings (farmer) | - | - | - | viewed (mr) |
+| Offers: buyer send sheet, farmer view + counter sheet, turn alternation | counter + farmer view viewed | - | buyer send viewed | - |
+| Requirements: empty, create sheet (map step + details), saved card | viewed | - | - | - |
+| Requirements: "view matches" | UNRUN (needs PostGIS) | | | |
+| Payment: declare sheet (buyer), seller confirm | viewed | - | - | - |
+| Sale lots: FPO empty, create sheet, created lot, add-listing sheet (empty state) | viewed | - | - | - |
+| Sale lots with items: FPO view (5 farmers, 36 quintal), add-listing picker, buyer view, buy whole lot, order with per-farmer lines (sums checked: 64800.00) | viewed | - | - | - |
+| Match results | UNRUN (needs PostGIS) | | | |
+| **Phase 4** Crop plans list (Marathi plan cards, new-plan sheet), plan detail (date, attached booking, free machinery from khetisadhan), change-harvest-date sheet with the warning, flagged booking card (red border + pill, times unchanged); provider "for my resources" card showing Reconfirm, which clears the flag | viewed | - | - | - |
+| **Phase 3** Equipment find (chips, list/map toggle, near me, cards) | viewed | - | - | - |
+| Phase 3 request-booking sheet (step 1 dates, step 2 review, send) -> bookings card | viewed | - | - | - |
+| Phase 3 bookings: provider "for my resources" card (approve / decline), 409 conflict message naming the window | viewed (message in Marathi with localised dates) | - | viewed (empty state, tabs) | viewed (empty state; English provider profile pref also seen) |
+| Phase 3 my resources, add-resource sheet (step 1, step 3 map), availability sheet; hardware Back closes the sheet | viewed | - | - | - |
+Phase 3 360px findings, fixed: review step printed a US-format date (now `dateTime` in the UI language); the 409 message printed raw UTC ISO timestamps (ErrorList now formats `starts_at`/`ends_at`); a duplicate English toast appeared beside the translated error (removed); a provider saw both Decline and Cancel on a pending request (Cancel hidden when Decline is offered); Leaflet zoom buttons were 30px (now 44px, CSS). No horizontal overflow (scrollWidth == clientWidth) on Find; no control under 44px on Find except the off-screen skip link. Measured with a same-origin 360px iframe against the production build on :5174 and Django on :8001 (the original :5173/:8000 pair was left running).
+**Not verified on Phase 3:** swipe-to-dismiss (no touch device; only the Back button was exercised), native datetime-local pickers (opened state is drawn by the browser), Leaflet *marker* hit area (default 25x41 px icon, under 44px wide: needs a custom icon), tab order, the storage-booking form (units/capacity hint) and Hindi/English walk of the new screens beyond empty states.
+| Keyboard / focus pass (real key presses, desktop width, mr) | done for: sheet focus trap, Escape + focus return, skip link, focus ring on nav/buttons. NOT done: tab order on every screen, native date/select pickers | | | |
+
+Found + fixed in walk-through (a): registering in Marathi reverted the UI to English after sign-up (server stored 'en'); now the chosen language is saved to the profile on register. No horizontal overflow at 360px (scrollWidth == clientWidth) on Listings.
+
+Also fixed: `<html lang>` stayed `en` in mr/hi; now follows the UI language (src/lib/i18n.ts).
+
+Found + fixed on the Offers screen: (1) the counter Sheet rendered inside its animated Card (fixed positioning trapped by the ancestor); Sheet now portals to <body>. (2) Sheet focus went to the Close button; now the first field. (3) `unitName` tolerates a missing unit. A stale Django process (started before the serializer change) was what made the unit show as `units.undefined`; after restart the API returns it.
+
+Touch-target sweep (360px, farmer order page): only the toast close button was under 44px (26px); now 44px. Not yet swept on every screen (see keyboard/focus pass).
+Observation, not changed: after declaring the full amount the buyer's "Record payment" button stays available; the server decides whether a second declaration is allowed.
+
+Keyboard pass findings, fixed: (1) Tab escaped an open Sheet into the page behind (aria-modal but no trap) -> Sheet now traps Tab/Shift+Tab; verified 8 Tab presses stay inside, Escape closes and returns focus to the opener. (2) No skip link -> added `nav.skip` (mr/hi/en) + `#main`; verified Enter moves focus to main. Focus ring (3px sky outline) verified visible on nav and buttons.
+Vitest: 33 passed after these changes; `vite build` OK.
+
+## Payment rule (server-enforced; UI follows)
+Partial payments are allowed. `services.declare_payment` takes a row lock on the order and refuses (409, message includes declared and remaining) any declaration that would take the declared sum above the order total; exactly the total is accepted. Orders expose `amount_declared` and `amount_remaining` (Decimal strings); the UI hides "Record payment" at remaining 0 and shows the remaining balance below that. Tests: `test_instalments_are_accepted_until_the_total_then_refused_with_409`, `test_concurrent_declarations_cannot_overshoot_the_total` (4 parallel 70.00 declarations against a 100.00 order: exactly one lands). Both pass on the shim. UI re-check of the hidden button in the browser: not yet done.
+
+## Seeded FPO aggregation demo
+`manage.py seed_market` (kisanmandi; run after `seed_demo`) creates 5 open onion listings from FPO members who granted *manage* consent, one open lot "Nashik onion lot" with 4 contributions (33 quintal), and a requirement. Idempotent; test: `tests/test_seed_market.py`. Found while viewing it: the add-to-lot picker offered listings already in an open lot (a DB-enforced no-go); the picker now excludes them.
+
+## Manual test: match results (needs PostGIS; not verifiable on this machine)
+Why unrun: matching uses `ST_DWithin` / `ST_Distance` on `geography` columns; the Windows shim stores geography as text and has no PostGIS. Automated twin: `tests/test_kisanmandi.py::test_matches_are_ranked_and_explained_with_translatable_keys` (skipped here, runs under Docker). Manual run, about two minutes, on any working PostGIS database (`make up && make seed && docker compose exec backend python manage.py seed_market`):
+1. Sign in as the demo buyer, phone `9200000001` (OTP is printed in the backend log).
+2. Market > My needs. The seeded requirement (onion, 40 quintal, up to 1850/quintal, Nashik, 100 km) is listed. Tap **View matches**.
+3. Expected: the 5 seeded FPO onion listings (plus any other open onion listing in range) appear ranked best-first. Each card shows a 0-100 score, the component breakdown (weights sum to 1) and explanation sentences that are translated in mr / hi / en when the language switch is used (they come as `{key, params, text}`; switching language must change the sentences without refetching). Distance is in km and plausible for Nashik talukas.
+4. Create a listing far away (pin it near Delhi, 77.2 E, 28.6 N): it must **not** appear for this requirement (outside the radius).
+5. As a farmer, open one of your open listings' matches (`GET /api/v1/market/listings/{id}/matches/`): it lists the buyer requirements that listing would satisfy; a non-farmer gets 403.
+6. Pass = steps 3 to 5 hold and the automated twin passes under `make test`. Record the date and result here.
+
+## Frontend payload budget (standing rule: 300 KB per screen's initial load), recorded after Phase 3
+Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipment page chunk 2.7 KB, Bookings 1.6 KB, My resources 2.4 KB, Sheet 1.3 KB; Leaflet map chunk 50.8 KB (lazy, only when a map shows). **JS+CSS for an equipment screen is about 185 KB: within budget.** The entry chunk carries all three locales and all shared code.
+**Fonts (revised budget: fonts <= 200 KB on first load only; JS+CSS <= 300 KB per screen).** Before: Mukta Devanagari 400/600/700 (99/103/105 KB) plus Latin 400/600/700 = about 370 KB. After (decision of the user): two weights only (400, 600; the 600 face also answers 700/800), Latin cut to basic Latin + punctuation + rupee (13.6 + 13.8 KB), Devanagari left whole but with TrueType hinting removed (62.0 + 66.5 KB; verified identical cmap, glyph count and GSUB/GPOS lookup counts to the original, so conjunct shaping is untouched), `font-display: swap`, only the 400 weight preloaded (Latin always; Devanagari only for a returning mr/hi user), `public/sw.js` caches `/fonts/` cache-first. **Measured: Marathi/Hindi first load 156 KB of fonts, English 27 KB: under 200 KB, so the system-font fallback is not needed.** Not verified: how the unhinted font renders on cheap Android ROMs (viewed only in desktop Chrome at 360px); the service worker was built and served but its cache hit was not observed.
+
+## Deferred (carry forward)
+- **Idempotency keys cover Phase 3 endpoints only** (booking + resource + availability create). Backfill the Phase 2 mutation endpoints (orders, offers, payments, lots, requirements, listings) the next time each is touched.
+- ~20 untranslated server error codes (translate as each endpoint is touched); tab order and native pickers on remaining screens; Leaflet marker hit area.
+
+## Not verified (stated, not silent)
+- Native browser pickers (`<input type="date">`, `<select>`) are unverified: their open state is drawn by the browser, is not reachable by the automation used here, and was never keyboard-operated in the pass. Their closed state and labels were viewed.
+- Tab order was not walked screen by screen.
+
+## Phase gates (as of this commit; "shim" = real PG 16, no PostGIS/btree_gist; "real" = Docker, never run)
+| Phase | Gate | State |
+|---|---|---|
+| 1 Foundation | register, login, farm with map point, persists; other farmer blocked; FPO consent/revocation; test_boundaries | passes on shim (browser run + tests); real: unrun |
+| 2 kisanmandi | no overselling under concurrent confirmation | passes on shim; matching + real run: unrun |
+| 3 khetisadhan | DB refuses overlapping confirmed bookings, API 409 | **PASSED** (database part proven in CI after the user accepted it as open): API 409 naming the window, concurrent approvals and capacity pass on the shim; 360px Marathi pass done; the constraint is in the migration but the raw-insert refusal is PROVEN in CI (see "Proven in CI", run 48781325002) |
+| 4 fasalmitra | harvest date change flags bookings for re-confirmation | passes on shim (backend gate test + mutation check) and viewed at 360px in Marathi end to end (plan, change date, provider reconfirm); real: unrun |
+| 5 avsheshsetu | residue batch traces to harvest operation and farms | not started |
+| 6 yojanamitra | every recommendation shows verdicts, source URL, verification date | not started |
+| 7 Integration | Nashik onion workflow across all five modules | not started |
+| 8 Hardening | clean clone runs documented steps and serves the demo | not started; never run on a clean clone |
+
+## Language / width pass, risk-first (360px unless noted)
+| Screen | mr | hi | en |
+|---|---|---|---|
+| Offers (buyer: two rounds, turn banner, accept -> order at agreed price, 2 x 1,700 = 3,400) | viewed earlier | viewed | viewed |
+| Payment: partial instalment (20,000 of 64,800), remaining balance line, button stays | - | viewed | - |
+| Payment: overpay -> 409 shown in the UI language with formatted amounts | verified (text) | verified (text) | verified (text) |
+| Payment: fully paid -> "Record payment" hidden | viewed | viewed | - |
+| Order dates (day first, Latin digits) | - | viewed | viewed |
+Number/currency findings fixed: money printed ungrouped (`₹64800.00`) -> Indian grouping, `.00` dropped (`lib/format.ts`, string-based, unit-tested); quantities printed as `10.000` -> trimmed; dates were US `12/9/2026, 8:32 PM` in every language -> `Intl` with the UI language, `-u-nu-latn`; server business-rule errors were English-only -> `{code, params}` from the API, translated via `apiErrors.*` (30 codes converted; uncoded errors still show the server's English text, so it is a fallback, not a gap-free guarantee).
+| Requirements (list, summary line with money + date) | viewed | viewed | viewed |
+| Sale lots, buyer view with items (4 farmers) / empty state | - | empty state viewed | with items viewed; empty state viewed |
+Also fixed: requirement needed-by printed raw ISO -> `dateOnly`; buyers saw empty open lots -> server hides lots with no contributions (test); `seed_market` crashed on re-run after an order committed stock -> shares capped at unsold quantity (regression test fails without the fix).
+Desktop in a second language: Lots (buyer, with items) and Order detail (partial payment, remaining balance) viewed in **Hindi** at 1536px; no horizontal overflow (scroll width differs from viewport only by the 15px scrollbar).
+Tab order: walked with real Tab presses on **one** screen (order detail, desktop, Hindi): skip link, sidebar nav, sign-out, language switch, then page actions, in visual order, no traps. The two extra stops seen belong to a browser extension (`MERLIN-FLOATING-CTA`), not the app. Other screens' tab order: not walked.
+Observation, not changed: a buyer on an open offer sees both "Withdraw offer" and "Decline".
+
+## Phase 5 run (shim PG16, no PostGIS)
+- Backend: 173 passed, 3 skipped (PostGIS/btree_gist), 1 failed: `test_roles_seed` extensions check (expected: shim skips postgis/btree_gist). ruff clean. Boundaries test passes.
+- Phase 5 gate (`tests/test_avsheshsetu.py`, 4 tests) passes. Mutation check (record only the first farm) made 2 of the 4 fail, as intended.
+- Frontend: tsc clean, vitest 41 passed, vite build ok.
+- Viewed at 360px Marathi: labour provider "My resources" (crew card: "15 मजुरांचा गट", "₹400 / मजूर प्रति दिवस"). Also viewed at 360px Marathi (farmer, 2026-12-10): harvest-completion sheet, residue list (card, no horizontal overflow, buttons 48px), residue trace (both farms with quantities, harvest block, suggested pickup truck), declare-quantity sheet (decimal keyboard, 48px save). The dev server pair does not run Celery beat, so the outbox was drained by hand (`drain_outbox()`) before the batch appeared; in Docker beat drains every 10 s. Found and fixed: language switcher wrapped 'मराठी' onto two lines at ~345px and the Hindi button was 43px wide. NOT yet viewed: attendance sheet, booking sheet 'how many workers' field, the five-tab nav as a screenshot, Hindi. Phase 5 screens gate stays open until those are viewed.
+- One earlier full run of test_avsheshsetu under mutation took 884 s; two reproductions took 23 s and 36 s. Not reproduced; cause unknown.
+
+## Phase 5 gate close-out (2026-12-10, commit 61b7445 + docs and one frontend fix)
+- Backend suite re-run from this commit: 173 passed, 3 skipped (PostGIS/btree_gist), 1 failed: `test_postgis_and_btree_gist_created_by_migration` (shim has only plpgsql; expected; passes only under Docker). Frontend: tsc clean, vitest 41/41, vite build ok.
+- Viewed at 360px, Marathi, farmer: booking sheet for a crew (field "किती मजूर", numeric keyboard, hint "गटात 15 मजूर आहेत", review shows "10 मजूर", ₹9,333.33 for 10 workers over 2 days 8 h; priced by the earlier fractional-day rule, superseded by whole-unit billing on 2026-12-11, see the Billing unit decision); attendance sheet (date + workers present, numeric; saved 8 -> plan card "10 मजूर बुक · 8 व्यक्ती-दिवस नोंदले"); bottom nav (four tabs: मुख्यपृष्ठ, बाजार, शेतकाम, अवशेष; each 86x64 px, single-line labels, no overflow). Schemes joins in Phase 6.
+- Bug found by this pass and fixed: BookingSheet sent `quantity` only for storage, so every crew booking from the UI failed with "quantity required". Now sent for any non-machinery resource.
+- Hindi smoke (nav + plan detail, the densest screen): no wrapped labels, no clipped text, no overflow, all controls >= 44px. Only flags: the visually hidden skip-to-content link and sr-only logo text (not visible, not a layout break). Marathi remains the full-coverage language.
+- Outbox: batch creation verified with a manual drain; automatic drain unverified (VERIFY_ON_DOCKER.md step 10, unrun).
+- Gate status: passed except database-level and Docker-only items (EXCLUDE constraint raw-insert test, PostGIS ordering, automatic outbox drain), which are listed in VERIFY_ON_DOCKER.md.
+
+## Phase 5 follow-ups (2026-12-10/11)
+- Backend: 181 passed, 4 skipped, 0 failed (was 173 passed, 4 skipped incl. 1 failed). New: `tests/test_money.py` (8 tests: money columns NUMERIC(12,2) in models and in information_schema, split rule with remainder to the last part, rounding, crew total 45.83 paid in 15.27 + 15.27 + 15.29 with a fourth 0.01 refused 409). The extension test now skips locally with "requires PostGIS and btree_gist - see VERIFY_ON_DOCKER.md step 2" and asserts on the real PostGIS engine. Skips: PostGIS ordering x2, EXCLUDE (btree_gist), extensions test. ruff clean.
+- Timing caveat: pytest reported 36196 s (10:03:16) for this run; the system date rolled over during it, which points to the machine being suspended, not a hang, but that is unproven. The earlier 884 s outlier may be the same cause.
+- Frontend: tsc clean; vitest 48 passed (7 files). New: `BookingSheet.test.tsx` (crew, storage, machinery bodies; crew/storage refuse to continue without quantity), `ResourceSheet.test.tsx` (machine, storage, crew bodies). Both mutation-checked: restoring the original bug (quantity only for storage) fails the crew test; sending `tonne` for crews fails the resource test.
+- Screenshots saved as PNG: `docs/screenshots/phase5/` (8 files, index in its README): residue list, trace (two views), declare sheet, crew booking sheet, attendance sheet, harvest sheet, Hindi smoke. Gate evidence above (Phase 5 gate close-out) refers to these.
+
+## Money, ledger and billing follow-ups (2026-12-11)
+- Backend, one sitting, single calendar date (start and end timestamps both 2026-12-11; no date rollover this time): 188 passed, 4 skipped, 0 failed. ruff clean. The earlier "181 passed" run is superseded because the date rolled over mid-run. Wall-clock durations from this machine are no longer recorded: they are unreliable.
+- Skips (all environmental, with reasons): PostGIS ordering x2, EXCLUDE needs btree_gist, extensions test (skips on the shim engine only).
+- Frontend: tsc clean; vitest 52 passed (8 files): booking sheet (crew, storage, machinery bodies; quote request body), add-resource sheet (3 kinds), payment sheet (booking and order endpoints), locales (every seeded resource category has a name in every language; mutation-checked).
+- New backend tests (tests/test_money.py, 15): whole-unit billing (56 h crew = 3 days = 12,000.00; 90 min per-hour = 2 h; 25 h per-day = 2 days), quote endpoint equals the charge, crew booking paid in three instalments through the real booking endpoints and closed exactly with a fourth 0.01 refused 409, requester/confirmed-only rules, raw-SQL overpayment refused by the database for a booking and an order, trigger keeps `amount_paid` equal to the rows on update and delete, split rule, NUMERIC(12,2) columns. Mutation check: removing the trigger fails 4 tests.
+- Ledger migration: `core 0005/0006`, `kisanmandi 0003` (copies old payment rows, drops `PaymentRecord`), `khetisadhan 0007`; applied to the dev database without error.
+- Bug found while viewing screens: category `transport_vehicle` showed the raw key `resourceCategories.transport_vehicle` (missing translation in all three languages). Fixed and guarded by a locale test that reads the seed migrations.
+- Viewed at 360 px Marathi (PNG, `docs/screenshots/phase5-followups/`): booking review with the quote, payment sheet on a booking, booking card after an instalment. Not viewed: the Hindi version of these, and an acknowledge button (does not exist in the UI yet).
+- Crew payment status: VERIFIED through the real crew booking path (declare, close exactly, 409 on the fourth, database refuses a bypassing insert). The earlier order-only claim is withdrawn in DECISIONS.md.
+
+## Round 3 follow-ups (2026-12-11)
+- Backend, one sitting, one calendar date: 195 passed, 4 skipped (same four environmental skips), 0 failed. ruff format and check clean. `makemigrations --check --dry-run`: "No changes detected".
+- Frontend: tsc clean; vitest 231 passed (10 files); production build succeeds.
+- Raw-key guard: i18n is strict in test mode (missing key throws, no English fallback; explicit defaultValue still allowed). `routes.i18n.test.tsx` renders every route as every role that can reach it in mr, hi and en (170 cases, with fixtures including one resource per seeded category and bookings with payments) and scans text and placeholder/aria-label/title/alt for key-shaped strings. Key sets: en/hi/mr checked in every direction. Mutation check: deleting `resourceCategories.transport_vehicle` from mr fails 13 tests, including the mr route renders. Limit: sheets that only open on a click are not opened by the route guard (their own component tests cover bodies).
+- Migration proof: schema of a fresh database migrated from zero equals the forward-migrated dev database (3,389-line `pg_dump --schema-only`, empty diff); data-migration test `tests/test_ledger_migration.py` (4 legacy payment rows on 2 orders, one order with none) mutation-checked.
+- Acknowledge endpoint: 5 permission tests; `amount_paid` direct-write guard (core 0007) tested for SQL, ORM update, stale save and non-zero insert.
+- Hindi 360 px smoke of the payment sheet and the booking card with the paid-so-far line: no overflow, controls 48 px (PNGs in `docs/screenshots/phase5-followups/`).
+
+## Round 4 (2026-12-11)
+- Route guard now asserts presence before absence (no render error, no console.error, `<main>` + nav, heading or not-found alert, >= 20 characters). Proven by breaking one route two ways: a thrown error fails its case ("console.error during render"), a route returning null fails ("rendered (almost) no text: expected 0 >= 20"); the restored route passes. React Router's default error page is also rejected.
+- Click-only sheets: all 21 sheet titles are opened in every language by clicking (fresh mount per button label; map-pin forms driven through a stubbed MapView) and each is checked for title, >= 20 characters, no raw key, title equal to the translation of its key. The last test fails if any sheet is unreached (explicit unreached list is empty). Mutation: removing `plans.attendance` from hi fails the 4 roles that reach it. Not covered: submit behaviour (3 sheets have their own body tests, English), typing and validation.
+- Key-set test asserts each language has > 300 keys before comparing. `backend/scripts/verify_fresh_schema.sh` replaces the ad-hoc schema diff and refuses to compare dumps under 3,000 lines or 50 tables (floor proven by forcing the floor above the real size: exits 2, "refusing to compare"). Real run: 3,389 lines, 53 tables, IDENTICAL.
+- `docs/i18n_review.md`: 552 strings per language for Marathi and Hindi, by screen, for Omkar. Quality not judged.
+- Frontend: vitest 260 passed (10 files), tsc clean, build ok. Backend untouched this round (195 passed, 4 skipped on the previous run).
+- Hosted PostGIS run: NOT DONE, blocked on a Supabase sign-in (see BLOCKERS.md). The four skips are unchanged.
+
+## Proven in CI (2026-12-11): the former "still unproven" list
+Evidence: GitHub Actions workflow `db-integrity`, run https://github.com/Omkar-005/AGROVERSE/actions/runs/48781325002, commit "ci: lower the sanity floor to 190", `postgis/postgis:16-3.4` service container (PostgreSQL 16.4, PostGIS 3.4, btree_gist 1.7). Counts are from the junit report in the log.
+- **Full backend suite on real PostGIS: 200 passed, 0 skipped, 0 failed** (`REQUIRE_NO_SKIPS=1`, so a missing capability fails rather than skips; the four former environmental skips are now real assertions). Also in the job: `makemigrations --check`, `ruff format --check`, `ruff check`.
+- **Double-booking EXCLUDE constraint: PROVEN.** `test_raw_sql_insert_of_an_overlapping_confirmed_exclusive_booking_is_rejected_by_postgres` clones a confirmed booking with a plain `INSERT ... SELECT` (no ORM, no service) and PostgreSQL rejects it; the log line: `RAW INSERT REJECTED BY DATABASE: conflicting key value violates exclusion constraint "booking_no_overlap_when_confirmed"`. A control insert with a later interval is accepted.
+- **Mutation check for it (job `exclude-constraint-mutation`):** with the constraint dropped from the test database, both gate tests fail with DID NOT RAISE (`2 failed`), and the job passes only because they fail.
+- **PostGIS ordering (`ST_Distance` / `ST_DWithin`): PROVEN**: both geographic tests pass on PostGIS 3.4.
+- **Automatic outbox drain: PROVEN** (job `outbox-beat`): Celery worker with beat, no manual drain; the event is confirmed pending and no batch exists, then the residue batch appears 9 s after the harvest (interval 10 s). The proof script is grepped in CI to ensure it never calls `drain_outbox`.
+- **Mutation check for it (job `outbox-without-beat-control`):** the same worker without beat; the proof fails ("no residue batch within 35s"), and the job passes only because it does.
+- Two bugs in my own workflow were found by the first runs and fixed: `if cmd | tee` tested tee's status (needed `pipefail`), and a sanity floor set one above the real test count.
+- Local Windows runs are unchanged (195 passed, 4 skipped on the shim; the skips remain on that machine only); CI is the record for these items.
+
+## Known untested (recorded 2026-12-11, mostly CLOSED 2026-12-12)
+- ~~Submit-body tests exist for only three sheets. The other 18 have no submit test.~~ **Closed**
+  by `src/routes/sheets.submit.test.tsx`: 21 of 22 sheets now have their untouched-submit
+  behaviour pinned. See the round 5 entry below.
+- **Still open:** what happens AFTER a successful submit (toast, list refresh, the sheet closing)
+  beyond the three sheets with their own component tests.
+- **Still open:** typing into a field and the validation message that appears. The new file proves
+  a form refuses an empty submit; it does not read the message the farmer is shown.
+- **Still open:** `equipment.availability`'s submit path, recorded with its reason in
+  `NOT_REACHABLE_HERE` in that file.
+- **Still open:** Hindi/Marathi layout of sheets other than those captured at 360 px.
+
+## Phase 6 round 1 (2026-12-11): yojanamitra eligibility engine
+Written on branch `phase-6`. Run locally against **real PostgreSQL 16.16 with PostGIS 3.4.2 and
+btree_gist 1.7** (a Linux workspace, not the Windows machine), so the four former environmental
+skips are real assertions here as they are in CI.
+
+- **Backend: 239 passed, 0 skipped, 0 failed** (200 before this phase, 39 new in
+  `tests/test_yojanamitra.py`). `makemigrations --check --dry-run`: no changes. `ruff check` and
+  `ruff format --check`: clean.
+- **Frontend: 266 passed** (10 files), `tsc --noEmit` clean, `vite build` succeeds. The route guard
+  now covers `/schemes` and `/schemes/pm_kisan` for every role that can reach them, in all three
+  languages, and the declarations sheet is in the click-through list (`schemes.questionsTitle`).
+- **Locale coverage is derived from Python, not hand-listed**: new tests read `questions.py` and
+  `seed_schemes.py` and require every question (5 strings each), every scheme name/summary/apply
+  key, and every benefit, document and unknown key, in all three languages.
+- **Mutation checks, all killed:**
+  - treating UNKNOWN as a pass (removing the MORE_INFO_NEEDED branch): 6 tests fail;
+  - collapsing Group D / MTS into the disqualifying answer: 1 test fails;
+  - letting the size rule fall back to owned area: 2 tests fail;
+  - removing the family wording from one Marathi question: the family-scope locale test fails.
+- **360 px Marathi check: DONE** for the three new screens, in a real Chrome against the production
+  build. `scrollWidth` 360 on all three (no horizontal overflow), every interactive element at
+  least 44 px tall, no console or page errors. PNGs and the measurement method are in
+  `docs/screenshots/phase6/`. The five-tab nav fits with one-line Marathi labels.
+
+### Not done in this round
+- **Hindi smoke pass for the new screens.** Only Marathi was viewed at 360 px; the key-set and
+  route-guard tests cover Hindi strings, but no Hindi screenshot exists.
+- **Translation quality.** The 170 new strings per language were written, not reviewed by a native
+  speaker. They are in `docs/i18n_review.md`'s successor scope; Omkar reviews.
+- **The known-untested list above is unchanged** (submit behaviour, typing, validation).
+- **Open design question**, recorded in `docs/screenshots/phase6/README.md`: each rule line shows
+  its source clause as untranslated English, and a Marathi card can carry five of them.
+
+## Phase 6 round 2 (2026-12-11): the binding display spec, and the bundle budget
+
+Round 1 built the engine but shipped an ungrouped list. `docs/DECISIONS.md` "Phase 6 spec: scheme
+recommendations (user directive, binding)" asks for three ordered groups with counts, sorting by
+published benefit value then deadline, the numeric gap on a failure, a deep link to the field that
+is missing, and a coverage line. That is now implemented.
+
+- **Backend: 246 passed, 0 skipped, 0 failed** (7 new). `ruff` clean, `makemigrations --check`
+  reports no changes.
+- **Frontend: 270 passed**, `tsc` clean, build succeeds.
+- **Every scheme is returned, grouped and ordered by the server**, so the screen cannot invent an
+  order: group, then published benefit value (nulls last), then deadline (nulls last), then name.
+  Tested that the groups are contiguous and in order and that a scheme with no published value
+  never sorts above one with a value.
+- **Coverage line** is counted from what is seeded and dated from the most recent source actually
+  read, never from today; a test asserts both and that the myScheme link is present.
+- **A farmer who has answered nothing has zero schemes in the eligible group** - a regression test
+  for the worst possible failure of this screen.
+
+### Bundle budget (CLAUDE.md requires this after every phase; round 1 skipped it)
+Measured on the production build, gzip, which is what is transferred.
+
+| Screen | JS + CSS | Budget |
+|---|---|---|
+| First load (index js + css) | 197 KB | 300 KB |
+| Schemes list | 198 KB | 300 KB |
+| Scheme detail | 199 KB | 300 KB |
+| Any screen with the map | 242 KB | 300 KB |
+
+Fonts: 152 KB total (Mukta Devanagari 400/600 = 126 KB, Latin 400/600 = 27 KB), against the 200 KB
+first-load budget. Within budget, but `index-*.js` at 191 KB gzip is 97% of the non-map budget on
+its own: the next sizeable dependency will not fit, and the chunk should be split before one is
+added.
+
+### 360 px verified in BOTH languages this round
+Real Chrome, production build, `scrollWidth` exactly 360 and every interactive element >= 44 px on
+all six captures, no console or page errors. Marathi and Hindi. See
+`docs/screenshots/phase6/README.md`, including the two defects the captures found (plural forms,
+untranslated state name) which the test suite had not.
+
+### Still open
+- Translation quality: 190 strings per language written by me, not reviewed by a native speaker.
+- "Recompute on profile change and notify when an edit opens new schemes" from the binding spec is
+  NOT built. The list recomputes on every load, but nothing notifies a farmer that an edit made
+  them eligible for something new. This is the one part of that spec still outstanding.
+- The known-untested list from round 1 is unchanged.
+
+## Phase 6 round 3 (2026-12-11): the change notice, and the field it depends on
+
+The last outstanding line of the binding spec - "recompute on profile change; notify when an edit
+opens new schemes" - is built, and so is the field the size rules have been asking for.
+
+- **Backend: 255 passed, 0 skipped, 0 failed** (9 new). `ruff` clean, no migration drift.
+- **Frontend: 270 passed**, `tsc` clean, build succeeds.
+- **How the notice works.** `SchemeEligibilitySnapshot` stores what the farmer last came out
+  eligible for, because recomputing tells you the state now, not that it changed. A refresh
+  compares, writes a `core.Notification` for schemes that just opened, and the list screen shows a
+  banner naming them. Dismissing marks the notification read on the server, so it stays dismissed
+  on another device and survives a reload.
+- **The first refresh notifies nothing** - everything is new then, and a notice saying so is noise.
+  Losing eligibility does not notify either; that belongs on the scheme, not in a banner.
+  Mutation-checked both ways: notifying on the first run fails 5 tests, notifying on a loss fails 1.
+- **core does not call into a module.** A profile edit emits `farmer.profile_updated` on the
+  coordination outbox and `yojanamitra.handlers` consumes it - the project's own cross-module
+  route. Tested end to end: the PATCH writes the event, the handler rebuilds the snapshot, and a
+  profile deleted before the drain does not raise.
+- **`operational_area` is now editable** on the profile, with its own unit, validated as a pair.
+  Until this round the size rules asked for a figure no screen could supply and the list's deep
+  link led to a page without the field. Tested through the API, including that an area without a
+  unit is refused.
+
+### 360 px, both languages, six captures
+`scrollWidth` 360 and every interactive element >= 44 px on all of them, no console or page errors:
+the grouped list, the list with the not-eligible group expanded, and the profile with the new
+field, in Marathi and Hindi, plus the Marathi detail screen and declarations sheet.
+
+### What is still not done
+- **Translation quality.** ~200 strings per language written by me, not reviewed by a native
+  speaker. This is the one task on the project nobody else can do.
+- The round 1 known-untested list (submit behaviour, typing, validation messages) is unchanged.
+- `index-*.js` is at 191 KB gzip, 97% of the non-map budget. Split it before adding a dependency.
+
+## Phase 6 round 4 (2026-12-11): the entry chunk split, and a budget that fails the build
+
+Round 3 recorded that `index-*.js` was 191 KB gzip, 97% of the 300 KB per-screen budget, and that
+the next dependency would not fit. Measured where that went, by building each package into its own
+chunk: react-dom 41 KB, zod 23 KB, i18next 17 KB, router 23 KB, react-hook-form 13 KB, tanstack
+11 KB, app code 52 KB.
+
+**zod and react-hook-form are 36 KB between them and are used only on screens with a form.** They
+were in the entry chunk because several lazy routes share them, so rollup hoisted them to the
+common chunk and every read-only screen paid for them. Split into `vendor-forms`, they now load
+with the first form the farmer opens.
+
+| Screen | Before | After | Budget |
+|---|---|---|---|
+| Read-only (scheme list, residue list, plans) | 197 KB | **163 KB** | 300 KB |
+| With a form | 197 KB | 200 KB | 300 KB |
+| With the map | 242 KB | 207 KB | 300 KB |
+| A form and the map | 242 KB | 245 KB | 300 KB |
+| Fonts, first load | 152 KB | 152 KB | 200 KB |
+
+Headroom on the common case goes from 3 KB to 137 KB.
+
+- **`npm run budget` now fails the build**, and it runs in CI in a new `frontend` job alongside
+  typecheck, tests and build. It checks the chunks it expects are present and the build is not
+  truncated BEFORE it checks any limit, because a budget check that finds no files passes
+  trivially. Both paths proven by breaking them: a budget lowered below the real size exits 1, a
+  missing chunk exits 2 with the chunk named.
+- The CI frontend job also fails if fewer than 260 tests collect, the same guard the backend job
+  has.
+- Verified after the split: 270 frontend tests pass, `tsc` clean, and the five Marathi captures
+  re-taken in a real Chrome render with no console or page errors.
+
+## Phase 6 round 5 (2026-12-12): what every sheet does when submitted untouched
+
+`routes.i18n.test.tsx` opens all 22 sheets and checks their strings; it never pressed their submit.
+`sheets.submit.test.tsx` does, for every role that can reach each route, and judges the result
+against a declared outcome. Three outcomes, and declaring one is a decision the author has to
+make - a sheet that opens but is not declared fails the file.
+
+| Outcome | Sheets | Meaning |
+|---|---|---|
+| `blocked` | 17 | the form refused; no mutating request left the app |
+| `confirms` | 2 | nothing to fill in (delete a farm, buy a lot), so submitting IS the action |
+| `prefilled` | 4 | opens holding valid values, so one tap is deliberate, not an accident |
+
+The `prefilled` four were a finding, not an assumption. Running the file the first time showed
+`payments.record`, `offers.counter`, `plans.attach` and `listings.placeOrder` all sending a real
+body on an untouched submit - each because the sheet opens holding sensible values (the amount
+still owed, the offer's own terms, the only booking there is, a quantity of one). That is good
+behaviour for a farmer in a field, and it is now pinned as deliberate rather than left ambiguous.
+`payments.record` recording the full outstanding amount on one tap is safe only because the
+overpayment CHECK constraint sits underneath it.
+
+- **Frontend: 284 passed** (270 before, 14 new), `tsc` clean.
+- Presence before absence throughout: the route must render buttons, the sheet must open with a
+  title that is declared, show real text, and expose a submit control, before any verdict.
+- Mutation-checked both directions: declaring a blocked sheet as a confirm fails with "nothing was
+  sent"; declaring a prefilled sheet as blocked fails with the body it actually sent.
+- This file takes ~80 s of the suite's ~126 s, because every button that opens no sheet still
+  waits to find out. That is the price of covering all of them and it is recorded here so nobody
+  wonders later.
+
+## Production readiness (2026-12-12)
+
+The build was feature-complete and tested; it was not deployable. This closes that, and
+`docs/DEPLOYMENT.md` is the runbook. What changed and what is proven:
+
+### Rate limiting, which was missing entirely
+`core/otp.py` already capped codes per PHONE per hour and wrong attempts per challenge. Nothing
+capped a single SOURCE, so one caller could walk a list of numbers, one request each, and never
+trip a limit. Per-source scopes now sit on the three unauthenticated endpoints: `otp_request`
+5/min, `otp_verify` 10/min, `anon` 60/min, `user` 600/min, all configurable.
+
+`tests/test_throttling.py` (8 tests) proves them, and proving them was the hard part:
+`SimpleRateThrottle.THROTTLE_RATES` is bound to the rates dict at import, so `override_settings`
+plus `api_settings.reload()` leaves the throttle using the rates the process started with - the
+test passes while exercising nothing. Three rewrites of this file passed for that reason before
+the cause was found. Every test now asserts the override reached the throttle before trusting any
+429, and each uses its own source address so no test inherits another's tally.
+
+### Settings that refuse to start rather than start insecurely
+`config/settings/prod.py` raises on a short or default secret key, a missing or wildcard
+`DJANGO_ALLOWED_HOSTS`, and a `CACHE_URL` still pointing at the per-process cache - that last one
+because throttle tallies live in the cache, so a per-process cache gives every gunicorn worker
+its own count and multiplies every rate limit by the worker count. HSTS, SSL redirect, secure
+cookies, referrer policy and `X-Frame-Options: DENY` are set; `check --deploy` now reports no
+`security.*` warning at all, where it previously reported three.
+
+### A health endpoint that means something
+`/api/v1/healthz/` touches the database and the cache and returns 503 if either fails, rather
+than returning 200 because the process is up. Unauthenticated and explicitly unthrottled, because
+a balancer polls it every few seconds and has no credentials.
+
+### Deployable artefacts
+Multi-stage Dockerfiles with a `prod` target: non-root user, static files collected at build
+time, no build toolchain in the running image, gunicorn with worker recycling. The frontend prod
+image builds the SPA and hands it to nginx, which also proxies `/api` so there is no CORS to get
+wrong. `docker-compose.prod.yml` mounts no source, publishes only nginx, gives every secret a
+required-with-no-default, and splits worker and beat into separate containers with beat pinned to
+one replica.
+
+### Two real schema defects found on the way
+The OpenAPI schema had two different components both called `PaymentDeclare`, one silently
+winning, and two endpoints generating the same `operationId`. Both fixed.
+
+### Proven in CI, not asserted
+A new `production` job: the three bad configurations above must each FAIL to start (and the job
+fails if any is accepted), `check --deploy` must emit no `security.*` line, both production
+images must build, and the real stack must come up and serve a healthy `/healthz`, serve the SPA,
+fall back to it for client-side routes, and seed the scheme registry against a live database.
+
+- **Backend: 269 passed, 0 skipped, 0 failed** (255 before, 14 new). `ruff` clean, no drift.
+- **Frontend: 284 passed**, `tsc` clean.
+
+### The bug CI found by booting the stack
+The first run of the `production` job failed, and the reason was worth the job on its own:
+`SECURE_SSL_REDIRECT` was returning **301 to the container's own health check**, which probes
+over plain HTTP from inside the network. The backend would have been marked unhealthy for ever
+behind any load balancer and never received a single request - while being perfectly fine. Fixed
+with `SECURE_REDIRECT_EXEMPT` for the health path only, and pinned by a test that also checks
+nothing else is exempt, since an exemption matching the whole site would satisfy a naive test
+while disabling the redirect entirely.
+
+Those settings tests run in a **fresh subprocess**, not by reloading the module: `CACHES` is
+built in `base` from `CACHE_URL` at import time and `from .base import *` re-binds from the
+module already in `sys.modules`, so an in-process reload leaves prod looking at the cache the
+test process started with. Two versions of that test failed for that reason while the rule under
+test was correct.
+
+### Still not production-ready, and no amount of code fixes it
+Listed in full at the end of `docs/DEPLOYMENT.md`: no SMS provider is wired (codes go to the
+log), the Marathi and Hindi are unreviewed by a native speaker, there has been no penetration
+test and no load test, no pilot has run, scheme data goes stale and must be re-read each season,
+and nothing is backed up until someone sets up the job.
+
+## Phase 7 (2026-12-15): defects D1-D5 from the project handbook
+
+Found while writing the handbook and each checked against the code before fixing.
+
+| ID | Defect | Fix | Proof |
+|----|--------|-----|-------|
+| D1 | A scheme with status `unknown` (MahaDBT) appeared in results, against DECISIONS.md | `schemes_queryset` returns only `active` schemes not past `recheck_before`; coverage, groups and detail all use it | `test_unknown_closed_and_stale_schemes_are_hidden_everywhere` (shows something first, then hides closed, stale and unknown); central-only coverage wording added in en/mr/hi |
+| D2 | Idempotency on 5 endpoints only; none in kisanmandi | `@idempotent` on every kisanmandi POST (creates and named actions) and on document create; the client keeps one key per intent (path + payload) for `/market/` mutations, through failures and 401 retries, and drops it on success | `tests/test_kisanmandi_idempotency.py` (5), `tests/test_documents.py` replay, `lib/api.test.ts` (4; fails 3 of 4 when the feature is switched off) |
+| D3 | 12 server error codes untranslated | Added to `apiErrors` in en/mr/hi | `tests/test_error_codes_translated.py` scans every raise site (floor of 40 codes first) and fails if any code lacks en, mr or hi; it failed before the fix |
+| D4 | DRF field-validation messages reached the screen in English | `core/exceptions.py` adds a parallel `_codes` map; the client translates 16 safe codes via `serverValidation.*`, keeps the specific English sentence for `invalid` | `tests/test_validation_codes.py`, `lib/errors.test.ts` |
+| D5 | No upload UI, no camera capture, no compression | `FilePicker` (camera via `capture`, or chooser), `lib/image.ts` (JPEG search to <300 KB), `PhotoSheet` on listings, `/documents` page for farmers; `api()` sends multipart | `lib/image.test.ts` (3), `features/market/uploads.test.tsx` (4), routes and sheets harnesses extended |
+
+**Backend 280 passed, 0 skipped. Frontend 301 passed.** `ruff` and `tsc` clean.
+
+### Bundle (gzip, as transferred), after the upload screens
+read-only 123.1 KB, form 160.4 KB, map 167.7 KB, form + map 205.0 KB, fonts first load 152.3 KB. All within budget (300 / 200).
+
+### Screens x width x language (viewed, not only measured)
+| Screen | 360 mr | 360 hi | scrollWidth | targets under 44px |
+|--------|--------|--------|-------------|--------------------|
+| Documents (`/documents`) | `docs/screenshots/phase7/documents-360-mr.png` | `documents-360-hi.png` | 360 | none |
+| Listing photo sheet (`/listings`, Photos) | `listing-photos-sheet-360-mr.png` | `listing-photos-sheet-360-hi.png` | 360 | none |
+
+Not verified: a real phone camera (the `capture` attribute opens the camera only on a device),
+and the canvas compression path in a browser (unit-tested through an injected encoder; the
+`createImageBitmap` + `toBlob` wrapper has no test). The new Marathi and Hindi strings (12 error
+messages, `serverValidation.*`, `files.*`, `photos.*`, `documents.*`, `schemes.coverageCentralOnly`)
+have not been read by a native speaker.
+
+## Phase 8 (production stack): what is and is not verified
+
+| Item | Result |
+|---|---|
+| `docker compose -f docker-compose.prod.yml up`, `docker compose ps`, healthz through nginx, SPA index, `/api/` proxy, worker, beat, outbox drain | **RUN 2026-12-16** on Windows with Docker Desktop (Docker 29.10.1). All six containers healthy (db, valkey, backend, worker, beat, web); healthz `ok` through nginx; SPA index served; `/api/` proxied; worker received and finished `drain_outbox` every 10 s from beat (automatic outbox drain proven). Needed five fixes first (commits 243dd0b, c87f3e9, 98ba672, a9587bc, 8613ee1, 3a6edbe): beat could not write its schedule file; worker and beat health checks were wrong (exec form `$HOSTNAME`; no `pgrep`); `DJANGO_SECURE_SSL_REDIRECT` never reached the container and nginx overwrote `X-Forwarded-Proto`; `/app/private_media` was root-owned so every photo and document upload returned 500; `/media/` fell through to the SPA shell. |
+| `scripts/smoke_prod.py` / `make smoke` | **RUN 2026-12-16 against the prod compose stack: 28/28 steps passed** (otp, register farmer and buyer, listing, photo upload and signed URL, tampered token 403, offer, order, confirm, payment, idempotent replay, document upload and signed URL, no-token 403, `/media/` 404, buyer cannot read the farmer's document, schemes list with `mahadbt_mechanization` absent). Not covered: the admin-read AuditLog row (needs an admin login, do by hand) and the machinery double-booking 409. |
+| Self-service registration of `industrial_buyer` withdrawn (migration `core/0009`) | Test updated (`test_cannot_self_register_privileged_roles[industrial_buyer]`, `test_roles_endpoint_lists_only_self_service_roles`). See the run below for whether it executed here. |
+| `Pillow==12.3.0` added to `requirements.txt` | Found missing while reading the photo upload path. Image build with it ran 2026-12-16 and the photo upload step of the smoke test passed. No backend test uploads a listing photo. |
+
+### Run on 2026-12-15 (Windows, no Docker, no GDAL/PostGIS)
+| Check | Result |
+|---|---|
+| Backend `pytest` | **NOT RUN.** `django.contrib.gis` cannot load GDAL here (`ImproperlyConfigured: Could not find the GDAL library`) and the old shim is not in the repo. The count of 280 quoted before this change is therefore not re-confirmed. The new migration `0009` and the edited tests are unexecuted here; CI on push is their first real run. |
+| Backend `ruff check backend` | clean ("All checks passed!"); `ruff format --check backend` clean after formatting `tests/test_auth.py` |
+| Frontend `tsc --noEmit` | clean |
+| Frontend `vitest run` | 15 files, **301 tests passed**, but the run also reports **357 unhandled errors** (React Router error boundary: `TypeError: Cannot read properties of undefined (reading 'find')` x16 in the log head, and jsdom `window.open` not implemented). No frontend file was changed by this work, so these predate it, but they were not investigated and the run is not clean. |
+| Frontend `vite build` | OK |
+| `npm run budget` | within budget: read-only 123.1 KB, form 160.4, map 167.7, form+map 205.0 (of 300); fonts first load 152.3 KB (of 200). The script crashed on Windows (`C:\C:\...`); fixed with `fileURLToPath`. |
+| `scripts/export_i18n_review.py` | regenerated: 810 strings per language; the file is byte-identical to the committed one |
+
+## Phase 8: username + PIN sign-in (2026-12-17)
+Backend: 330 passed (38 new in `tests/test_pin_login.py`), ruff clean. Guards proven by breaking them: lockout threshold disabled (lock test failed), error body made to differ for unknown user (identical-body test failed), PIN written to a log (no-leak test failed). Frontend: `tsc` clean, vitest 309 passed (5 new in `PinLogin.test.tsx`; the no-phone-field guard was proven by adding a phone field, which failed it), `vite build` OK. Bundle (gzip): form screen 207.2 KB / 300 KB, form + map 251.8 KB, fonts first load 152.3 KB / 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Sign in (username + PIN, lock message) | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/login_mr_360.png` |
+| Create account (username, PIN, confirm) | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/register_mr_360.png` |
+| Forgot PIN | viewed, scrollWidth 360 | mr | `docs/screenshots/phase8/forgot-pin_mr_360.png` |
+
+Not verified: hi and desktop widths of these screens; the screenshots use a production build served by `vite preview` with the API mocked in the browser (real backend behaviour is covered by the pytest suite, not by these images); a real-phone run; Marathi/Hindi wording has not been reviewed by a native speaker; `scripts/smoke_prod.py` was edited but not run against a live stack; the demo sign-in card on the login screen is not built (the backend endpoint exists, off by default).
+
+## Phase 8 revision: no phone, no SMS (2026-12-18)
+The phone number and SMS code were removed from sign-up and sign-in at the user's request (code-style SMS from the gateway SIM was not delivered to other numbers). Sign-up is name, role, username, PIN; a platform admin resets a forgotten PIN. Supersedes the OTP rows above.
+
+Backend: see the run recorded in the commit message; ruff clean. Frontend: `tsc` clean, vitest all passing, `vite build` OK. Bundle (gzip): form screen 206.6 KB / 300 KB, form + map 251.2 KB, fonts first load 152.3 KB / 200 KB. Guards proven by breaking them: no-phone-field (a phone label added to Register made the test fail); earlier, lockout, identical errors and PIN-in-logs.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Create account (name, role, username, PIN x2) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/register_mr_360.png` |
+| Sign in (error shown) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/login_mr_360.png` |
+| Admin PIN reset (temporary PIN shown) | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/admin-pin-reset_mr_360.png` |
+
+Not verified: hi and desktop widths of these screens; these screenshots are a production build with the API mocked in the browser (real behaviour is covered by pytest); the forced "choose your own PIN" screen was not photographed; `scripts/smoke_prod.py` was edited but not run against a live stack; no real-phone run; Marathi/Hindi wording not reviewed by a native speaker; `create_app_admin` was not run in a real container.
+
+## Phase 8 addition: place search and "use my location" on every map-pick step (2026-12-18)
+Frontend: `tsc` clean; vitest 322 passed (8 new in `components/MapSearch.test.tsx`: request goes to Nominatim restricted to India, nothing is picked until a result is tapped, empty search sends no request, no-result and server-failure messages, GPS success, GPS refused). Guard proven by breaking it: with both empty-search checks removed the "no request for an empty search" test fails. Bundle (gzip): form screen 160.5, map screen 169.1, form + map 206.4 of 300 KB; fonts first load 152.3 of 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Farm map step with search results | viewed, scrollWidth 360, search box, search button, GPS button and results all 48px | mr | `docs/screenshots/phase8/map-search_mr_360.png` |
+
+Not verified: a real search against the live Nominatim server (the screenshot answers it from a stub); a real GPS fix on a phone; map tiles are blocked in the sandbox so the map area is blank in the screenshot; the Leaflet attribution links stay 15px tall (library element, unchanged); hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker.
+
+## Phase 8: profile-fed scheme matching (2026-12-19)
+- ruff: All checks passed. Backend: 329 tests, 328 passed in the container; the 1 failure (`test_error_codes_translated`) is only because the container does not mount `../frontend`; re-run with the frontend mounted: 2 passed. New: `tests/test_scheme_profile_match.py`, 21 passed (each fact flips a scheme result both ways; presence guard proven by `test_presence_guard_fails_when_the_result_is_empty`).
+- Frontend: `tsc --noEmit` clean; vitest 329 passed (20 files), including `ProfileMatching.test.tsx`.
+- Bundle (gzip): read-only screen 123.2/300 KB, form screen 160.5/300, map 169.1/300, form+map 206.4/300, fonts 152.3/200 KB.
+- **360px Marathi screens: NOT YET VIEWED.** They need the rebuilt stack and a signed-in session; to be viewed in Chrome with the demo accounts and saved under `docs/screenshots/phase8/`. Phase gate is open until then.
+
+## Phase 8 addition: "Try a demo account" dropdown on sign-in (2026-12-19)
+Shown only when the server answers `GET /auth/demo-accounts/` (404 unless `DEMO_LOGIN_ENABLED`); renders nothing otherwise. Lists the usable demo accounts by role and name, hides roles that have no screens (industrial buyer, scheme admin), and fills the username and the shared demo PIN; the person still presses Sign in. Frontend: `tsc` clean, vitest 331 passed, exit code 0 (checked by exit code, not only by the summary line). A latent test fault was found and fixed on the way: `AdminPin.test.tsx` faked the change-PIN answer as `{}`, which crashed the redirect and printed an unhandled error that a pass-count filter hid; the real endpoint returns the full user. Guard proven by breaking it: with the role filter removed, the "hides roles with no screens" test fails. Bundle gzip: form screen 160.5 of 300 KB, fonts 152.3 of 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Sign in with the demo picker, farmer chosen | viewed, scrollWidth 360, no control under 44px | mr | `docs/screenshots/phase8/login-demo-picker_mr_360.png` |
+
+Not verified: against the live server (the screenshot answers the demo list from a stub); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker.
+
+## Phase 8 change: one Schemes page with search (2026-12-19)
+Frontend: `tsc` clean; vitest 331 passed, exit code 0 (old panel tests replaced by 7 in `features/schemes/SchemesSearch.test.tsx`: flat list sorted by usefulness, search by name and by summary in the language on screen, no-match message and recovery, distinct-question count, hidden when all answered, Marathi with no raw keys). Guard proven by breaking it: with the sort removed the ordering test fails. Home and Profile no longer render a schemes panel (confirmed on a 360px load of Home: no panel). Bundle gzip: form screen 160.5 of 300 KB, fonts 152.3 of 200 KB.
+
+| Screen | 360px | Language | Evidence |
+|---|---|---|---|
+| Schemes page: search, questions card, flat list | viewed, scrollWidth 360, controls 44px or more after the directory link fix | mr | `docs/screenshots/phase8/schemes-search_mr_360.png` |
+| Schemes page with a search typed | viewed | mr | `docs/screenshots/phase8/schemes-search-filtered_mr_360.png` |
+
+Not verified: against the live server (API stubbed in the screenshot); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker; the scheme detail page's question flow was not re-walked.
+
+## Phase 8 fixes from the farmer walkthrough: D-06 and D-08 (2026-12-20)
+- **D-06** (primary action out of thumb reach): the main "add" button on Farms and on Requirements now floats above the bottom tabs on phones (`PageHeader thumbAction`), and stays beside the title on desktop. Measured at 360px Marathi on Farms: button 48px tall, top at 656 and bottom at 704 of a 780px screen, just above the tabs. Evidence: `docs/screenshots/phase8/farms-thumb-action_mr_360.png`. Other pages' create buttons that sit in the top-right are not yet moved.
+- **D-08** (PM-KUSUM "a few answers are still missing" with nothing to answer): when a scheme is undecided only because the decision is the State agency's, the label now reads "Decided by the State agency, not by your answers". Schemes with an answerable question keep the old label. Guard proven by breaking it: with the check forced off the new test fails.
+- **D-07** (a place name in the farm search box after a reload): not reproduced here. The search box is plain page state and the farm form keeps no draft, so the app writes no place name to local storage. Most likely the browser's own form restore on reload. To settle it: after the reload, list the localStorage keys of localhost:8080 and look for any value holding a place name.
+Frontend: `tsc` clean, vitest 334 passed, exit code 0; bundle gzip fonts 152.3 of 200 KB.
