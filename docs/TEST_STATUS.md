@@ -1482,3 +1482,12 @@ D-43 (new): the PM-KISAN and PMFBY pages do not tell the farmer that nobody has 
 | Order timeline times in Marathi read "10:04 AM" (English AM/PM) | defect | D-45 | buyer-order-tracking-dispatched-mr_360_walkthrough.jpg |
 D-44: the disabled Send offer button gives no reason when the quantity is above what is left.
 D-45: times use English AM/PM in Marathi and Hindi (same family as D-32).
+
+### Walkthrough pass: document link, lockout (flows 9 and 10)
+| Step | Result | Defect | Screenshot |
+|---|---|---|---|
+| Flow 9: View on a document gives a signed link; opened with no sign-in at all: 200 for its 120 s; the same link after sign-out: 200 while fresh; after 120 s: 403; tampered token: 403; link without a token: 403 | pass as designed (the token is the credential, it does not depend on the session, so a copied link works for 2 minutes even after sign-out) | – | – |
+| Flow 10: five wrong PINs typed by the owner on `demo_fpo_1` (the username was left filled from the picker; the planned spare account `demo_farmer_90` was untouched). Server log: 401, 401, 401, 401, then 429 on the fifth. Screen says "try again in 15 minutes, or have the PIN reset" in Marathi. Lock set for exactly 15 minutes | pass | – | signin-locked-after-five-wrong-pins-mr_360_walkthrough.jpg |
+| Correct demo PIN while locked | refused, 429 (server log), still on sign-in screen | – | – |
+| Lock cleared on `demo_fpo_1` through the database afterwards | done | – | – |
+| PIN box takes letters (inputmode, pattern and maxLength are hints only; only the submit check of exactly six digits rejects them) | defect | D-46 | – |
