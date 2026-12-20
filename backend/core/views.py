@@ -194,6 +194,7 @@ class ResetPinView(APIView):
                 or target.is_staff
                 or target.is_superuser
                 or target.pk == request.user.pk
+                or (request.user.is_demo_data and not target.is_demo_data)
             ):
                 return _coded("user_not_found", "No account can be reset with that username.", 404)
             temporary = pin.temporary_pin()
@@ -538,6 +539,9 @@ class DocumentViewSet(
     def signed_url(self, request, pk=None):
         doc = self.get_object()
         if access.is_admin(request.user):
+            if request.user.is_demo_data and not doc.owner.user.is_demo_data:
+                # A demo admin signs in with the shared demo PIN, so it never reaches real people.
+                raise PermissionDenied("A demo admin can only open demo documents.")
             reason = request.query_params.get("reason", "")
             if reason not in dict(AuditLog.REASONS):
                 raise ValidationError({"reason": "A valid reason code is required."})

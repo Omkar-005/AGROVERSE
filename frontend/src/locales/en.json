@@ -75,7 +75,7 @@
     "forgotPinHelp": "Forgot your PIN? Ask an administrator to reset it for you.",
     "changePinTitle": "Choose your own PIN",
     "changePinIntro": "An administrator gave you a temporary PIN. Choose a new 6 digit PIN that only you know.",
-    "demoPick": "Try a demo account",
+    "demoPick": "Try a demo account (Just for evaluation)",
     "demoChoose": "Choose an account",
     "demoNote": "For evaluators. Fills in the username and the demo PIN; then press Sign in."
   },

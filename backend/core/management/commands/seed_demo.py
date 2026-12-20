@@ -41,6 +41,7 @@ PHONE_BASE = {
     "industrial_buyer": 9300000000,
     "machinery_provider": 9400000000,
     "labour_provider": 9500000000,
+    "platform_admin": 9600000000,
 }
 LABELS = {
     "farmer": "Demo Farmer",
@@ -49,6 +50,7 @@ LABELS = {
     "industrial_buyer": "Demo Industrial Buyer",
     "machinery_provider": "Demo Machinery Provider",
     "labour_provider": "Demo Labour Group",
+    "platform_admin": "Demo Platform Admin",
 }
 # Short role names so "demo_<role>_<n>" stays within the 20 character username limit.
 USERNAME_ROLE = {
@@ -58,6 +60,7 @@ USERNAME_ROLE = {
     "industrial_buyer": "industry",
     "machinery_provider": "machine",
     "labour_provider": "labour",
+    "platform_admin": "admin",
 }
 COUNTS = {
     "farmer": 100,
@@ -66,6 +69,7 @@ COUNTS = {
     "industrial_buyer": 2,
     "machinery_provider": 5,
     "labour_provider": 4,
+    "platform_admin": 1,
 }
 
 

@@ -332,3 +332,8 @@ Confirm, dispatch, advance received, record a payment sit in one fixed bar above
 
 ## Smoke-test listings (phase 8)
 `scripts/smoke_prod.py` now closes its listing through the app's close action and runs `manage.py close_smoke_listings` (close plus `is_demo_data=True`) in a `finally`, whether or not a step failed. It finds them by the description "smoke test listing" or a farmer named "Smoke ...". The command is idempotent. A client cannot mark data as demo, so that half is a management command; if docker is not available the script prints the exact command and exits 2.
+
+## Demo platform admin and "Just for evaluation" (phase 8, owner request)
+- The sign-in dropdown never lists staff accounts, and the real `admin` has a real PIN, so it is not added. Instead `seed_demo` creates `demo_admin_1` (role platform_admin, `is_demo_data=True`, not staff), which uses the shared demo PIN like every demo account and appears in the dropdown while `DEMO_LOGIN_ENABLED` is on.
+- Because that PIN is shared, a demo admin is confined to demo people: a PIN reset of a real account answers 404 and opening a real farmer's document answers 403 (nothing audited, nothing notified). Residual: a demo admin can still list data that any admin role sees; it cannot change or open real people's PINs or documents.
+- The label now reads "Try a demo account (Just for evaluation)", translated for mr and hi.

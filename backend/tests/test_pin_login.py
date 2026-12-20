@@ -308,3 +308,39 @@ def test_staff_demo_users_are_never_listed_or_accepted(client):
 def test_pin_problem_accepts_a_good_pin_and_username_problem_accepts_a_good_name():
     assert pinmod.pin_problem("482915", "+919876543210") is None
     assert pinmod.username_problem("asha_k") is None
+
+
+# ---- the demo platform admin ---------------------------------------------------------------
+
+
+@override_settings(DEMO_LOGIN_ENABLED=True, DEMO_LOGIN_PIN="246810")
+def test_a_demo_admin_is_listed_and_signs_in_but_reaches_only_demo_people(client):
+    demo_admin = make_demo("platform_admin", 1)
+    demo_target = make_demo("farmer", 1)
+    real_target = UserFactory(role_code="farmer", username="real_farmer")
+    listing = client.get("/api/v1/auth/demo-accounts/")
+    assert listing.status_code == 200
+    assert listing.data["accounts"], "nothing was listed, so the checks below would prove nothing"
+    assert demo_admin.username in {a["username"] for a in listing.data["accounts"]}
+    assert sign_in(client, demo_admin.username, "246810").status_code == 200
+    c = client_for(demo_admin)
+    # a demo person can be reset, a real person cannot
+    assert c.post(RESET, {"username": demo_target.username}, format="json").status_code == 200
+    refused = c.post(RESET, {"username": real_target.username}, format="json")
+    assert refused.status_code == 404
+    real_target.refresh_from_db()
+    assert real_target.must_change_pin is False
+    assert AuditLog.objects.filter(action="pin.reset").count() == 1
+
+
+@override_settings(DEMO_LOGIN_ENABLED=True)
+def test_a_demo_admin_cannot_open_a_real_farmers_document(farmer_a):
+    from .test_documents import upload
+
+    doc_id = upload(client_for(farmer_a.user)).data["id"]
+    demo_admin = make_demo("platform_admin", 2)
+    url = f"/api/v1/documents/{doc_id}/signed-url/?reason=KYC_REVIEW"
+    assert farmer_a.user.is_demo_data is False
+    assert client_for(demo_admin).get(url).status_code == 403
+    assert not AuditLog.objects.filter(action="document.read").exists()
+    assert not Notification.objects.filter(recipient=farmer_a.user).exists()
