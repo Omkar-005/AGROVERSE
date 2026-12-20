@@ -78,7 +78,9 @@ export interface Order {
 export interface Payment {
   id: string
   amount: string
-  method: 'upi' | 'cash' | 'bank'
+  method: 'upi' | 'cash' | 'bank' | 'direct'
+  /** The farmer-confirmed advance, written to the ledger by the server. */
+  is_advance: boolean
   upi_reference: string
   acknowledged_at: string | null
   created_at: string

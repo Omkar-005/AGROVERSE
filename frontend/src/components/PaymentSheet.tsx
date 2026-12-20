@@ -15,8 +15,8 @@ import { useToast } from './ui/Toast'
  * refuses to go over the total (409), this only shows what is left.
  */
 export function PaymentSheet({
-  endpoint, remaining, invalidate, onClose,
-}: { endpoint: string; remaining: string; invalidate: readonly unknown[][]; onClose: () => void }) {
+  endpoint, remaining, invalidate, onClose, advancePending,
+}: { endpoint: string; remaining: string; invalidate: readonly unknown[][]; onClose: () => void; advancePending?: string }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const toast = useToast()
@@ -38,6 +38,11 @@ export function PaymentSheet({
     <Sheet open title={t('payments.record')} onClose={onClose}>
       <div className="space-y-4">
         <p className="rounded-[var(--radius-control)] bg-tint-info p-3">{t('payments.manualNote')}</p>
+        {advancePending && (
+          <p className="rounded-[var(--radius-control)] bg-tint-warn p-3 font-semibold" data-testid="advance-unconfirmed">
+            {t('payments.advanceNotConfirmed', { amount: money(advancePending) })}
+          </p>
+        )}
         <Field label={t('payments.amount')} hint={t('payments.remaining', { amount: money(left.toFixed(2)) })} htmlFor="p-amt">
           <input id="p-amt" className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>

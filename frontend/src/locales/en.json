@@ -353,12 +353,13 @@
     "manualNote": "Payments are paid directly between you and the other side. Here you only keep a record.",
     "record": "Record a payment",
     "amount": "Amount (₹)",
-    "remaining": "Still to record: ₹{{amount}}",
+    "remaining": "Remaining: ₹{{amount}}",
     "method": "How you paid",
     "methods": {
       "upi": "UPI",
       "cash": "Cash",
-      "bank": "Bank transfer"
+      "bank": "Bank transfer",
+      "direct": "Paid directly"
     },
     "upiRef": "UPI reference",
     "save": "Save record",
@@ -372,7 +373,9 @@
       "partial": "Partly received",
       "paid": "Received"
     },
-    "declaredOf": "₹{{paid}} of ₹{{total}} recorded"
+    "declaredOf": "₹{{paid}} of ₹{{total}} recorded",
+    "advanceEntry": "Advance (paid directly)",
+    "advanceNotConfirmed": "Advance ₹{{amount}} not yet confirmed by the farmer"
   },
   "offers": {
     "title": "Offers",
@@ -554,7 +557,8 @@
     "advance_none": "This order has no advance to mark.",
     "advance_already_received": "The advance is already marked as received.",
     "advance_order_not_confirmed": "Confirm the order before marking the advance.",
-    "dispatch_details_required": "Enter the transporter and the vehicle number before marking it dispatched."
+    "dispatch_details_required": "Enter the transporter and the vehicle number before marking it dispatched.",
+    "advance_exceeds_total": "The payments already recorded leave no room for the advance. Check the recorded payments first."
   },
   "equipment": {
     "title": "Work",

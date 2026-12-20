@@ -304,3 +304,17 @@ Buyers see a place name ("Village, Taluka, District") on every listing card inst
 - **Advance received.** `POST /market/orders/{id}/advance-received/`: farmer-only, after confirmation, refused (400 `advance_none`) when the advance is 0 and (409 `advance_already_received`) when already marked; idempotency-key replay returns the first answer.
 - **Old payment sheet left in place.** It now overlaps: both let a buyer settle an order. "Record a payment" can still record any amount up to the total (including the advance); the advance card is only a prompt and a farmer's acknowledgement, and does not feed the ledger. Decide later whether to remove the ledger or link the two.
 - **Demo data.** Demo farmers get no phone: a made-up number could belong to a real person. For walkthroughs use a clearly fake test number.
+
+## Advance linked to the payment ledger (phase 8)
+- The advance is one ordinary `core.Payment` row flagged `is_advance=True`, method `direct` ("paid directly"), so the existing DB trigger keeps `Payable.amount_paid` right and "remaining" is always total minus everything recorded. A partial unique index (`payment_one_advance`) allows one advance row per order: a retry or a second press cannot add another, enforced in PostgreSQL, not only in code.
+- The row is created already acknowledged, with the farmer as the declarer, inside the same transaction as `advance_received_at`. The farmer pressing "Advance received" is the acknowledgement, so no second step is needed.
+- If other payments already leave no room for the advance, marking is refused (409 `advance_exceeds_total`) and rolled back, rather than letting the ledger and the advance card disagree.
+- Clients cannot declare method `direct` (`Payment.DECLARABLE_METHODS`); only the advance action writes it.
+- Existing orders are fixed by the management command `backfill_advance_payments`, not a data migration: it must skip orders with no room and report them, which a migration cannot do cleanly. Safe to repeat.
+- An advance not yet marked received does not reduce "remaining"; the sheet says "Advance Rs X not yet confirmed by the farmer".
+
+## Language picked on the sign-in screen (D-27)
+A language tapped before signing in is kept for the session. It is saved to the account only if it differs from the saved one (one PATCH). No tap means the account language applies, as before. Sign out clears the pick.
+
+## Order actions in the thumb zone (D-28)
+Confirm, dispatch, advance received, record a payment sit in one fixed bar above the tabs (static on desktop). Cancel and reject are in their own card at the end of the page, far from the confirming actions. The per-payment "Mark as received" buttons stay on their ledger rows because they act on one row, not on the order.

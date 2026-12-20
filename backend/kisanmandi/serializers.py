@@ -245,6 +245,7 @@ class PaymentSerializer(serializers.ModelSerializer):
             "order",
             "amount",
             "method",
+            "is_advance",
             "upi_reference",
             "acknowledged_at",
             "created_at",
@@ -328,7 +329,7 @@ class ConfirmSerializer(serializers.Serializer):
 
 class OrderPaymentDeclareSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
-    method = serializers.ChoiceField(choices=Payment.METHODS)
+    method = serializers.ChoiceField(choices=Payment.DECLARABLE_METHODS)
     upi_reference = serializers.CharField(required=False, allow_blank=True, max_length=60)
 
 

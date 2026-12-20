@@ -323,7 +323,12 @@ class Payable(BaseModel):
 class Payment(BaseModel):
     """One instalment, declared by the payer and acknowledged by the payee."""
 
-    METHODS = [("upi", "UPI"), ("cash", "Cash"), ("bank", "Bank transfer")]
+    METHODS = [
+        ("upi", "UPI"), ("cash", "Cash"), ("bank", "Bank transfer"),
+        ("direct", "Paid directly"),
+    ]  # fmt: skip
+    # What a client may declare. "direct" is only ever written by the server, for an advance.
+    DECLARABLE_METHODS = [m for m in METHODS if m[0] != "direct"]
 
     payable = models.ForeignKey(Payable, on_delete=models.CASCADE, related_name="payments")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -336,9 +341,14 @@ class Payment(BaseModel):
     acknowledged_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
+    # The farmer-confirmed advance for an order. At most one per payable, enforced by the database.
+    is_advance = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                fields=["payable"], condition=Q(is_advance=True), name="payment_one_advance"
+            ),
             models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive"),
             models.CheckConstraint(
                 condition=~Q(method="upi") | ~Q(upi_reference=""), name="payment_upi_has_reference"

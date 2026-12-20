@@ -62,6 +62,38 @@ def declare(payable_id, actor, amount, method, upi_reference="") -> Payment:
         )  # fmt: skip
 
 
+def record_advance(payable_id, actor, amount) -> tuple[Payment, bool]:
+    """The one ledger entry for an order's advance, already acknowledged because the payee is the
+    one recording it. Returns (payment, created). A second call returns the first entry and
+    creates nothing; a unique partial index in PostgreSQL backs that up. Raises
+    PaymentExceedsTotal if the other payments leave no room for it."""
+    amount = money(amount)
+    if amount <= 0:
+        raise PaymentError("Amount must be greater than zero.", code="amount_positive")
+    with transaction.atomic():
+        payable = Payable.objects.select_for_update().get(pk=payable_id)
+        existing = payable.payments.filter(is_advance=True).first()
+        if existing:
+            return existing, False
+        declared = payable.amount_paid
+        if declared + amount > payable.total_amount:
+            remaining = payable.total_amount - declared
+            raise PaymentExceedsTotal(
+                f"The advance does not fit: declared {declared}, remaining {remaining}.",
+                code="advance_exceeds_total",
+                declared=str(declared),
+                remaining=str(remaining),
+            )
+        now = timezone.now()
+        return (
+            Payment.objects.create(
+                payable=payable, amount=amount, method="direct", is_advance=True,
+                declared_by=actor, acknowledged_at=now, acknowledged_by=actor,
+            ),
+            True,
+        )  # fmt: skip
+
+
 def acknowledge(payment_id, actor) -> Payment:
     with transaction.atomic():
         payment = Payment.objects.select_for_update().get(pk=payment_id)

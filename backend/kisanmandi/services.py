@@ -254,6 +254,16 @@ def _set_advance(order: Order, percent) -> None:
     order.save(update_fields=["advance_percent", "advance_amount", "updated_at"])
 
 
+def ensure_advance_entry(order: Order, actor) -> tuple[Payment, bool]:
+    """The advance as ONE entry in the shared payment ledger, so the order's paid total includes
+    it. Safe to call again: the second call finds the first entry. Caller holds the order lock."""
+    payable = _ensure_payable(order)
+    try:
+        return payments.record_advance(payable.pk, actor, order.advance_amount)
+    except payments.PaymentExceedsTotal as exc:
+        raise MarketConflict(str(exc), code=exc.code, **exc.params) from exc
+
+
 def mark_advance_received(order_id, actor) -> Order:
     """The farmer says the advance reached them. Farmer only, once, and only if there is one."""
     with transaction.atomic():
@@ -275,6 +285,7 @@ def mark_advance_received(order_id, actor) -> Order:
             )
         order.advance_received_at = timezone.now()
         order.save(update_fields=["advance_received_at", "updated_at"])
+        ensure_advance_entry(order, actor)  # same transaction: both happen or neither does
         OrderEvent.objects.create(
             order=order, action="advance_received", from_status=order.status,
             to_status=order.status, actor=actor,
