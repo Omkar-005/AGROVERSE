@@ -1,4 +1,4 @@
-# Test status
+﻿# Test status
 
 Every test, where it ran, and the result. Nothing is listed as passing unless it was run.
 
@@ -164,7 +164,7 @@ Gzip sizes from `vite build`: entry `index-*.js` 167.6 KB, CSS 11.7 KB, Equipmen
 | Payment: overpay -> 409 shown in the UI language with formatted amounts | verified (text) | verified (text) | verified (text) |
 | Payment: fully paid -> "Record payment" hidden | viewed | viewed | - |
 | Order dates (day first, Latin digits) | - | viewed | viewed |
-Number/currency findings fixed: money printed ungrouped (`₹64800.00`) -> Indian grouping, `.00` dropped (`lib/format.ts`, string-based, unit-tested); quantities printed as `10.000` -> trimmed; dates were US `12/9/2026, 8:32 PM` in every language -> `Intl` with the UI language, `-u-nu-latn`; server business-rule errors were English-only -> `{code, params}` from the API, translated via `apiErrors.*` (30 codes converted; uncoded errors still show the server's English text, so it is a fallback, not a gap-free guarantee).
+Number/currency findings fixed: money printed ungrouped (`â‚¹64800.00`) -> Indian grouping, `.00` dropped (`lib/format.ts`, string-based, unit-tested); quantities printed as `10.000` -> trimmed; dates were US `12/9/2026, 8:32 PM` in every language -> `Intl` with the UI language, `-u-nu-latn`; server business-rule errors were English-only -> `{code, params}` from the API, translated via `apiErrors.*` (30 codes converted; uncoded errors still show the server's English text, so it is a fallback, not a gap-free guarantee).
 | Requirements (list, summary line with money + date) | viewed | viewed | viewed |
 | Sale lots, buyer view with items (4 farmers) / empty state | - | empty state viewed | with items viewed; empty state viewed |
 Also fixed: requirement needed-by printed raw ISO -> `dateOnly`; buyers saw empty open lots -> server hides lots with no contributions (test); `seed_market` crashed on re-run after an order committed stock -> shares capped at unsold quantity (regression test fails without the fix).
@@ -176,12 +176,12 @@ Observation, not changed: a buyer on an open offer sees both "Withdraw offer" an
 - Backend: 173 passed, 3 skipped (PostGIS/btree_gist), 1 failed: `test_roles_seed` extensions check (expected: shim skips postgis/btree_gist). ruff clean. Boundaries test passes.
 - Phase 5 gate (`tests/test_avsheshsetu.py`, 4 tests) passes. Mutation check (record only the first farm) made 2 of the 4 fail, as intended.
 - Frontend: tsc clean, vitest 41 passed, vite build ok.
-- Viewed at 360px Marathi: labour provider "My resources" (crew card: "15 मजुरांचा गट", "₹400 / मजूर प्रति दिवस"). Also viewed at 360px Marathi (farmer, 2026-12-10): harvest-completion sheet, residue list (card, no horizontal overflow, buttons 48px), residue trace (both farms with quantities, harvest block, suggested pickup truck), declare-quantity sheet (decimal keyboard, 48px save). The dev server pair does not run Celery beat, so the outbox was drained by hand (`drain_outbox()`) before the batch appeared; in Docker beat drains every 10 s. Found and fixed: language switcher wrapped 'मराठी' onto two lines at ~345px and the Hindi button was 43px wide. NOT yet viewed: attendance sheet, booking sheet 'how many workers' field, the five-tab nav as a screenshot, Hindi. Phase 5 screens gate stays open until those are viewed.
+- Viewed at 360px Marathi: labour provider "My resources" (crew card: "15 à¤®à¤œà¥à¤°à¤¾à¤‚à¤šà¤¾ à¤—à¤Ÿ", "â‚¹400 / à¤®à¤œà¥‚à¤° à¤ªà¥à¤°à¤¤à¤¿ à¤¦à¤¿à¤µà¤¸"). Also viewed at 360px Marathi (farmer, 2026-12-10): harvest-completion sheet, residue list (card, no horizontal overflow, buttons 48px), residue trace (both farms with quantities, harvest block, suggested pickup truck), declare-quantity sheet (decimal keyboard, 48px save). The dev server pair does not run Celery beat, so the outbox was drained by hand (`drain_outbox()`) before the batch appeared; in Docker beat drains every 10 s. Found and fixed: language switcher wrapped 'à¤®à¤°à¤¾à¤ à¥€' onto two lines at ~345px and the Hindi button was 43px wide. NOT yet viewed: attendance sheet, booking sheet 'how many workers' field, the five-tab nav as a screenshot, Hindi. Phase 5 screens gate stays open until those are viewed.
 - One earlier full run of test_avsheshsetu under mutation took 884 s; two reproductions took 23 s and 36 s. Not reproduced; cause unknown.
 
 ## Phase 5 gate close-out (2026-12-10, commit 61b7445 + docs and one frontend fix)
 - Backend suite re-run from this commit: 173 passed, 3 skipped (PostGIS/btree_gist), 1 failed: `test_postgis_and_btree_gist_created_by_migration` (shim has only plpgsql; expected; passes only under Docker). Frontend: tsc clean, vitest 41/41, vite build ok.
-- Viewed at 360px, Marathi, farmer: booking sheet for a crew (field "किती मजूर", numeric keyboard, hint "गटात 15 मजूर आहेत", review shows "10 मजूर", ₹9,333.33 for 10 workers over 2 days 8 h; priced by the earlier fractional-day rule, superseded by whole-unit billing on 2026-12-11, see the Billing unit decision); attendance sheet (date + workers present, numeric; saved 8 -> plan card "10 मजूर बुक · 8 व्यक्ती-दिवस नोंदले"); bottom nav (four tabs: मुख्यपृष्ठ, बाजार, शेतकाम, अवशेष; each 86x64 px, single-line labels, no overflow). Schemes joins in Phase 6.
+- Viewed at 360px, Marathi, farmer: booking sheet for a crew (field "à¤•à¤¿à¤¤à¥€ à¤®à¤œà¥‚à¤°", numeric keyboard, hint "à¤—à¤Ÿà¤¾à¤¤ 15 à¤®à¤œà¥‚à¤° à¤†à¤¹à¥‡à¤¤", review shows "10 à¤®à¤œà¥‚à¤°", â‚¹9,333.33 for 10 workers over 2 days 8 h; priced by the earlier fractional-day rule, superseded by whole-unit billing on 2026-12-11, see the Billing unit decision); attendance sheet (date + workers present, numeric; saved 8 -> plan card "10 à¤®à¤œà¥‚à¤° à¤¬à¥à¤• Â· 8 à¤µà¥à¤¯à¤•à¥à¤¤à¥€-à¤¦à¤¿à¤µà¤¸ à¤¨à¥‹à¤‚à¤¦à¤²à¥‡"); bottom nav (four tabs: à¤®à¥à¤–à¥à¤¯à¤ªà¥ƒà¤·à¥à¤ , à¤¬à¤¾à¤œà¤¾à¤°, à¤¶à¥‡à¤¤à¤•à¤¾à¤®, à¤…à¤µà¤¶à¥‡à¤·; each 86x64 px, single-line labels, no overflow). Schemes joins in Phase 6.
 - Bug found by this pass and fixed: BookingSheet sent `quantity` only for storage, so every crew booking from the UI failed with "quantity required". Now sent for any non-machinery resource.
 - Hindi smoke (nav + plan detail, the densest screen): no wrapped labels, no clipped text, no overflow, all controls >= 44px. Only flags: the visually hidden skip-to-content link and sr-only logo text (not visible, not a layout break). Marathi remains the full-coverage language.
 - Outbox: batch creation verified with a manual drain; automatic drain unverified (VERIFY_ON_DOCKER.md step 10, unrun).
@@ -598,3 +598,53 @@ Frontend: `tsc` clean; vitest 331 passed, exit code 0 (old panel tests replaced 
 | Schemes page with a search typed | viewed | mr | `docs/screenshots/phase8/schemes-search-filtered_mr_360.png` |
 
 Not verified: against the live server (API stubbed in the screenshot); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker; the scheme detail page's question flow was not re-walked.
+## Phase 8 walkthrough log (Chrome, 2026-12-19)
+- **Setup notes:** the 360px views come from a 360px-wide iframe on a local test page (http://localhost:8090, kept outside the repo), not from a real phone. Chrome would not shrink the window below 517px. App code was not changed for it.
+- **Finding D-01 (original, kept):** the sign-in screen had no demo-account list. `GET /auth/demo-accounts/` returned 200 but no screen called it, so evaluators had to guess usernames. Medium, evaluator-facing only.
+  - **Update:** fixed in `dddda49` ("Try a demo account" dropdown). Seen on screen after the rebuild: the dropdown lists the 9 demo accounts, and choosing one fills the username and PIN. Pressing Sign in is left to the person at the keyboard.
+- **Known gap G-01:** the demo list has no platform_admin or scheme_admin account (and `industrial_buyer` has no screens). Admin sign-in is done by the user.
+
+### Job 1 screens viewed in Chrome (demo_farmer_1, 360px frame, 2026-12-19)
+Screenshots are JPEG (the extension's output format), in `docs/screenshots/phase8/`.
+
+| Screen | Lang | Width | Result | Evidence |
+|---|---|---|---|---|
+| Profile: scheme questions, step 1 Land | en | 360 | PASS | `profile-scheme-questions-land-en-360.jpg` |
+| Question with Yes / No / I don't know, "Asked for" line | en | 360 | PASS | `profile-scheme-question-with-dontknow-en-360.jpg` |
+| Schemes for you, before change (0 likely, 5 need answers) | en | 360 | PASS | `schemes-for-you-before-change-en-360.jpg` |
+| Answer "Yes" to institution-held land, Save: "Answers saved", needs-answers 5 to 4 | en | 360 | PASS | `schemes-for-you-after-institution-yes-needs-answers-en-360.jpg` |
+| Same change: PM-KISAN moved to "Ruled out (1)" with reason | en | 360 | PASS | `schemes-for-you-pm-kisan-ruled-out-en-360.jpg` |
+| Answer "I don't know", Save: PM-KISAN back to needs answers, Ruled out gone | en | 360 | PASS (seen on screen, no separate PNG) | n/a |
+| Questions card, step chips, farm count, long question | mr | 360 | PASS | `profile-scheme-questions-land-mr-360.jpg` |
+| Schemes for you, top and lower groups | mr | 360 | PASS | `schemes-for-you-top-mr-360.jpg`, `schemes-for-you-lower-mr-360.jpg` |
+| Home: Schemes for you panel | mr | 360 | PASS | `home-schemes-for-you-mr-360.jpg` |
+
+Not seen: a scheme moving INTO "May suit you" (needs all 10 answers set; covered by backend tests only). Steps 2 Family and 3 Papers were not opened in Chrome yet. Hindi not viewed. Horizontal overflow was judged by eye only (the frame is cross-origin, so no DOM measurement).
+
+### Defects so far
+| ID | Where | What happened | Severity |
+|---|---|---|---|
+| D-02 | Profile question, "Answered on" line | Shows a raw timestamp, `Answered on 2026-12-19T15:29:25.435514Z`, instead of a formatted date | Low |
+| D-03 | Profile question help text | "Land in the name of an organisation is not eligible, even if you farm it." uses the word "eligible", against the rule that the app never says it | Low |
+| D-04 | Profile, scheme-question Save | After a first tap on a radio the Save stayed greyed once; a second tap worked. Could not tell a real defect from my click landing off-target in the frame; needs a retest | Unconfirmed |
+| D-05 | Browser tab | During the walkthrough the tab navigated from the frame page to the app by itself once; cause unknown (possibly user action) | Unconfirmed |
+
+### Walkthrough restart, demo_farmer_1, 1280-wide real tab (2026-12-20)
+**Important:** commit `cdadf5c` (made after the Job 1 screens above were captured) removed the "Schemes for you" panel from Home and Profile and the profile question steps; scheme matching now lives only on the Schemes page (search box, one flat list, one "Answer questions" card). The Job 1 table above therefore describes UI that no longer exists; its screenshots are kept as history only. The 360px Marathi gate must be re-done on the new Schemes page.
+
+| Role | Screen / flow | Result | Notes (console/network) |
+|---|---|---|---|
+| farmer | Sign in via demo dropdown (user pressed Sign in) | PASS | session valid; one 401 on `auth/me` then `token/refresh` 200, then retry 200 (normal refresh) |
+| farmer | Home | PASS | `auth/me`, `market/orders`, `farms`, `market/listings` all 200; stats 2 / 0 / 0 come from queries |
+| farmer | Profile | PASS | `farmers/me`, `units` 200; no raw keys |
+| farmer | Farms list + map | PASS | `farms/?page=1` 200 |
+| farmer | Add farm: place search (Sinnar), pick result, pin moves, Next, save | PASS | Nominatim search 200; `POST /farms/` 201; new farm in list (2.500 acre); area input has `inputmode=decimal` |
+| farmer | Add farm: "Use my current location" | PASS | pin moved after location was granted; no farm saved at that position |
+| farmer | Farm Edit, boundary draw, Delete | NOT YET (Delete needs user OK) | |
+| farmer | Documents | PASS (list/empty state) | `documents/` 200. Upload BLOCKED: needs a test image from the user |
+| farmer | Listings (empty state, filters, List/Map) | PASS (load only) | `crops/`, `listings/` 200. Create listing, offers, lots, orders NOT YET |
+| farmer | Work / Equipment find | PASS (load only) | `categories/`, `resources/` 200; "Nothing found" (no machines near this farmer) |
+| farmer | Crop plans, Residue | PASS (empty states) | `plans/`, `residue/batches/` 200 |
+| farmer | Schemes page (search, 11 questions card, 5 schemes) | PASS (load) | `schemes/eligibility/` 200 |
+
+New observations (not fixed): D-06 "Add a farm" is top-right, not in the bottom third (Low). D-07 the farm place-search box showed stray text I never typed after I used "Use my current location" and reloaded (it looks like a restored draft of a reverse-geocoded place name); this also leaves a place name derived from the user's real position in localStorage (Low, unconfirmed). D-08 PM-KUSUM shows "A few answers are still missing" but there is no question the farmer can answer; the wording promises something that cannot happen (Low/Medium).
