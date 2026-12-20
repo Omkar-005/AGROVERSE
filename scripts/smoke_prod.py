@@ -25,6 +25,8 @@ import base64
 import json
 import os
 import random
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -41,6 +43,15 @@ JPEG = base64.b64decode(
 )
 
 RESULTS: list[tuple[str, bool, str]] = []
+
+# Everything the journey creates that must not be left behind as a real-looking listing. The
+# journey registers throwaway users and publishes a listing; if it ended there, the app (which can
+# be publicly reachable) would show "Smoke Farmer" onions to real buyers.
+CLEANUP: dict = {"farmer": None, "listings": []}
+CLEANUP_CMD = [
+    "docker", "compose", "-f", "docker-compose.prod.yml", "exec", "-T", "backend",
+    "python", "manage.py", "close_smoke_listings",
+]  # fmt: skip
 
 
 class Resp:
@@ -148,7 +159,7 @@ def summary():
         print("FAILED:", ", ".join(failed))
 
 
-def main() -> int:
+def _journey() -> int:
     print(f"AGROVERSE smoke journey against {BASE}\n")
 
     # --- the stack is up -------------------------------------------------------------------
@@ -169,6 +180,7 @@ def main() -> int:
 
     # --- identities ------------------------------------------------------------------------
     farmer = register("farmer", "Smoke Farmer")
+    CLEANUP["farmer"] = farmer
     buyer = register("agri_buyer", "Smoke Buyer")
 
     # --- listing + photo -------------------------------------------------------------------
@@ -198,6 +210,7 @@ def main() -> int:
         201,
     ).json()
     lid = listing["id"]
+    CLEANUP["listings"].append(lid)
     step(
         "publish listing",
         call("POST", f"{API}/market/listings/{lid}/publish/", token=farmer),
@@ -372,6 +385,39 @@ def main() -> int:
 
     summary()
     return 0
+
+
+def cleanup() -> bool:
+    """Close the listings this run published, then mark them demo data. Runs even if a step
+    failed. Returns True when both halves worked; a False means a smoke listing may be left open."""
+    ok = True
+    for lid in CLEANUP["listings"]:
+        # The app's own close action, as the farmer who published it.
+        resp = call("POST", f"{API}/market/listings/{lid}/close/", token=CLEANUP["farmer"])
+        done = resp.status in (200, 409)  # 409: already closed
+        print(f"[{'PASS' if done else 'FAIL'}] clean-up: close smoke listing {lid[:8]} ({resp.status})")
+        ok &= done
+    if not CLEANUP["listings"]:
+        return True
+    # Marking a listing demo data is not something a client may do, so it is a management command
+    # (idempotent; the same command you can run by hand).
+    if os.environ.get("SMOKE_NO_DB_CLEANUP") or not shutil.which("docker"):
+        print("[WARN] could not mark the smoke listings demo data from here. Run on the stack:")
+        print("       " + " ".join(CLEANUP_CMD))
+        return False
+    run = subprocess.run(CLEANUP_CMD, capture_output=True, text=True, check=False)  # noqa: S603
+    print(f"[{'PASS' if run.returncode == 0 else 'FAIL'}] clean-up: mark demo data: {run.stdout.strip()}")
+    if run.returncode != 0:
+        print("       " + (run.stderr.strip() or "failed") + "\n       run by hand: " + " ".join(CLEANUP_CMD))
+    return run.returncode == 0
+
+
+def main() -> int:
+    try:
+        code = _journey()
+    finally:
+        cleaned = cleanup()
+    return code if cleaned else (code or 2)
 
 
 if __name__ == "__main__":
