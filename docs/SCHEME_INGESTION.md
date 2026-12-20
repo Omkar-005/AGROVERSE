@@ -38,3 +38,44 @@ Any one of these would let step 2 go ahead:
 3. A department page that carries the scheme text in its HTML with a robots.txt that allows it.
 
 Until then the five hand-verified schemes stay the only schemes, each read from its source document and cited, as now.
+
+---
+
+# Second pass (2026-12-20): candidate lists
+
+Same test as the first pass, one polite request per host with the User-Agent `AgroverseFeasibilityCheck/0.1 (research)`, no path that a robots.txt disallows was fetched. "Terms unread" means the terms or copyright page is drawn by JavaScript or was not found over plain HTTP; the rule is to DROP those.
+
+## Where the candidates came from
+
+- **Indian-government-API-List** (GitHub, `vikaskyadav/Indian-government-API-List`, README read in full, 80 entries; the repo's own badges link to `ctrlaltvikas/...`, so it was moved or renamed). It lists portals and APIs for identity, finance, transport, agriculture, health, weather, courts, education, energy, telecom. None of the 80 is a scheme catalogue. myScheme itself is not in it.
+- **public-apis** (GitHub, README read, sections Government (150 rows) and Open Data (116 rows)). Indian rows: eCourtsIndia (apiKey), India GI Tags, India LGD Index, Indian Mandi Prices, Indian MSP Benchmarks, Indian Pincode, Spatial India (all third-party sites on vercel or private domains, not official, and none about schemes), Open Government India (data.gov.in, apiKey), API Setu. No scheme source.
+- **india.gov.in "website api directory"**: the page and every other path I requested on www.india.gov.in (`/my-government/schemes`, `/website-api-directory`, `/website-policies/copyright-policy`, `/robots.txt`) returns the same 126,714 byte JavaScript page; the visible text is the home page navigation only. A web search shows the directory is a list of links to ministry and agency sites (NAPIX, API Setu), not scheme data.
+- **A friend's scraping targets**: not provided yet. Asked.
+
+## Results
+
+| Candidate | Source list | Key or account | robots.txt | Terms of use | Scheme text in plain HTML or keyless JSON | Licence | Update frequency | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| API Setu (apisetu.gov.in) | both lists, india.gov.in | Yes: registration, use case, per-developer keys | none (404) | not read | it is an exchange for KYC, education, employment APIs, not a scheme catalogue | not stated | not stated | DROP: account |
+| data.gov.in and api.data.gov.in | both lists | Yes | `Disallow: /` for all | not read | datasets, not a scheme list | not read | per dataset | DROP: key and robots |
+| NDAP (ndap.niti.gov.in) | vikas | no key for browsing | `User-agent: *` `Disallow:` (allows everything) | not read | page text is "You need to enable JavaScript to run this app" (108 characters) | not read | not stated | DROP: JavaScript, terms unread, statistics not schemes |
+| National Portal of India (www.india.gov.in) | vikas, india.gov.in | no | `/robots.txt` returns the HTML app, no rules | not read, JavaScript | every path is the same JavaScript shell | not read | not stated | DROP: JavaScript, terms unread |
+| e-Shram (eshram.gov.in) | vikas | login for services | none (404) | not read | home page is a language chooser (88 characters of text) | not read | not stated | DROP: no scheme text, terms unread |
+| Skill India Digital (skillindiadigital.gov.in) | vikas | no | `Disallow: /` for everyone except named search engines | not read | home returned 404 to my request | not read | not stated | DROP: robots forbids |
+| PFMS (pfms.nic.in) and e-NAM (www.enam.gov.in) | vikas | accounts for services | not readable | not read | no response from this PC (HTTP 000) | not read | not stated | DROP: unreachable, say so, not guessed |
+| Soil Health Card (soilhealth.dac.gov.in) | vikas | no | HTML app answered /robots.txt, no rules | not read | home text is 17 characters | not read | not stated | DROP: JavaScript |
+| Jal Jeevan Mission (ejalshakti.gov.in), Swachh Bharat Mission (sbm.gov.in), NABARD (www.nabard.org), PM-KISAN (pmkisan.gov.in) | vikas | no | none (404) on the first three; NABARD answers with its HTML home page | not read | plain HTML, but each is one programme's own portal (progress reports, news, navigation), not a list of schemes with department, level, description and benefit text | not read | not stated | DROP: not a catalogue, terms unread |
+| MahaDBT and Maharashtra Agriculture Dept | first pass | login | none | not read | menus only | not read | not stated | DROP (first pass) |
+| agriwelfare.gov.in | first pass | no | `/api/` disallowed | not read | JavaScript shell | not read | not stated | DROP (first pass) |
+| myScheme | first pass | yes (API Setu) | allowed, but content is JavaScript | not read | no | not read | not stated | DROP (first pass) |
+| India GI Tags, LGD, Mandi, MSP, Pincode (public-apis) | public-apis | no | not tested | not tested | not scheme data (geographic indications, area codes, prices, pincodes) | not tested | not tested | OUT OF SCOPE: not schemes; third-party, not official |
+| eCourtsIndia | public-apis | apiKey | not tested | not tested | court cases | not tested | not tested | DROP: key, not schemes |
+| Other 55+ rows in the vikas list (GST, UIDAI, DigiLocker, transport, health, weather, courts, education, energy, telecom, cyber) | vikas | most need accounts or keys | not tested | not tested | not scheme catalogues | not tested | not tested | OUT OF SCOPE: not scheme sources; not tested |
+
+## Second-pass verdict
+
+No candidate passes. No source has scheme text in plain HTML or open keyless JSON, an allowing robots.txt and readable terms. The build in step 2 is not started: no CatalogueScheme model, no beat task, no screens.
+
+## What I still need
+
+The list of sites the friend scrapes. Each will get the same one-request test (robots.txt, keyless, plain HTML or JSON, terms readable). If a site's own terms forbid scraping or cannot be read, it is dropped even though the friend can scrape it.
