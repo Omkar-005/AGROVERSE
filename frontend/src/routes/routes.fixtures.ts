@@ -237,6 +237,16 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
       operational_area: '1.500', operational_area_unit: 'hectare', is_demo_data: true,
     })
   }
+  if (p === '/notifications/unread-count/') return Promise.resolve({ unread_count: 2 })
+  if (p === '/notifications/') {
+    return Promise.resolve({
+      ...page([
+        { id: 'n1', kind: 'order.placed', params: { actor: 'Demo Buyer', crop: 'onion', quantity: '4', unit: 'quintal', amount: '7600.00' }, link_type: 'order', link_id: 'o1', read_at: null, created_at: '2026-12-20T10:00:00Z' },
+        { id: 'n2', kind: 'schemes.newly_eligible', params: { count: 2, scheme_codes: ['pm_kisan', 'pmfby'] }, link_type: 'schemes', link_id: null, read_at: '2026-12-19T10:00:00Z', created_at: '2026-12-19T09:00:00Z' },
+      ]),
+      unread_count: 1,
+    })
+  }
   if (p === '/farms/') return Promise.resolve(page([farm]))
   if (p === '/documents/') {
     return Promise.resolve(page([{

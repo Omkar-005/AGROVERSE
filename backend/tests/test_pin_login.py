@@ -15,7 +15,7 @@ from django.utils import timezone
 from core import pin as pinmod
 from core.models import AuditLog, Notification, User
 
-from .conftest import client_for
+from .conftest import client_for, drain
 from .factories import UserFactory
 from .test_auth import register
 
@@ -240,7 +240,8 @@ def test_reset_is_audited_notified_and_the_temporary_pin_is_never_kept(client, a
     assert entry.reason_code == "SUPPORT_REQUEST" and str(entry.target_id) == str(account.pk)
     assert len(caplog.records) > 0 and entry.metadata is not None  # presence first
     assert temp not in caplog.text and temp not in str(entry.metadata)
-    assert Notification.objects.filter(user=account, kind="account.pin_reset").exists()
+    drain()  # nobody is told: the account holder cannot sign in to read it
+    assert not Notification.objects.filter(recipient=account).exists()
     stored = User.objects.get(pk=account.pk).password
     assert temp not in stored
 

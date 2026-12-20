@@ -6,6 +6,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Icon } from '../components/ui/Icon'
 import { SkeletonCards } from '../components/ui/Skeleton'
 import { useAuth } from '../lib/auth'
+import { useUnreadCount } from '../lib/notifications'
 import { canAccess, isActive, navFor } from '../lib/roles'
 
 /** Role-resolved shell: bottom tabs on phones, left sidebar on desktop. */
@@ -13,6 +14,8 @@ export function Shell() {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
   const { pathname } = useLocation()
+  const hasShell = !!user && navFor(user.role).length > 0
+  const unread = useUnreadCount(hasShell).data ?? 0
   if (!user) return null
   const nav = navFor(user.role)
   const linkCls = (active: boolean) =>
@@ -55,20 +58,37 @@ export function Shell() {
       )}
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-[500] flex items-center justify-between gap-2 border-b border-line bg-paper px-3 py-2 md:px-6">
-          <span className="flex items-center gap-1.5 text-xl font-bold text-field md:hidden">
+        <header className="sticky top-0 z-[500] flex items-center justify-between gap-1.5 border-b border-line bg-paper px-2 py-2 md:gap-2 md:px-6">
+          <span className="hidden items-center gap-1.5 text-xl font-bold text-field min-[420px]:flex md:hidden">
             <Icon name="leaf" size={26} className="text-leaf" />
             <span className="sr-only">{t('app.name')}</span>
           </span>
           <span className="hidden text-sm muted md:block">{t('app.tagline')}</span>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 md:gap-2">
             <LanguageSwitcher />
+            {nav.length > 0 && (
+              <NavLink
+                to="/notifications"
+                className="btn btn-outline relative !min-h-[44px] !min-w-[44px] !px-0"
+                aria-label={unread > 0 ? t('notifications.bellUnread', { count: unread }) : t('notifications.bell')}
+              >
+                <Icon name="bell" />
+                {unread > 0 && (
+                  <span
+                    data-testid="bell-badge"
+                    className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-chilli px-1 text-xs font-bold leading-none text-white"
+                  >
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </NavLink>
+            )}
             {canAccess(user.role, '/profile') && (
-              <NavLink to="/profile" className="btn btn-outline !px-0 md:hidden" aria-label={t('nav.profile')}>
+              <NavLink to="/profile" className="btn btn-outline !min-h-[44px] !min-w-[44px] !px-0 md:hidden" aria-label={t('nav.profile')}>
                 <Icon name="user" />
               </NavLink>
             )}
-            <button type="button" className="btn btn-outline md:hidden !px-0" onClick={signOut} aria-label={t('common.signOut')}>
+            <button type="button" className="btn btn-outline !min-h-[44px] !min-w-[44px] !px-0 md:hidden" onClick={signOut} aria-label={t('common.signOut')}>
               <Icon name="logout" />
             </button>
           </div>

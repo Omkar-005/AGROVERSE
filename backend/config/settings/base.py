@@ -147,12 +147,14 @@ CELERY_RESULT_BACKEND = None
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_BEAT_SCHEDULE = {
     "drain-coordination-outbox": {"task": "coordination.tasks.drain_outbox", "schedule": 10.0},
+    # Read notifications older than 90 days are deleted once a day.
+    "prune-read-notifications": {
+        "task": "core.tasks.delete_old_read_notifications",
+        "schedule": 86400.0,
+    },
 }
 OUTBOX_BATCH_SIZE = 100
 OUTBOX_MAX_ATTEMPTS = 5
-
-# Notifications: in-app always; ntfy is optional and self-hostable (no account needed).
-NTFY_BASE_URL = env("NTFY_BASE_URL", default="")
 
 LOGGING = {
     "version": 1,

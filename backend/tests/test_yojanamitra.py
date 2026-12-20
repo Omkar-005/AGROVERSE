@@ -22,7 +22,7 @@ from yojanamitra import eligibility, questions, services
 from yojanamitra.models import Scheme, SchemeDeclaration
 from yojanamitra.rules import FAIL, PASS, UNKNOWN, FarmerContext, RuleResult
 
-from .conftest import client_for
+from .conftest import client_for, drain
 from .factories import FarmFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -558,9 +558,10 @@ def test_the_first_refresh_notifies_nothing(schemes, farmer_a):
     FarmFactory(owner=farmer_a)
     answer_all(farmer_a)
     newly = services.refresh_eligibility(farmer_a)
+    drain()
     assert newly  # schemes did become eligible
     assert not Notification.objects.filter(
-        user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
+        recipient=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
     ).exists()
 
 
@@ -579,9 +580,10 @@ def test_an_answer_that_opens_a_scheme_notifies(schemes, farmer_a):
     newly = services.refresh_eligibility(farmer_a)
     assert "pm_kisan" in newly
 
-    note = Notification.objects.get(user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND)
-    assert note.payload["scheme_codes"] == ["pm_kisan"]
-    assert note.payload["i18n_key"] == "schemes.newlyEligible"
+    drain()
+    note = Notification.objects.get(recipient=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND)
+    assert note.params["scheme_codes"] == ["pm_kisan"]
+    assert note.params["count"] == 1
 
 
 def test_no_notice_when_nothing_changed(schemes, farmer_a):
@@ -592,8 +594,9 @@ def test_no_notice_when_nothing_changed(schemes, farmer_a):
     services.refresh_eligibility(farmer_a)
     services.refresh_eligibility(farmer_a)
     services.refresh_eligibility(farmer_a)
+    drain()
     assert not Notification.objects.filter(
-        user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
+        recipient=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
     ).exists()
 
 
@@ -606,8 +609,9 @@ def test_losing_eligibility_does_not_notify(schemes, farmer_a):
     services.refresh_eligibility(farmer_a)
     services.record_declarations(farmer_a, {"family_income_tax": "yes"})
     services.refresh_eligibility(farmer_a)
+    drain()
     assert not Notification.objects.filter(
-        user=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
+        recipient=farmer_a.user, kind=services.NEWLY_ELIGIBLE_KIND
     ).exists()
 
 
@@ -617,6 +621,7 @@ def test_the_banner_shows_unread_notices_and_a_read_one_disappears(schemes, farm
     services.refresh_eligibility(farmer_a)
     services.record_declarations(farmer_a, {"family_income_tax": "no"})
     services.refresh_eligibility(farmer_a)
+    drain()
 
     c = client_for(farmer_a.user)
     data = c.get("/api/v1/schemes/eligibility/").data
@@ -624,7 +629,7 @@ def test_the_banner_shows_unread_notices_and_a_read_one_disappears(schemes, farm
     assert "pm_kisan" in data["newly_eligible"][0]["scheme_codes"]
 
     notification_id = data["newly_eligible"][0]["id"]
-    assert c.post(f"/api/v1/notifications/{notification_id}/mark-read/").status_code == 200
+    assert c.post(f"/api/v1/notifications/{notification_id}/read/").status_code == 200
     assert c.get("/api/v1/schemes/eligibility/").data["newly_eligible"] == []
 
 

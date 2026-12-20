@@ -103,6 +103,8 @@ export function homeFor(role: RoleCode): string {
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/')
 
 export function canAccess(role: RoleCode, path: string): boolean {
+  // The bell is in the shell, and the shell exists for every role that has tabs.
+  if (under(path, '/notifications')) return NAV[role].length > 0
   return NAV[role].some((n) => n.match.some((m) => under(path, m)))
 }
 

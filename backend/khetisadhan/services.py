@@ -17,6 +17,7 @@ from coordination.outbox import emit
 from core import payments
 from core.models import Payable, Payment
 from core.money import money
+from core.notifications import notify_users
 
 from .models import AvailabilityWindow, Booking, Resource, ResourceCategory
 
@@ -133,6 +134,15 @@ def _inside_availability(resource, start, end) -> bool:
 # ---- booking flow ----------------------------------------------------------------------------
 
 
+def _tell(kind, recipient, booking: Booking, actor, resource=None) -> None:
+    """Queue an in-app notice. Names only: no contact details travel in a notification."""
+    resource = resource or booking.resource
+    notify_users(
+        kind, [recipient], source_module="khetisadhan", link_id=booking.pk,
+        params={"actor": actor.name or actor.username, "resource": resource.name},
+    )  # fmt: skip
+
+
 def request_booking(requester, resource_id, start, end, quantity=None, note="") -> Booking:
     resource = Resource.objects.select_related("category", "capacity_unit").get(pk=resource_id)
     if not resource.is_active:
@@ -163,13 +173,16 @@ def request_booking(requester, resource_id, start, end, quantity=None, note="") 
         if clash:  # refuse early; approval re-checks under the lock
             raise _conflict(resource, clash)
     quote = billing_quote(resource, start, end, quantity)
-    return Booking.objects.create(
-        resource=resource, requester=requester, starts_at=start, ends_at=end,
-        quantity=quantity, exclusive=not shared, note=note,
-        total_price=Decimal(quote["total"]) if quote else None,
-        billed_units=quote["units"] if quote else None,
-        billing_unit=quote["billing_unit"] if quote else "",
-    )  # fmt: skip
+    with transaction.atomic():
+        booking = Booking.objects.create(
+            resource=resource, requester=requester, starts_at=start, ends_at=end,
+            quantity=quantity, exclusive=not shared, note=note,
+            total_price=Decimal(quote["total"]) if quote else None,
+            billed_units=quote["units"] if quote else None,
+            billing_unit=quote["billing_unit"] if quote else "",
+        )  # fmt: skip
+        _tell("booking.requested", resource.owner, booking, requester, resource)
+    return booking
 
 
 def _peak_usage(resource, start, end, exclude_pk) -> Decimal:
@@ -252,6 +265,7 @@ def approve_booking(booking_id, actor) -> Booking:
              "starts_at": iso(booking.starts_at), "ends_at": iso(booking.ends_at)},
             aggregate_type="booking", aggregate_id=booking.pk,
         )  # fmt: skip
+        _tell("booking.confirmed", booking.requester, booking, actor, resource)
     return booking
 
 
@@ -275,6 +289,7 @@ def reject_booking(booking_id, actor, note="") -> Booking:
             note,
         )
         booking.save(update_fields=["status", "decided_at", "decision_note", "updated_at"])
+        _tell("booking.refused", booking.requester, booking, actor)
     return booking
 
 
@@ -295,6 +310,11 @@ def cancel_booking(booking_id, actor) -> Booking:
         was_confirmed = booking.status == Booking.CONFIRMED
         booking.status, booking.decided_at = Booking.CANCELLED, timezone.now()
         booking.save(update_fields=["status", "decided_at", "updated_at"])
+        _tell(
+            "booking.cancelled",
+            booking.resource.owner if actor.id == booking.requester_id else booking.requester,
+            booking, actor,
+        )  # fmt: skip
         if was_confirmed:
             emit(
                 "booking.cancelled", "khetisadhan",
@@ -502,7 +522,9 @@ def declare_booking_payment(booking_id, actor, amount, method, upi_reference="")
             booking.payable = payments.create_payable(Payable.BOOKING, booking.total_price)
             booking.save(update_fields=["payable", "updated_at"])
         try:
-            return payments.declare(booking.payable_id, actor, amount, method, upi_reference)
+            payment = payments.declare(booking.payable_id, actor, amount, method, upi_reference)
+            _tell("booking.payment_recorded", booking.resource.owner, booking, actor)
+            return payment
         except payments.PaymentExceedsTotal as exc:
             raise BookingConflict(str(exc), code=exc.code, **exc.params) from exc
         except payments.PaymentError as exc:

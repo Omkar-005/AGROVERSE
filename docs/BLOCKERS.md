@@ -99,7 +99,7 @@ Not blockers. The dependency rule forbids anything needing a vendor account, API
 of these is an interface plus a working local implementation.
 
 - **SMS / OTP delivery** — `core.otp.OTPBackend`; the console backend prints the code. No SMS provider wired.
-- **Push notifications** — in-app `Notification` always; optional self-hosted ntfy via `NTFY_BASE_URL`.
+- **Notifications** — in-app only (the bell). No SMS, email, push or third-party service.
 - **Payments** — no gateway. `PaymentRecord` holds a UPI reference the two parties type in, and the seller
   acknowledges receipt. The DB refuses any declaration taking the total above the order amount.
 - **Celery broker** — Valkey is wire-compatible with Redis, so Celery uses a `redis://` URL with the

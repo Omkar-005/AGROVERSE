@@ -1084,5 +1084,55 @@
     "none": "No place found. Try a nearby village or tap the map.",
     "failed": "Search did not work. Check the connection, or tap the map.",
     "gpsFailed": "Could not get your location. Search for a place or tap the map."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread_one": "Notifications, {{count}} unread",
+    "bellUnread_other": "Notifications, {{count}} unread",
+    "markAll": "Mark all read",
+    "unread": "Unread",
+    "empty": "No notifications yet",
+    "emptyHint": "Updates about your offers, orders and bookings will appear here.",
+    "kinds": {
+      "unknown": "You have a new update",
+      "offer": {
+        "received": "{{actor}} made an offer on your {{crop}}",
+        "countered": "{{actor}} sent a counter-offer on {{crop}}",
+        "accepted": "{{actor}} accepted the offer. An order was created",
+        "rejected": "{{actor}} declined the offer on {{crop}}",
+        "withdrawn": "{{actor}} withdrew the offer on {{crop}}"
+      },
+      "order": {
+        "placed": "{{actor}} ordered {{quantity}} {{unit}} of {{crop}}",
+        "confirmed": "{{actor}} confirmed your {{crop}} order",
+        "advance_received": "{{actor}} received your advance of ₹{{amount}}",
+        "payment_recorded": "{{actor}} recorded a payment of ₹{{amount}}",
+        "payment_acknowledged": "{{actor}} confirmed your payment of ₹{{amount}}",
+        "dispatched": "{{actor}} dispatched your {{crop}} order",
+        "delivered": "{{actor}} marked your {{crop}} order as delivered",
+        "completed": "{{actor}} received the {{crop}} order. It is complete",
+        "cancelled": "{{actor}} cancelled the {{crop}} order"
+      },
+      "booking": {
+        "requested": "{{actor}} asked to book {{resource}}",
+        "confirmed": "{{actor}} confirmed your booking of {{resource}}",
+        "refused": "{{actor}} declined your booking of {{resource}}",
+        "cancelled": "{{actor}} cancelled the booking of {{resource}}",
+        "payment_recorded": "{{actor}} recorded a payment for {{resource}}"
+      },
+      "document": {
+        "read_by_admin": "An administrator opened one of your documents"
+      },
+      "fpo": {
+        "invited": "{{fpo}} invited you to join",
+        "consent_granted": "{{actor}} gave consent to your FPO",
+        "consent_revoked": "{{actor}} withdrew consent from your FPO"
+      },
+      "schemes": {
+        "newly_eligible_one": "{{count}} more scheme may now apply to you",
+        "newly_eligible_other": "{{count}} more schemes may now apply to you"
+      }
+    }
   }
 }

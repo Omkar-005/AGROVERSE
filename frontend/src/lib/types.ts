@@ -33,6 +33,8 @@ export interface AuthResponse extends Tokens {
 
 export interface Page<T> {
   count: number
+  /** Only the notifications list carries this. */
+  unread_count?: number
   next: string | null
   previous: string | null
   results: T[]

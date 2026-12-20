@@ -1084,5 +1084,55 @@
     "none": "जगह नहीं मिली। पास का गाँव खोजें या नक्शे पर टैप करें।",
     "failed": "खोज नहीं हो सकी। इंटरनेट जाँचें या नक्शे पर टैप करें।",
     "gpsFailed": "आपकी जगह नहीं मिली। जगह खोजें या नक्शे पर टैप करें।"
+  },
+  "notifications": {
+    "title": "सूचनाएँ",
+    "bell": "सूचनाएँ",
+    "bellUnread_one": "सूचनाएँ, {{count}} अपठित",
+    "bellUnread_other": "सूचनाएँ, {{count}} अपठित",
+    "markAll": "सब पढ़ा हुआ करें",
+    "unread": "अपठित",
+    "empty": "अभी कोई सूचना नहीं",
+    "emptyHint": "आपके प्रस्तावों, ऑर्डर और बुकिंग की जानकारी यहाँ दिखेगी।",
+    "kinds": {
+      "unknown": "आपके लिए एक नई सूचना है",
+      "offer": {
+        "received": "{{actor}} ने आपकी {{crop}} पर प्रस्ताव दिया",
+        "countered": "{{actor}} ने {{crop}} के लिए जवाबी प्रस्ताव भेजा",
+        "accepted": "{{actor}} ने प्रस्ताव स्वीकार किया। ऑर्डर बन गया",
+        "rejected": "{{actor}} ने {{crop}} का प्रस्ताव ठुकरा दिया",
+        "withdrawn": "{{actor}} ने {{crop}} का प्रस्ताव वापस ले लिया"
+      },
+      "order": {
+        "placed": "{{actor}} ने {{quantity}} {{unit}} {{crop}} का ऑर्डर दिया",
+        "confirmed": "{{actor}} ने आपके {{crop}} ऑर्डर की पुष्टि की",
+        "advance_received": "{{actor}} को आपका ₹{{amount}} का अग्रिम मिल गया",
+        "payment_recorded": "{{actor}} ने ₹{{amount}} के भुगतान का रिकॉर्ड दर्ज किया",
+        "payment_acknowledged": "{{actor}} ने आपका ₹{{amount}} का भुगतान मिलने की पुष्टि की",
+        "dispatched": "{{actor}} ने आपका {{crop}} ऑर्डर भेज दिया",
+        "delivered": "{{actor}} ने आपका {{crop}} ऑर्डर पहुँचा दिया दर्ज किया",
+        "completed": "{{actor}} ने {{crop}} ऑर्डर मिलना दर्ज किया। ऑर्डर पूर्ण हुआ",
+        "cancelled": "{{actor}} ने {{crop}} ऑर्डर रद्द किया"
+      },
+      "booking": {
+        "requested": "{{actor}} {{resource}} बुक करना चाहते हैं",
+        "confirmed": "{{actor}} ने आपकी {{resource}} की बुकिंग मंज़ूर की",
+        "refused": "{{actor}} ने आपकी {{resource}} की बुकिंग अस्वीकार की",
+        "cancelled": "{{actor}} ने {{resource}} की बुकिंग रद्द की",
+        "payment_recorded": "{{actor}} ने {{resource}} के लिए भुगतान दर्ज किया"
+      },
+      "document": {
+        "read_by_admin": "एक एडमिन ने आपका एक दस्तावेज़ खोला"
+      },
+      "fpo": {
+        "invited": "{{fpo}} ने आपको जुड़ने के लिए आमंत्रित किया",
+        "consent_granted": "{{actor}} ने आपके FPO को सहमति दी",
+        "consent_revoked": "{{actor}} ने आपके FPO से सहमति वापस ले ली"
+      },
+      "schemes": {
+        "newly_eligible_one": "{{count}} और योजना अब आप पर लागू हो सकती है",
+        "newly_eligible_other": "{{count}} और योजनाएँ अब आप पर लागू हो सकती हैं"
+      }
+    }
   }
 }

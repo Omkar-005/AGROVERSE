@@ -6,6 +6,21 @@ from rest_framework.test import APIClient
 from .factories import FarmerProfileFactory, FPOFactory, UserFactory
 
 
+@pytest.fixture(autouse=True)
+def _notification_handler_registered():
+    """A test that clears the handler registry must not silence notifications for the next."""
+    from core import notifications
+
+    notifications.register()
+
+
+def drain():
+    """Run the outbox now, as the celery beat task does every 10 seconds."""
+    from coordination.tasks import drain_outbox
+
+    return drain_outbox()
+
+
 @pytest.fixture
 def client():
     return APIClient()

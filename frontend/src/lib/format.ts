@@ -30,6 +30,24 @@ export function dateTime(iso: string, lng: string): string {
   return new Intl.DateTimeFormat(`${base}-IN-u-nu-latn`, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
 
+/**
+ * "5 minutes ago", "yesterday" in the UI language, Latin digits. Older than a week it is a date.
+ * `now` is a parameter so a test can fix the clock.
+ */
+export function relativeTime(iso: string, lng: string, now: number = Date.now()): string {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ''
+  const base = ['mr', 'hi', 'en'].includes(lng) ? lng : 'en'
+  const seconds = Math.round((then - now) / 1000) // negative = in the past
+  const abs = Math.abs(seconds)
+  const rtf = new Intl.RelativeTimeFormat(`${base}-IN-u-nu-latn`, { numeric: 'auto' })
+  if (abs < 45) return rtf.format(0, 'second')
+  if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute')
+  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), 'hour')
+  if (abs < 7 * 86400) return rtf.format(Math.round(seconds / 86400), 'day')
+  return dateOfTimestamp(iso, lng)
+}
+
 /** A full timestamp ("2026-12-11T10:00:00Z") shown as a date only, in the UI language and the viewer's own day. */
 export function dateOfTimestamp(iso: string, lng: string): string {
   const d = new Date(iso)

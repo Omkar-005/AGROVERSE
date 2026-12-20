@@ -32,6 +32,7 @@ from .models import (
     Unit,
     User,
 )
+from .notifications import notify_users
 from .permissions import (
     FarmerObjectPermission,
     FarmObjectPermission,
@@ -54,7 +55,7 @@ from .serializers import (
     RoleSerializer,
     UnitSerializer,
 )
-from .services import audit, notify
+from .services import audit
 
 # ---- auth --------------------------------------------------------------------------------
 
@@ -206,7 +207,6 @@ class ResetPinView(APIView):
                 ]
             )
             audit(request.user, "pin.reset", "user", target.pk, reason_code="SUPPORT_REQUEST")
-        notify(target, "account.pin_reset", "Your PIN was reset by an administrator")
         response = Response({"username": target.username, "temporary_pin": temporary})
         response["Cache-Control"] = "no-store"
         return response
@@ -414,9 +414,12 @@ class MembershipViewSet(
             with transaction.atomic():
                 m = FPOMembership.objects.create(fpo=fpo, farmer=farmer)
                 self._log(m, "invited", self.request.user)
+                notify_users(
+                    "fpo.invited", [farmer.user], source_module="core", link_id=m.pk,
+                    params={"fpo": fpo.name},
+                )  # fmt: skip
         except IntegrityError as exc:
             raise ValidationError({"detail": "This farmer is already invited."}) from exc
-        notify(farmer.user, "fpo.invited", "FPO membership invitation", fpo=fpo.name)
         serializer.instance = m
 
     @staticmethod
@@ -440,7 +443,10 @@ class MembershipViewSet(
             m.consent_revoked_at = None
             m.save()
             self._log(m, "granted", request.user)
-        notify(m.fpo.admin, "fpo.consent_granted", "A farmer granted consent", scope=m.scope)
+            notify_users(
+                "fpo.consent_granted", [m.fpo.admin], source_module="core", link_id=m.pk,
+                params={"actor": request.user.name or request.user.username},
+            )  # fmt: skip
         return Response(self.get_serializer(m).data)
 
     @extend_schema(request=None, responses=MembershipSerializer)
@@ -458,7 +464,10 @@ class MembershipViewSet(
             m.consent_revoked_at = timezone.now()
             m.save()
             self._log(m, "revoked", request.user)
-        notify(m.fpo.admin, "fpo.consent_revoked", "A farmer revoked consent")
+            notify_users(
+                "fpo.consent_revoked", [m.fpo.admin], source_module="core", link_id=m.pk,
+                params={"actor": request.user.name or request.user.username},
+            )  # fmt: skip
         return Response(self.get_serializer(m).data)
 
     @extend_schema(responses=ConsentLogSerializer(many=True))
@@ -532,7 +541,14 @@ class DocumentViewSet(
             reason = request.query_params.get("reason", "")
             if reason not in dict(AuditLog.REASONS):
                 raise ValidationError({"reason": "A valid reason code is required."})
-            audit(request.user, "document.read", "Document", doc.id, reason_code=reason)
+            with transaction.atomic():
+                audit(request.user, "document.read", "Document", doc.id, reason_code=reason)
+                # The farmer learns that it happened, never why: no reason text goes in.
+                if doc.owner.user_id != request.user.id:
+                    notify_users(
+                        "document.read_by_admin", [doc.owner.user_id], source_module="core",
+                        link_id=doc.id, params={"doc_type": doc.doc_type},
+                    )  # fmt: skip
         token = signing.dumps({"d": str(doc.id), "u": str(request.user.id)}, salt=DOWNLOAD_SALT)
         url = reverse("document-download") + f"?token={token}"
         return Response({"url": url, "expires_in": settings.DOCUMENT_URL_TTL_SECONDS})
@@ -564,19 +580,47 @@ class DocumentDownloadView(APIView):
 
 
 class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """The bell. Own notifications only: another user's id is a 404, not a 403."""
+
     serializer_class = NotificationSerializer
 
     def get_queryset(self):
-        return Notification.objects.filter(user=self.request.user)
+        return Notification.objects.filter(recipient=self.request.user)
+
+    def _unread(self) -> int:
+        return self.get_queryset().filter(read_at__isnull=True).count()
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        response.data["unread_count"] = self._unread()
+        return response
+
+    @extend_schema(responses={200: None})
+    @action(detail=False, methods=["get"], url_path="unread-count")
+    def unread_count(self, request):
+        """What the 30-second poll calls: one number, nothing else."""
+        response = Response({"unread_count": self._unread()})
+        response["Cache-Control"] = "no-store"
+        return response
 
     @extend_schema(request=None, responses=NotificationSerializer)
-    @action(detail=True, methods=["post"], url_path="mark-read")
-    def mark_read(self, request, pk=None):
+    @action(detail=True, methods=["post"], url_path="read")
+    def read(self, request, pk=None):
+        """Idempotent: reading twice, or retrying after a dropped connection, changes nothing."""
         n = self.get_object()
         if n.read_at is None:
             n.read_at = timezone.now()
             n.save(update_fields=["read_at", "updated_at"])
         return Response(self.get_serializer(n).data)
+
+    @extend_schema(request=None, responses={200: None})
+    @action(detail=False, methods=["post"], url_path="read-all")
+    def read_all(self, request):
+        now = timezone.now()
+        updated = (
+            self.get_queryset().filter(read_at__isnull=True).update(read_at=now, updated_at=now)
+        )
+        return Response({"marked": updated, "unread_count": self._unread()})
 
 
 class HealthView(APIView):

@@ -292,5 +292,5 @@ class DocumentSerializer(serializers.ModelSerializer):
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ["id", "kind", "title", "body", "payload", "read_at", "created_at"]
+        fields = ["id", "kind", "params", "link_type", "link_id", "read_at", "created_at"]
         read_only_fields = fields

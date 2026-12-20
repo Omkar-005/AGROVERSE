@@ -4,7 +4,7 @@ import pytest
 
 from core.models import FPOMembership, MembershipConsentLog, Notification
 
-from .conftest import client_for, point_json
+from .conftest import client_for, drain, point_json
 from .factories import FarmFactory, FPOFactory, MembershipFactory
 
 pytestmark = pytest.mark.django_db
@@ -35,7 +35,9 @@ def test_invitation_alone_gives_the_fpo_no_access(fpo, farmer_a):
     assert fpo_client.get(f"/api/v1/farms/{farm.id}/").status_code == 404
     assert fpo_client.get("/api/v1/farms/").data["results"] == []
     assert fpo_client.get("/api/v1/farmers/").data["results"] == []
-    assert Notification.objects.filter(user=farmer_a.user, kind="fpo.invited").exists()
+    drain()
+    note = Notification.objects.get(recipient=farmer_a.user, kind="fpo.invited")
+    assert note.params == {"fpo": fpo.name} and note.link_type == "membership"
 
 
 def test_fpo_with_consent_can_read_member_farm_and_after_revocation_cannot(fpo, farmer_a):

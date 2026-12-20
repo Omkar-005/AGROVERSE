@@ -246,15 +246,35 @@ class Document(BaseModel):
 
 
 class Notification(BaseModel):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    """An in-app notice. It stores a kind code and parameters, never finished text, so each
+    person reads it in their own language. Rows are made only by the outbox handler in
+    `core.notifications`; `source_event` plus the recipient is unique, so a retried event cannot
+    make a second one."""
+
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=60)
-    title = models.CharField(max_length=160)
-    body = models.TextField(blank=True)
-    payload = models.JSONField(default=dict, blank=True)
+    params = models.JSONField(default=dict, blank=True)
+    link_type = models.CharField(max_length=30, blank=True)
+    link_id = models.UUIDField(null=True, blank=True)
+    source_event = models.UUIDField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(
+                fields=["recipient", "created_at"],
+                name="notif_unread_idx",
+                condition=Q(read_at__isnull=True),
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_event", "recipient"],
+                condition=Q(source_event__isnull=False),
+                name="notification_once_per_event",
+            ),
+        ]
 
 
 class AuditLog(BaseModel):

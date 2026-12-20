@@ -195,7 +195,7 @@ def refresh_eligibility(farmer: FarmerProfile) -> list[str]:
     farmer notifies nothing: everything is new then, and a notice saying so would be noise rather
     than news.
     """
-    from core import services as core_services
+    from core.notifications import notify_users
 
     from .models import SchemeEligibilitySnapshot
 
@@ -216,17 +216,11 @@ def refresh_eligibility(farmer: FarmerProfile) -> list[str]:
     )
 
     if newly and not first_time:
-        names = ", ".join(newly)
-        core_services.notify(
-            farmer.user,
-            NEWLY_ELIGIBLE_KIND,
-            # Title and body are stored text with no language attached; the screen renders from
-            # the payload's i18n key instead, so a Marathi phone never shows an English sentence.
-            title=f"{len(newly)} more schemes",
-            body=names,
-            i18n_key="schemes.newlyEligible",
-            scheme_codes=newly,
-        )
+        # A kind code and the scheme codes; the reader's app writes the sentence in their language.
+        notify_users(
+            NEWLY_ELIGIBLE_KIND, [farmer.user], source_module="yojanamitra",
+            params={"count": len(newly), "scheme_codes": newly},
+        )  # fmt: skip
     return newly
 
 
@@ -235,6 +229,6 @@ def unread_newly_eligible(farmer: FarmerProfile) -> list[dict]:
     from core.models import Notification
 
     rows = Notification.objects.filter(
-        user=farmer.user, kind=NEWLY_ELIGIBLE_KIND, read_at__isnull=True
+        recipient=farmer.user, kind=NEWLY_ELIGIBLE_KIND, read_at__isnull=True
     ).order_by("-created_at")
-    return [{"id": str(n.pk), "scheme_codes": n.payload.get("scheme_codes", [])} for n in rows]
+    return [{"id": str(n.pk), "scheme_codes": n.params.get("scheme_codes", [])} for n in rows]

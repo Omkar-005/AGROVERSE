@@ -14,6 +14,7 @@ const FpoPage = lazy(() => import('../features/fpo/FpoPage').then((m) => ({ defa
 const MembershipsPage = lazy(() => import('../features/fpo/MembershipsPage').then((m) => ({ default: m.MembershipsPage })))
 const ListingsPage = lazy(() => import('../features/market/ListingsPage').then((m) => ({ default: m.ListingsPage })))
 const OrderDetailPage = lazy(() => import('../features/market/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })))
+const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const OrdersPage = lazy(() => import('../features/market/OrdersPage').then((m) => ({ default: m.OrdersPage })))
 const OffersPage = lazy(() => import('../features/market/OffersPage').then((m) => ({ default: m.OffersPage })))
 const RequirementsPage = lazy(() => import('../features/market/RequirementsPage').then((m) => ({ default: m.RequirementsPage })))
@@ -111,6 +112,7 @@ export const routes: RouteObject[] = [
       { path: '/schemes', element: <RoleGate><SchemesPage /></RoleGate> },
       { path: '/schemes/:code', element: <RoleGate><SchemeDetailPage /></RoleGate> },
       { path: '/admin/pin-reset', element: <RoleGate><PinResetPage /></RoleGate> },
+      { path: '/notifications', element: <RoleGate><NotificationsPage /></RoleGate> },
       { path: '/orders', element: <RoleGate><OrdersPage /></RoleGate> },
       { path: '/orders/:id', element: <RoleGate><OrderDetailPage /></RoleGate> },
     ],

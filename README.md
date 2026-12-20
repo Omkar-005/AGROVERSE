@@ -33,7 +33,7 @@ Python 3.12, Django 5.2, DRF, simplejwt, drf-spectacular, Celery · PostgreSQL 1
 Everything is free and open source. **No vendor account, API key or paid tier is required.** Where a vendor would normally be needed there is an interface and a logging implementation instead:
 
 - **Sign-in:** username + 6 digit PIN. No SMS and no phone number; an admin resets a forgotten PIN.
-- **Push notifications:** in-app model always; optional self-hosted [ntfy](https://ntfy.sh) via `NTFY_BASE_URL`.
+- **Notifications:** in-app only (the bell in the app). No SMS, email, push or third-party service. Written through the coordination outbox; read ones are deleted after 90 days by a daily celery beat task (`core.tasks.delete_old_read_notifications`, or `manage.py prune_notifications`).
 - **Payments:** no gateway. A payment *record* with a self-entered UPI reference; instalments are allowed up to the order total, and the seller acknowledges receipt.
 - **Maps:** OpenStreetMap tiles with no key; self-host tiles for heavy production use.
 

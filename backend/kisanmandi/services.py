@@ -18,7 +18,7 @@ from core import access, payments
 from core.constants import RoleCode
 from core.models import Payable, Payment
 from core.money import MONEY, money  # noqa: F401  (re-exported for callers)
-from core.services import notify
+from core.notifications import notify_users
 
 from .models import (
     Delivery,
@@ -120,6 +120,43 @@ def party_of(order: Order, user) -> set[str]:
     return parties
 
 
+def _sellers(order: Order) -> list:
+    """The users on the selling side. A sale-lot order is sold by the FPO admin."""
+    if order.sale_lot_id:
+        return [order.sale_lot.fpo.admin]
+    seen, users = set(), []
+    for line in order.lines.select_related("listing__farmer__user"):
+        u = line.listing.farmer.user
+        if u.pk not in seen:
+            seen.add(u.pk)
+            users.append(u)
+    return users
+
+
+def _name(user) -> str:
+    return user.name or user.username
+
+
+def _order_params(order: Order, actor) -> dict:
+    """What a reader needs to recognise the order: who, what, how much. No contact details."""
+    line = order.lines.select_related("listing__crop", "unit").first()
+    params = {"actor": _name(actor), "amount": str(order.total_amount)}
+    if line is not None:
+        params |= {
+            "crop": line.listing.crop.code,
+            "quantity": str(line.quantity.normalize()),
+            "unit": line.unit.code,
+        }
+    return params
+
+
+def _tell(kind, recipients, order: Order, actor, **extra) -> None:
+    notify_users(
+        kind, recipients, source_module="kisanmandi", link_id=order.id,
+        params=_order_params(order, actor) | extra,
+    )  # fmt: skip
+
+
 def available_transitions(order: Order, user) -> list[dict]:
     """What this user can do to this order right now. The UI renders exactly this list."""
     parties = party_of(order, user)
@@ -178,7 +215,7 @@ def place_order(buyer, listing_id, quantity) -> Order:
         _make_line(order, listing, quantity, listing.price_per_unit)
         _recompute_total(order)
         _record(order, "create", "", buyer)
-    notify(listing.farmer.user, "order.created", "New order received", order=str(order.id))
+        _tell("order.placed", [listing.farmer.user], order, buyer)
     return order
 
 
@@ -290,7 +327,9 @@ def mark_advance_received(order_id, actor) -> Order:
             order=order, action="advance_received", from_status=order.status,
             to_status=order.status, actor=actor,
         )  # fmt: skip
-    notify(order.buyer, "order.advance_received", "Advance received", order=str(order.id))
+        _tell(
+            "order.advance_received", [order.buyer], order, actor, amount=str(order.advance_amount)
+        )
     return order
 
 
@@ -351,9 +390,18 @@ def transition(order_id, action: str, actor, **details) -> Order:
                 aggregate_type="Order",
                 aggregate_id=order.id,
             )
-    other = order.buyer if actor.id != order.buyer_id else None
-    if other is not None:
-        notify(other, f"order.{action}", f"Order {target}", order=str(order.id))
+        # Tell the other side. The buyer hears about the seller's steps; the seller hears that
+        # the buyer received it; on a cancel it is whoever did not cancel.
+        kind = {
+            "confirm": "order.confirmed", "dispatch": "order.dispatched",
+            "deliver": "order.delivered", "complete": "order.completed",
+            "cancel": "order.cancelled",
+        }[action]  # fmt: skip
+        if actor.id == order.buyer_id:
+            audience = _sellers(order)
+        else:
+            audience = [order.buyer]
+        _tell(kind, [u for u in audience if u.pk != actor.pk], order, actor)
     return order
 
 
@@ -366,6 +414,13 @@ def _offer_party(offer: Offer, user) -> str | None:
     if offer.listing.farmer.user_id == user.id:
         return OfferRevision.SELLER
     return None
+
+
+def _offer_params(offer: Offer, actor) -> dict:
+    listing = offer.listing
+    return {
+        "actor": _name(actor), "crop": listing.crop.code, "unit": listing.unit.code,
+    }  # fmt: skip
 
 
 def open_offer(buyer, listing_id, quantity, price, note="") -> Offer:
@@ -393,7 +448,10 @@ def open_offer(buyer, listing_id, quantity, price, note="") -> Offer:
             offer=offer, round=1, by=OfferRevision.BUYER, quantity=quantity,
             price_per_unit=money(price), note=note,
         )  # fmt: skip
-    notify(listing.farmer.user, "offer.received", "New offer on your listing", offer=str(offer.id))
+        notify_users(
+            "offer.received", [listing.farmer.user], source_module="kisanmandi",
+            link_id=offer.id, params=_offer_params(offer, buyer),
+        )  # fmt: skip
     return offer
 
 
@@ -427,8 +485,11 @@ def counter_offer(offer_id, actor, quantity, price, note="") -> Offer:
             offer=offer, round=last.round + 1, by=side, quantity=quantity,
             price_per_unit=money(price), note=note,
         )  # fmt: skip
-    target = offer.buyer if side == OfferRevision.SELLER else offer.listing.farmer.user
-    notify(target, "offer.countered", "Counter-offer received", offer=str(offer.id))
+        target = offer.buyer if side == OfferRevision.SELLER else offer.listing.farmer.user
+        notify_users(
+            "offer.countered", [target], source_module="kisanmandi", link_id=offer.id,
+            params=_offer_params(offer, actor),
+        )  # fmt: skip
     return offer
 
 
@@ -459,8 +520,12 @@ def accept_offer(offer_id, actor) -> Order:
         _record(order, "create", "", actor)
         offer.status = Offer.ACCEPTED
         offer.save(update_fields=["status", "updated_at"])
-    notify(offer.buyer if side == OfferRevision.SELLER else listing.farmer.user,
-           "offer.accepted", "Your offer was accepted", order=str(order.id))  # fmt: skip
+        notify_users(
+            "offer.accepted",
+            [offer.buyer if side == OfferRevision.SELLER else listing.farmer.user],
+            source_module="kisanmandi", link_id=order.id,
+            params=_order_params(order, actor),
+        )  # fmt: skip
     return order
 
 
@@ -484,6 +549,11 @@ def close_offer(offer_id, actor, outcome: str) -> Offer:
         else:
             offer.status = Offer.REJECTED
         offer.save(update_fields=["status", "updated_at"])
+        notify_users(
+            "offer.withdrawn" if outcome == "withdraw" else "offer.rejected",
+            [offer.listing.farmer.user if side == OfferRevision.BUYER else offer.buyer],
+            source_module="kisanmandi", link_id=offer.id, params=_offer_params(offer, actor),
+        )  # fmt: skip
     return offer
 
 
@@ -569,7 +639,7 @@ def buy_lot(lot_id, buyer) -> Order:
         _recompute_total(order)
         _record(order, "create", "", buyer)
         _end_lot(lot, SaleLot.ORDERED)
-    notify(lot.fpo.admin, "lot.ordered", "A buyer ordered your sale lot", order=str(order.id))
+        _tell("order.placed", [lot.fpo.admin], order, buyer)
     return order
 
 
@@ -609,7 +679,12 @@ def declare_payment(order_id, actor, amount, method, upi_reference="") -> Paymen
             )
         payable = _ensure_payable(order)
         try:
-            return payments.declare(payable.pk, actor, amount, method, upi_reference)
+            payment = payments.declare(payable.pk, actor, amount, method, upi_reference)
+            _tell(
+                "order.payment_recorded", _sellers(order), order, actor,
+                amount=str(payment.amount),
+            )  # fmt: skip
+            return payment
         except payments.PaymentExceedsTotal as exc:
             raise MarketConflict(str(exc), code=exc.code, **exc.params) from exc
         except payments.PaymentError as exc:
@@ -622,7 +697,14 @@ def acknowledge_payment(payment_id, actor) -> Payment:
         order = payment.payable.order
         if SELLER not in party_of(order, actor):
             raise MarketForbidden("Only the seller acknowledges a payment.")
-        return payments.acknowledge(payment.pk, actor)
+        first_time = payment.acknowledged_at is None
+        acknowledged = payments.acknowledge(payment.pk, actor)
+        if first_time:  # acknowledging twice must not tell the buyer twice
+            _tell(
+                "order.payment_acknowledged", [order.buyer], order, actor,
+                amount=str(acknowledged.amount),
+            )  # fmt: skip
+        return acknowledged
 
 
 # ---- matching -------------------------------------------------------------------------------
