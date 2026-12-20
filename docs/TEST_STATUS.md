@@ -1523,3 +1523,6 @@ Could not be verified, and why:
 - Residue quantity declaration and sale, labour provider and machinery provider screens in Hindi, hi top bar on FPO, labour and machinery homes.
 - Demo accounts for industrial_buyer and scheme_admin.
 Leftover test data: demo_farmer_10's onion listing, orders, residue batch, test document and test plans; "Walkthrough onion lot"; "Walkthrough tractor" and "Walkthrough harvest crew"; demo_farmer_70's temporary PIN; demo_farmer_1's fake phone. Nothing was deleted without asking.
+
+### Final gates for the walkthrough pass (2026-12-20)
+ruff 0, `ruff format --check` 0, migration drift 0 (run earlier in the same tree, backend code unchanged since), backend full suite 421 passed exit 0 (a first run hung at about 85% with no database activity and was stopped; the rerun passed in 26 min), `tsc -b` 0, vitest 445 passed in 37 files, build 0, budget 0 (read-only screen 176.9 KB, form and map 259.8 KB of 300 KB, fonts 152.3 of 200 KB).
