@@ -1322,3 +1322,15 @@ New defects: **D-19** (Medium) three open "Smoke Farmer" onion listings (₹1,80
 | Requirement: onion 5 quintal, up to ₹2,000, by 15 Jan 2027, 100 km | PASS: `POST /market/requirements/` 201; "See matches" `GET .../matches/` 200; matches ranked with "Why this match" reasons and Place order / Make an offer buttons. No raw keys | D-24 | `buyer-requirement-matches-en_767_walkthrough2.jpg` |
 
 - **D-24** (Low) The "Why this match" lines show raw numbers ("Asking ₹1800.00, within your limit of ₹2000.00", "90.000 available, you need 5.000") while the rest of the app shows "₹1,800" and "90 quintal".
+
+### Walkthrough pass 2: farmer side of the offer and orders (English)
+| Step | Result | Defect | Screenshot |
+|---|---|---|---|
+| Farmer opens Offers | PASS: shows the buyer's 4 quintal × ₹1,900 offer, "Your turn", Accept / Counter-offer / Decline; no raw keys (farmer session came back in Marathi, switched to English) | | `farmer-offer-accept-counter-decline-en_767_walkthrough2.jpg` |
+| Accept offer | PASS: `POST /market/offers/{id}/accept/` 200; opens a new Pending order 4 quintal × ₹1,900 = ₹7,600 | D-25 | |
+| Confirm order (offer-born, ₹7,600) | PASS: `POST .../confirm/` 200; status Confirmed; "Mark dispatched" with transporter and vehicle fields appears | | |
+| Confirm order (direct, ₹3,560) | PASS: `POST .../confirm/` 200 | | |
+| Reject path of an offer | NOT REACHED: only one offer was open and it was accepted | | |
+
+- **D-25** (Low) On the order made from an accepted offer, History says "Order placed · Demo Farmer 001" (the seller), although the buyer made the offer.
+- **D-26** (unconfirmed) Once the tab moved to Sale lots by itself after a `find` call; not reproduced.
