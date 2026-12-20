@@ -101,7 +101,7 @@ class ListingViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
         )
         role = user.role_code
         if role == ADMIN:
-            pass
+            qs = access.confine(user, qs, "farmer__user__is_demo_data")
         elif role == FARMER:
             qs = qs.filter(farmer__user=user)
         elif role == FPO_ROLE:
@@ -232,6 +232,7 @@ class RequirementViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         qs = ProcurementRequirement.objects.select_related("crop", "unit")
         if _role(self.request) == ADMIN:
+            qs = access.confine(self.request.user, qs, "buyer__is_demo_data")
             return qs.order_by("-created_at")
         return qs.filter(buyer=self.request.user).order_by("-created_at")
 
@@ -293,7 +294,9 @@ class OfferViewSet(
         qs = qs.prefetch_related("revisions")
         role = user.role_code
         if role == ADMIN:
-            pass
+            qs = access.confine(
+                user, qs, "buyer__is_demo_data", "listing__farmer__user__is_demo_data"
+            )
         elif role == BUYER:
             qs = qs.filter(buyer=user)
         elif role == FARMER:
@@ -378,7 +381,13 @@ class OrderViewSet(
         )  # fmt: skip
         role = user.role_code
         if role == ADMIN:
-            pass
+            qs = access.confine(
+                user,
+                qs,
+                "buyer__is_demo_data",
+                "lines__listing__farmer__user__is_demo_data",
+                "sale_lot__fpo__admin__is_demo_data",
+            )
         elif role == BUYER:
             qs = qs.filter(buyer=user)
         elif role == FARMER:
@@ -473,7 +482,13 @@ class PaymentViewSet(ServiceErrorsMixin, mixins.ListModelMixin, viewsets.Generic
         qs = Payment.objects.select_related("payable__order")
         role = user.role_code
         if role == ADMIN:
-            pass
+            qs = access.confine(
+                user,
+                qs,
+                "payable__order__buyer__is_demo_data",
+                "payable__order__lines__listing__farmer__user__is_demo_data",
+                "payable__order__sale_lot__fpo__admin__is_demo_data",
+            )
         elif role == BUYER:
             qs = qs.filter(payable__order__buyer=user)
         elif role == FARMER:
@@ -519,7 +534,12 @@ class SaleLotViewSet(
         )
         role = user.role_code
         if role == ADMIN:
-            pass
+            qs = access.confine(
+                user,
+                qs,
+                "fpo__admin__is_demo_data",
+                "contributions__listing__farmer__user__is_demo_data",
+            )
         elif role == FPO_ROLE:
             qs = qs.filter(fpo__admin=user)
         elif role == BUYER:

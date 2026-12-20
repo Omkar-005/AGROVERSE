@@ -361,7 +361,7 @@ class FPOViewSet(
         user = self.request.user
         qs = FPO.objects.order_by("created_at")
         if access.is_admin(user):
-            return qs
+            return access.confine(user, qs, "admin__is_demo_data")
         if user.role_code == RoleCode.FPO:
             return qs.filter(admin=user)
         if user.role_code == RoleCode.FARMER:
@@ -396,7 +396,9 @@ class MembershipViewSet(
         user = self.request.user
         qs = FPOMembership.objects.select_related("fpo", "farmer__user").order_by("created_at")
         if access.is_admin(user):
-            return qs
+            return access.confine(
+                user, qs, "farmer__user__is_demo_data", "fpo__admin__is_demo_data"
+            )
         if user.role_code == RoleCode.FPO:
             return qs.filter(fpo__admin=user)
         if user.role_code == RoleCode.FARMER:
@@ -508,7 +510,9 @@ class DocumentViewSet(
         user = self.request.user
         qs = Document.objects.select_related("owner__user").order_by("-created_at")
         if access.is_admin(user):
-            return qs
+            if self.action == "signed_url":
+                return qs  # a demo admin gets an explicit 403 there, not a 404
+            return access.confine(user, qs, "owner__user__is_demo_data")
         return qs.filter(owner__user=user)
 
     @idempotent

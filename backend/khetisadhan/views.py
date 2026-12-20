@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from coordination.geo import within_km
+from core import access
 from core.constants import RoleCode
 from core.idempotency import idempotent
 from core.permissions import roles_required
@@ -91,6 +92,7 @@ class ResourceViewSet(ServiceErrorsMixin, viewsets.ModelViewSet):
             qs = qs.filter(Q(is_active=True) | Q(owner=user))
         else:
             qs = qs.filter(is_active=True)
+        qs = access.confine(user, qs, "owner__is_demo_data")
         p = self.request.query_params
         if p.get("category"):
             qs = qs.filter(category__code=p["category"])
