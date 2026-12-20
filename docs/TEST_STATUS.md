@@ -1258,3 +1258,30 @@ Note: the user said the schemes flow changed (no documents card, 9 questions ins
 Defects / requirements, not fixed: **D-11** "New listing" is top-right on the listings screen (same thumb-reach issue as D-06; the fix covered Farms and Requirements only), Low. **D-12** a listing can be saved as a draft AND published with 0 photos (`publish` returned 200 with "Photos (0)"); the user's requirement is that photos are compulsory for a crop listing, Medium. **D-13** (requirement from the user) the Grade dropdown (A/B/C) gives no description of what each grade means, Low/Medium. **D-14** the sign-in form keeps the last typed username (`demo_farmer_1`) after sign out, Low (shared-phone privacy).
 ## Phase 8 change: schemes ask questions only (2026-12-20)
 Backend: ruff clean, 328 passed (document-question test replaced by one asserting the two questions are gone and the portal notes exist). Frontend: `tsc` clean, vitest 334 passed, exit code 0; the question-count floor in `locales.test.ts` moved from 10 to 9 to match the 9 remaining questions; build and bundle within budget. Not verified: the changed scheme page on the live stack (needs `seed_schemes` rerun, see DECISIONS); 360px Marathi view of the scheme page after this change; hi and desktop widths; Marathi and Hindi wording of the two new notes not reviewed by a native speaker.
+
+## Phase 8: walkthrough defect fixes (2026-12-20)
+Gate run on the final tree (exit codes checked, not only summary lines):
+
+| Gate | Result |
+|---|---|
+| `ruff check .` | exit 0 |
+| backend `pytest` (full, container) | 330 passed, exit 0 (757 s) |
+| `tsc -b` | exit 0 |
+| `vitest run` (full) | 27 files, 355 passed, exit 0, no unhandled errors |
+| `npm run build` | exit 0 |
+| `npm run budget` | within budget: read-only 171.5, form 208.8, map 217.4, form+map 254.7 of 300 KB gzip; fonts 152.3 of 200 KB |
+
+Pre-existing, found while checking exit codes: on the baseline `397e082`, `vitest run` printed all-passed but exited 1 (363 unhandled `AbortSignal` rejections from jsdom vs Node fetch in the router tests, plus route fixtures answering order actions with `{}`). Fixed in `813e4ea` (`src/test-setup.ts`, `routes.fixtures.ts`). Earlier "329/329" summaries in this file did not check the exit code.
+
+| Defect | Fixed | Test(s) | Screenshot (360px, from a 360px frame, not a real phone) | Not verified |
+|---|---|---|---|---|
+| D-11 New listing / New sale lot buttons top-right | yes (Listings, Sale lots; Farms and Requirements were already done; no other page has a top-right create button) | `components/thumbActions.test.ts` (scans every PageHeader; proven by removing `thumbAction` from Lots) | `listings-new-button-thumb-mr_360_fixes.jpg`, `...-en_...` | Sale lots page not viewed on screen (FPO account not signed in) |
+| D-12 listing needs a photo | yes: backend `listing_needs_photo` 400, form note, Publish disabled with reason | `test_listing_cannot_be_opened_without_a_photo`, `test_seeded_demo_listings_all_have_a_photo`, `ListingPhotoRequired.test.tsx` (proven by removing `disabled`) | form note: `listing-form-grade-guide-photo-note-mr_360_fixes.jpg` | Draft card with disabled Publish not viewed at 360px (unit test only). Seeded demo listings get a marked "DEMO PHOTO" card (docs/DECISIONS.md) |
+| D-13 grade descriptions | yes, as the owner chose: A/B/C kept with a general guide, labelled "not a government grade". No official source for A/B/C exists (docs/GRADE_SOURCES.md); crops covered by official sources: none | `GradeHelp.test.tsx` (proven by removing the note) | `listing-form-grade-guide-photo-note-mr_360_fixes.jpg` | Hindi not viewed on screen; Agmark tables not read in full |
+| D-14 sign-in keeps username after sign-out | yes in code: `tokenStore.clear()` (sign-out and 401) removes the login draft | `SignOutForgetsUsername.test.tsx` (2 of 3 fail when broken) | none | Live check inconclusive: after signing out in Chrome the field was refilled, almost certainly by the browser's saved-login autofill. Not logged here, it is the user's own username |
+| D-02 "Answered on" raw ISO | yes (`dateOfTimestamp`) | `format.test.ts` (en/mr/hi) | none | Not seen on screen: it only shows after answering, and I did not answer on the demo account |
+| D-03 help says "not eligible" | yes ("may not suit", mr/hi/en) | `locales/neverEligible.test.ts` | `schemes-questions-institution-help-mr_360_fixes.jpg` | Hindi not viewed |
+| D-09 delete-farm sheet | yes: farm name in the body, title once, wider gap before Cancel | `FarmDeleteSheet.test.tsx` (en/mr/hi, proven by reverting) | `farm-delete-sheet-names-farm-mr_360_fixes.jpg` | none |
+
+Also seen on screen after the rebuild: the Schemes page shows "9 small questions" (new schemes build), prod backend and web rebuilt and `seed_market` re-run so demo listings carry photos.
+Skipped by instruction: D-10 (user checks View by hand), D-04, D-05. Walkthrough of the other roles and the 10 integrated flows is still not done.
