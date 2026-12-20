@@ -7,7 +7,7 @@ import { Sheet } from '../../components/ui/Sheet'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
-import { dateOnly } from '../../lib/format'
+import { dateOfTimestamp } from '../../lib/format'
 import type { Question } from './types'
 
 /** The label for one allowed answer. Government employment is a third option, not a yes/no. */
@@ -78,7 +78,7 @@ export function DeclarationsSheet({ only, onClose }: { only?: string[]; onClose:
               </div>
               {q.declared_at && (
                 <p className="text-sm muted">
-                  {t('schemes.answeredOn', { date: dateOnly(q.declared_at, i18n.language) })}
+                  {t('schemes.answeredOn', { date: dateOfTimestamp(q.declared_at, i18n.language) })}
                 </p>
               )}
             </li>

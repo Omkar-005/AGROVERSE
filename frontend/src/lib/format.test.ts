@@ -24,7 +24,7 @@ describe('qty', () => {
   })
 })
 
-import { dateOnly } from './format'
+import { dateOfTimestamp, dateOnly } from './format'
 describe('dateOnly', () => {
   it('formats a calendar date without shifting the day, Latin digits', () => {
     expect(dateOnly('2027-01-08', 'en')).toMatch(/^8 Jan 2027$/)
@@ -40,5 +40,26 @@ describe('datetime-local helpers', () => {
   it('round-trips through the device time zone', () => {
     const iso = '2026-12-20T06:30:00.000Z'
     expect(fromLocalInput(toLocalInput(iso))).toBe(iso)
+  })
+})
+
+describe('dateOfTimestamp (D-02: "Answered on" must not show a raw ISO string)', () => {
+  const stamp = '2026-12-11T10:00:00Z'
+  it('turns a full timestamp into a date in each language, with no ISO leftovers', () => {
+    for (const lng of ['en', 'mr', 'hi']) {
+      const out = dateOfTimestamp(stamp, lng)
+      expect(out.length).toBeGreaterThan(5) // presence first: something was rendered
+      expect(out).toMatch(/2026/)
+      expect(out).not.toMatch(/T\d|Z$|\d{4}-\d{2}-\d{2}/)
+    }
+    expect(dateOfTimestamp(stamp, 'en')).toMatch(/^\d{1,2} Dec 2026$/)
+  })
+  it('names the month in the active language', () => {
+    expect(dateOfTimestamp(stamp, 'mr')).not.toBe(dateOfTimestamp(stamp, 'en'))
+    expect(dateOfTimestamp(stamp, 'mr')).toMatch(/[\u0900-\u097F]/)
+    expect(dateOfTimestamp(stamp, 'hi')).toMatch(/[\u0900-\u097F]/)
+  })
+  it('returns nothing, not "Invalid Date", for rubbish', () => {
+    expect(dateOfTimestamp('soon', 'en')).toBe('')
   })
 })

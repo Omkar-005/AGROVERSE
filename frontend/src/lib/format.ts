@@ -30,6 +30,14 @@ export function dateTime(iso: string, lng: string): string {
   return new Intl.DateTimeFormat(`${base}-IN-u-nu-latn`, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
 
+/** A full timestamp ("2026-12-11T10:00:00Z") shown as a date only, in the UI language and the viewer's own day. */
+export function dateOfTimestamp(iso: string, lng: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const base = ['mr', 'hi', 'en'].includes(lng) ? lng : 'en'
+  return new Intl.DateTimeFormat(`${base}-IN-u-nu-latn`, { dateStyle: 'medium' }).format(d)
+}
+
 /** A calendar date ("2027-01-08", no time zone) in the UI language: "8 Jan 2027". */
 export function dateOnly(isoDate: string, lng: string): string {
   const [y, m, d] = isoDate.split('-').map(Number)

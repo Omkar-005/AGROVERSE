@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { dateOnly } from '../../lib/format'
+import { dateOfTimestamp } from '../../lib/format'
 import type { Question } from './types'
 
 /** The answer a farmer gives to say "I don't know". The server clears any earlier answer. */
@@ -60,7 +60,7 @@ export function QuestionFields({
           </div>
           {q.declared_at && (
             <p className="text-sm muted">
-              {t('schemes.answeredOn', { date: dateOnly(q.declared_at, i18n.language) })}
+              {t('schemes.answeredOn', { date: dateOfTimestamp(q.declared_at, i18n.language) })}
             </p>
           )}
         </li>
