@@ -91,6 +91,7 @@ export function ListingsPage() {
     <div className="space-y-4">
       <PageHeader
         title={isFarmer ? t('listings.mine') : t('listings.browse')}
+        thumbAction
         action={isFarmer && <Button variant="accent" icon="plus" onClick={() => setAdding(true)}>{t('listings.add')}</Button>}
       />
       <MarketTabs />

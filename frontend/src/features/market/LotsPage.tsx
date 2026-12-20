@@ -232,6 +232,7 @@ export function LotsPage() {
     <div className="space-y-4">
       <PageHeader
         title={t('lots.title')}
+        thumbAction
         action={
           isFpo && (
             <Button variant="accent" icon="plus" onClick={() => setCreating(true)}>
