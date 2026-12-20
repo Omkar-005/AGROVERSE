@@ -342,7 +342,7 @@ class Payment(BaseModel):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
     # The farmer-confirmed advance for an order. At most one per payable, enforced by the database.
-    is_advance = models.BooleanField(default=False)
+    is_advance = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         constraints = [

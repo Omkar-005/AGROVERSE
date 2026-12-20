@@ -1361,7 +1361,7 @@ ruff 0, format check 0, migration drift 0; backend full suite 371 passed exit 0 
 
 ## Phase 8: advance ledger, sign-in language, thumb-zone actions (2026-12-20)
 
-Gates on the final tree: ruff 0, `ruff format --check` 0, migration drift 0, `tsc -b` 0, vitest 393 passed (32 files), build 0, budget within (form+map 256.3/300 KB, fonts 152.3/200 KB). Backend full suite: see the line at the end of this section.
+Gates on the final tree: ruff 0, `ruff format --check` 0, migration drift 0, `tsc -b` 0, vitest 393 passed (32 files), build 0, budget within (form+map 256.3/300 KB, fonts 152.3/200 KB). Backend full suite: 388 passed, exit 0 (first run had 1 failure, fixed below).
 
 | Item | Test | Guard proven by breaking |
 |---|---|---|
@@ -1382,3 +1382,5 @@ Screenshots, 360px (`docs/screenshots/phase8/`, suffix `_ledger`):
 - D-27 seen live: tapped Marathi on sign-in, stayed Marathi after sign-in (no screenshot).
 
 NOT verified on screen: "Advance not yet confirmed by the farmer" note in the real app (unit test only); buyer's Record-a-payment sheet showing "Remaining" (unit test only); over-payment refusal in the UI; D-27 where the saved language differs (I did not check the buyer's saved language); bar for every role at 360px Marathi (only farmer pending/dispatched, buyer pending seen); confirm sheet with a phone present in hi/en. Test photo for the Demo Farmer 010 listing is an app screenshot.
+
+Backend full-suite note: the first full run failed `test_money.py::test_the_database_itself_refuses_an_overpayment...` because its raw SQL insert omitted the new `is_advance` column, which had only a Django-side default. Fixed with a database default (core migration 0015, `db_default=False`), so a raw insert still works. Second full run: 388 passed, exit 0. Rebuild applies 0015 on container start.
