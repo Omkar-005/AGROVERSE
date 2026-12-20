@@ -1491,3 +1491,35 @@ D-45: times use English AM/PM in Marathi and Hindi (same family as D-32).
 | Correct demo PIN while locked | refused, 429 (server log), still on sign-in screen | – | – |
 | Lock cleared on `demo_fpo_1` through the database afterwards | done | – | – |
 | PIN box takes letters (inputmode, pattern and maxLength are hints only; only the submit check of exactly six digits rejects them) | defect | D-46 | – |
+
+### Walkthrough pass: flow 8 (offline form), and final table
+Flow 8 on the new crop plan form (frame at 360px, Marathi; the network was simulated by making the page's fetch fail, not by switching the phone offline):
+- Failure before the request leaves: sheet stays open, data kept, message "काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.", draft survives a page reload (name and date restored). Pass.
+- Server saved it but the reply was lost, then Send again without reloading: same idempotency key, 201, one plan. Pass.
+- Server saved it, reply lost, page reloaded, draft restored, Send again: two plans. The key is created fresh when the page loads, so the server cannot recognise the retry. Defect D-47. Test plans left behind: "Walkthrough offline plan", "Walkthrough lost reply" (x2), "Walkthrough draft kept" is only a draft.
+
+| # | Flow / step | Result | Defect | Screenshot |
+|---|---|---|---|---|
+| 1 | Farmer to buyer to order, tracking, notices (buyer side seen up to dispatched; farmer marks delivered, unchanged) | partly: delivery and its notices not run in this pass | D-45 | buyer-order-tracking-dispatched-mr_360_walkthrough.jpg |
+| 2 | FPO lot from two farmers, second open lot for a listing refused (409 by service call, UI hides it) | pass | – | fpo-lot-two-farmers-mr_360_walkthrough.jpg |
+| 3 | Offer above remaining quantity | server refuses, UI disables Send with no reason | D-44 | buyer-offer-above-remaining-send-disabled-no-reason-en_360_walkthrough.jpg |
+| 4 | Machinery double booking | refused 409, readable Marathi message | – | farmer-clashing-booking-refused-409-message-mr_360_walkthrough.jpg |
+| 5 | Residue: harvest complete to batch with trace | pass to the batch screen; declare quantity and sale not run | – | residue-batch-from-two-farms-mr_360_walkthrough.jpg |
+| 6 | Schemes: questions re-sort the list; "Not known here" on PM-KISAN and PMFBY; no documents card | partly: no land-paper note | D-43 | schemes-questions-answered-resorted-en_360_walkthrough.jpg |
+| 7 | Language on three screens, no raw keys, sign-in language | pass (home, listings, equipment, schemes, sign-in, orders) | – | signin-demo-label-and-language-dropdown-mr_360_walkthrough.jpg |
+| 8 | Offline submit | partly, see above | D-47 | – |
+| 9 | Document link after sign-out | pass as designed (120 s) | D-38, D-39 | farmer-document-uploaded-view-button-mr_360_walkthrough.jpg |
+| 10 | Lockout after 5 wrong PINs | pass; correct PIN refused while locked | D-46 | signin-locked-after-five-wrong-pins-mr_360_walkthrough.jpg |
+| P2 | "9+" badge, paging past 50, English empty state | pass | – | bell-badge-nine-plus-farmer-home-mr_360_walkthrough.jpg, notifications-page-2-pager-mr_360_walkthrough.jpg |
+| P1E | industrial_buyer and scheme_admin skipped: the demo picker hides them because they have no screens | skipped | – | – |
+
+Fix list the owner asked to carry: D-33 (addresses on machine and labour cards), D-40 (budget script reads CSS instead of JS), D-42 (no admin screens for document reading with a reason code, or for the audit log), plus the new D-43 to D-47.
+
+Could not be verified, and why:
+- Real offline mode on a phone, camera capture and the phone's own date and file pickers (a desktop browser and scripts cannot do them).
+- Farmer marking delivered and the buyer's delivery notice in this pass (not run, to leave order tracking alone).
+- Document-read notice to the farmer and the AuditLog row, on screen: no admin screen exists (D-42); covered by backend tests only.
+- FPO invitation notice: every demo farmer is already a member.
+- Residue quantity declaration and sale, labour provider and machinery provider screens in Hindi, hi top bar on FPO, labour and machinery homes.
+- Demo accounts for industrial_buyer and scheme_admin.
+Leftover test data: demo_farmer_10's onion listing, orders, residue batch, test document and test plans; "Walkthrough onion lot"; "Walkthrough tractor" and "Walkthrough harvest crew"; demo_farmer_70's temporary PIN; demo_farmer_1's fake phone. Nothing was deleted without asking.
