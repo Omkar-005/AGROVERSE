@@ -1358,3 +1358,27 @@ Fixed: the server refuses a dispatch with a blank or whitespace-only transporter
 
 ### Gates for the contact phone, advance and dispatch changes (exit codes checked)
 ruff 0, format check 0, migration drift 0; backend full suite 371 passed exit 0 in 11m46s (taken before the dispatch change) plus `test_advance_and_phone.py` + `test_kisanmandi.py` 71 passed after it; `tsc -b` 0; full vitest 30 files, 378 passed, exit 0; build 0; bundle budget within limits (form and map 255.8 / 300 KB, fonts 152.3 / 200 KB). The four repo-walking tests take about 110 s each through the Windows Docker mount, which is why the full suite takes about 12 minutes.
+
+## Phase 8: advance ledger, sign-in language, thumb-zone actions (2026-12-20)
+
+Gates on the final tree: ruff 0, `ruff format --check` 0, migration drift 0, `tsc -b` 0, vitest 393 passed (32 files), build 0, budget within (form+map 256.3/300 KB, fonts 152.3/200 KB). Backend full suite: see the line at the end of this section.
+
+| Item | Test | Guard proven by breaking |
+|---|---|---|
+| Mark creates exactly one ledger entry; retry creates no second | `backend/tests/test_advance_ledger.py` | removing the ledger write failed 9 tests |
+| Remaining = total - advance - other payments; over-payment refused; unmarked advance does not reduce remaining | same file | removing the exists and room checks failed 3 tests |
+| Sheet note and "Remaining" in mr/hi | `OrderActionsAndLedger.test.tsx` | removing the note failed it |
+| D-27 | `frontend/src/lib/signInLanguage.test.tsx` | disabling the branch failed it |
+| D-28 role by status matrix | `OrderActionsAndLedger.test.tsx` | static bar and cancel-inside-bar both failed it |
+
+Data fix for existing orders: `backfill_advance_payments` (run on the prod stack: added 1, then added 0).
+
+Screenshots, 360px (`docs/screenshots/phase8/`, suffix `_ledger`):
+- Phone hidden before confirmation: `buyer-pending-order-no-phone-no-advance-cancel-far-mr_360_ledger.jpg`; never on listings: `buyer-listing-card-place-name-no-phone-mr_360_ledger.jpg`.
+- No-phone hint on the confirm sheet, Demo Farmer 010 (no phone): `farmer-confirm-sheet-no-phone-hint-{mr,hi,en}_360_ledger.jpg`; thumb bar: `farmer-pending-order-thumb-bar-confirm-mr_360_ledger.jpg`.
+- Dispatch disabled: `order-dispatch-disabled-spaces-only-mr_360_ledger.jpg`, `order-dispatch-disabled-vehicle-filled-transporter-blank-mr_360_ledger.jpg`, `order-thumb-bar-dispatch-disabled-opaque-mr_360_ledger.jpg`.
+- Advance card and ledger entry with "Remaining": `order-advance-card-and-ledger-{mr,hi,en}_360_ledger.jpg`, `order-ledger-advance-entry-remaining-{hi,en}_360_ledger.jpg`.
+- Profile phone field: `farmer-profile-contact-phone-{hi,en}_360_ledger.jpg`; farmer Mark delivered bar: `order-thumb-bar-mark-delivered-farmer-mr_360_ledger.jpg`.
+- D-27 seen live: tapped Marathi on sign-in, stayed Marathi after sign-in (no screenshot).
+
+NOT verified on screen: "Advance not yet confirmed by the farmer" note in the real app (unit test only); buyer's Record-a-payment sheet showing "Remaining" (unit test only); over-payment refusal in the UI; D-27 where the saved language differs (I did not check the buyer's saved language); bar for every role at 360px Marathi (only farmer pending/dispatched, buyer pending seen); confirm sheet with a phone present in hi/en. Test photo for the Demo Farmer 010 listing is an app screenshot.
