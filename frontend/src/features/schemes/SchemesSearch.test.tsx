@@ -108,6 +108,20 @@ describe('Schemes page', () => {
     expect(await screen.findByText(i18n.t('schemes.questionsTitle'))).toBeTruthy()
   })
 
+  it('says the agency decides when there is nothing the farmer can answer', async () => {
+    api.mockImplementation(async (url: string) =>
+      url.startsWith('/schemes/eligibility')
+        ? { schemes: [ev('pm_kusum', 'more_info_needed'), ev('pmfby', 'more_info_needed', { needs_questions: ['ekyc_done'] })], coverage: { count: 2, states: [], last_updated: null, directory_url: 'x' }, newly_eligible: [] }
+        : { questions: [q('ekyc_done')] })
+    mount()
+    await screen.findByText(i18n.t('schemes.names.pm_kusum')) // presence first
+    const kusum = screen.getByText(i18n.t('schemes.names.pm_kusum')).closest('li')!
+    const pmfby = screen.getByText(i18n.t('schemes.names.pmfby')).closest('li')!
+    expect(kusum.textContent).toContain(i18n.t('schemes.summary.depends_on_authority'))
+    expect(kusum.textContent).not.toContain(i18n.t('schemes.summary.more_info_needed'))
+    expect(pmfby.textContent).toContain(i18n.t('schemes.summary.more_info_needed')) // answerable stays as it was
+  })
+
   it('does not offer the questions when everything is answered', async () => {
     api.mockImplementation(async (url: string) =>
       url.startsWith('/schemes/eligibility')

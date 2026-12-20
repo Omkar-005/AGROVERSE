@@ -58,6 +58,7 @@ export function FarmsPage() {
     <div className="space-y-4">
       <PageHeader
         title={isFarmer ? t('farms.title') : t('nav.memberFarms')}
+        thumbAction
         action={isFarmer && <Button variant="accent" icon="plus" onClick={() => setEditing('new')}>{t('farms.add')}</Button>}
       />
       {user?.role === 'fpo' && <p className="muted">{t('farms.memberNote')}</p>}

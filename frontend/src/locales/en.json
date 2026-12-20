@@ -743,7 +743,8 @@
       "likely_eligible_self_declared": "You look eligible, by your own answers",
       "not_eligible": "You do not qualify for this one",
       "more_info_needed": "A few answers are still missing",
-      "action_needed": "Nothing stops you — one step is left to do"
+      "action_needed": "Nothing stops you — one step is left to do",
+      "depends_on_authority": "Decided by the State agency, not by your answers"
     },
     "warning": {
       "self_declared_recovery": "Your answers are not verified. The State checks them. If an answer is wrong, money already paid to you can be recovered later.",

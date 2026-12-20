@@ -36,12 +36,17 @@ function SchemeCard({ row }: { row: Evaluation }) {
   const gapRule = gapOf(results)
   const missing = row.needs_profile_fields.filter((f) => PROFILE_LINK[f])
   const unanswered = row.needs_questions.length
+  // Nothing the farmer can answer or fix: the decision is the State agency's, so say that instead
+  // of "a few answers are still missing".
+  const agencyDecides = row.summary === 'more_info_needed' && unanswered === 0 && row.needs_profile_fields.length === 0
 
   return (
     <Card as="li" className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="text-xl">{t(scheme.name_i18n_key)}</h3>
-        <StatusPill tone={summaryTone(row.summary)}>{t(row.summary_i18n_key)}</StatusPill>
+        <StatusPill tone={summaryTone(row.summary)}>
+          {t(agencyDecides ? 'schemes.summary.depends_on_authority' : row.summary_i18n_key)}
+        </StatusPill>
       </div>
       <p className="text-sm muted">{t(scheme.summary_i18n_key)}</p>
 

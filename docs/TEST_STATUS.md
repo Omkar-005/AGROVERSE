@@ -598,3 +598,9 @@ Frontend: `tsc` clean; vitest 331 passed, exit code 0 (old panel tests replaced 
 | Schemes page with a search typed | viewed | mr | `docs/screenshots/phase8/schemes-search-filtered_mr_360.png` |
 
 Not verified: against the live server (API stubbed in the screenshot); a real phone; hi and desktop widths; Marathi and Hindi wording not reviewed by a native speaker; the scheme detail page's question flow was not re-walked.
+
+## Phase 8 fixes from the farmer walkthrough: D-06 and D-08 (2026-12-20)
+- **D-06** (primary action out of thumb reach): the main "add" button on Farms and on Requirements now floats above the bottom tabs on phones (`PageHeader thumbAction`), and stays beside the title on desktop. Measured at 360px Marathi on Farms: button 48px tall, top at 656 and bottom at 704 of a 780px screen, just above the tabs. Evidence: `docs/screenshots/phase8/farms-thumb-action_mr_360.png`. Other pages' create buttons that sit in the top-right are not yet moved.
+- **D-08** (PM-KUSUM "a few answers are still missing" with nothing to answer): when a scheme is undecided only because the decision is the State agency's, the label now reads "Decided by the State agency, not by your answers". Schemes with an answerable question keep the old label. Guard proven by breaking it: with the check forced off the new test fails.
+- **D-07** (a place name in the farm search box after a reload): not reproduced here. The search box is plain page state and the farm form keeps no draft, so the app writes no place name to local storage. Most likely the browser's own form restore on reload. To settle it: after the reload, list the localStorage keys of localhost:8080 and look for any value holding a place name.
+Frontend: `tsc` clean, vitest 334 passed, exit code 0; bundle gzip fonts 152.3 of 200 KB.

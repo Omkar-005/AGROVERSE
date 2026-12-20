@@ -240,7 +240,7 @@ export function RequirementsPage() {
   )
   return (
     <div className="space-y-4">
-      <PageHeader title={t('requirements.title')} action={addBtn} />
+      <PageHeader title={t('requirements.title')} action={addBtn} thumbAction />
       <MarketTabs />
       <p className="muted">{t('requirements.explain')}</p>
       {reqs.isLoading && <SkeletonCards />}
