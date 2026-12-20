@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '../app/Shell'
+import { RouteError } from '../components/RouteError'
 import { LoginPage } from '../features/auth/LoginPage'
 import { ChangePinPage } from '../features/auth/ChangePinPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
@@ -77,8 +78,12 @@ function Welcome() {
   )
 }
 
-/** Exported so tests can mount the very same table in a memory router. */
-export const routes: RouteObject[] = [
+/** Every route gets the friendly error screen, so no error reaches the library's raw default. */
+function guarded(rs: RouteObject[]): RouteObject[] {
+  return rs.map((r) => ({ ...r, errorElement: <RouteError />, ...(r.children ? { children: guarded(r.children) } : {}) }) as RouteObject)
+}
+
+const table: RouteObject[] = [
   {
     element: <PublicOnly />,
     children: [
@@ -119,5 +124,8 @@ export const routes: RouteObject[] = [
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ]
+
+/** Exported so tests can mount the very same table in a memory router. */
+export const routes: RouteObject[] = guarded(table)
 
 export const router = createBrowserRouter(routes)

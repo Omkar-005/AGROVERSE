@@ -102,7 +102,16 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
-    "forbidden": "You do not have access to this."
+    "forbidden": "You do not have access to this.",
+    "reload": "Reload",
+    "stale": {
+      "title": "The app was updated",
+      "body": "A newer version is ready. Reload the page to continue."
+    },
+    "crash": {
+      "title": "Something went wrong",
+      "body": "Please reload the page. If it keeps happening, try again later."
+    }
   },
   "welcome": {
     "title": "Welcome, {{name}}",
