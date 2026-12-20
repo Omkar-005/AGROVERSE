@@ -1472,3 +1472,13 @@ ruff 0, `ruff format --check` 0, migration drift 0, backend full suite 421 passe
 | Home, listings, equipment, schemes in mr/hi/en: no sideways scroll, no raw keys, header fits | pass | – | – |
 Notes: PM-KISAN detail page contains a string that looks like a token to the tool, shown as BLOCKED; nothing was copied. The 62 bulk test notices were deleted afterwards.
 D-43 (new): the PM-KISAN and PMFBY pages do not tell the farmer that nobody has checked the land papers (7/12, 8A).
+
+### Walkthrough pass: buyer evidence (demo_agri_buyer_1, 360px)
+| Step | Result | Defect | Screenshot |
+|---|---|---|---|
+| Flow 3: offer of 6 quintal on a listing with 4 left | UI: quantity "+" and Send offer are disabled, nothing says why. Server (service call): refused `offer_exceeds_available` (409), no offer row added | D-44 | buyer-offer-above-remaining-send-disabled-no-reason-en_360_walkthrough.jpg |
+| Flow 1: buyer home, listings, orders, order tracking (pending, confirmed, dispatched, advance 20%, history) | pass up to dispatched; marking delivered belongs to the farmer (unchanged by decision) and was not run in this pass | – | buyer-order-tracking-dispatched-mr_360_walkthrough.jpg |
+| Buyer home, listings, orders in en/mr: no sideways scroll, no targets under 44px, header with bell fits | pass | – | – |
+| Order timeline times in Marathi read "10:04 AM" (English AM/PM) | defect | D-45 | buyer-order-tracking-dispatched-mr_360_walkthrough.jpg |
+D-44: the disabled Send offer button gives no reason when the quantity is above what is left.
+D-45: times use English AM/PM in Marathi and Hindi (same family as D-32).
