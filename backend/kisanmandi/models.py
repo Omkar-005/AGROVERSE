@@ -53,6 +53,8 @@ class Listing(BaseModel):
     available_from = models.DateField()
     harvest_date = models.DateField(null=True, blank=True)
     location = gis.PointField(geography=True, srid=4326)
+    # Place name shown to buyers instead of coordinates ("Village, Taluka, District").
+    location_name = models.CharField(max_length=160, blank=True, default="")
     description = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=STATUSES, default=DRAFT)
 

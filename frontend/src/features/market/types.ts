@@ -18,6 +18,7 @@ export interface Listing {
   price_per_unit: string
   available_from: string
   location: GeoPoint
+  location_name: string
   description: string
   status: 'draft' | 'open' | 'closed'
   photos?: { id: string }[]

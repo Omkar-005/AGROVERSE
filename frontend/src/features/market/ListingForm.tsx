@@ -12,6 +12,8 @@ import { Button } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { api } from '../../lib/api'
+import { reversePlaceName } from '../../lib/geocode'
+import { toLatLng } from '../../lib/geo'
 import type { GeoPoint, Unit } from '../../lib/types'
 import type { Crop, Listing } from './types'
 import { cropName } from './units'
@@ -35,6 +37,7 @@ export function ListingForm({ onDone }: { onDone: () => void }) {
   const crops = useQuery({ queryKey: ['crops'], queryFn: () => api<Crop[]>('/market/crops/'), staleTime: Infinity })
   const units = useQuery({ queryKey: ['units'], queryFn: () => api<Unit[]>('/units/'), staleTime: Infinity })
   const [point, setPoint] = useState<GeoPoint | null>(null)
+  const [placeName, setPlaceName] = useState('')
   const [sheet, setSheet] = useState(false)
   const form = useForm<Form>({
     resolver: zodResolver(schema),
@@ -47,9 +50,18 @@ export function ListingForm({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     if (units.data) form.setValue('unit', 'quintal')
   }, [units.data, form])
+  // Name the chosen spot so buyers read a place, not coordinates. Best effort: no name is fine.
+  useEffect(() => {
+    setPlaceName('')
+    if (!point) return
+    const ctl = new AbortController()
+    const [lat, lng] = toLatLng(point)
+    void reversePlaceName(lat, lng, ctl.signal).then((n) => { if (!ctl.signal.aborted) setPlaceName(n) })
+    return () => ctl.abort()
+  }, [point])
   const { errors } = form.formState
   const save = useMutation({
-    mutationFn: (v: Form) => api<Listing>('/market/listings/', { method: 'POST', body: { ...v, location: point } }),
+    mutationFn: (v: Form) => api<Listing>('/market/listings/', { method: 'POST', body: { ...v, location: point, location_name: placeName } }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['listings'] })
       toast(t('listings.saved'))

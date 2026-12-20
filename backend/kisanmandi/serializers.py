@@ -86,8 +86,8 @@ class ListingSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
         fields = [
             "id", "farmer_id", "farmer_name", "farm", "crop", "grade", "quantity", "unit",
             "committed_quantity", "available_quantity", "price_per_unit", "available_from",
-            "harvest_date", "location", "description", "status", "photos", "is_demo_data",
-            "created_at",
+            "harvest_date", "location", "location_name", "description", "status", "photos",
+            "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "status", "is_demo_data", "created_at"]
 

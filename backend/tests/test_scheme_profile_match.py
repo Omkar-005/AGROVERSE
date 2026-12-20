@@ -130,9 +130,9 @@ def test_a_farm_moves_every_scheme_that_needs_cultivable_land(schemes, farmer_a)
     needs_land = [c for c in land_schemes if c in before]
     assert needs_land, "none of the land-reading schemes were returned"
     for code in needs_land:
-        assert (
-            rule_outcome(farmer_a, schemes[code], rule_code="has_cultivable_land") == UNKNOWN
-        ), code
+        assert rule_outcome(farmer_a, schemes[code], rule_code="has_cultivable_land") == UNKNOWN, (
+            code
+        )
     FarmFactory(owner=farmer_a)
     for code in needs_land:
         assert rule_outcome(farmer_a, schemes[code], rule_code="has_cultivable_land") == PASS, code
@@ -148,9 +148,7 @@ def test_dont_know_withdraws_an_earlier_answer(schemes, farmer_a):
         farmer=farmer_a, question_code="family_income_tax"
     ).exists()
     assert groups(farmer_a)["pm_kisan"] == eligibility.GROUP_MORE_INFO_REQUIRED
-    assert (
-        rule_outcome(farmer_a, schemes["pm_kisan"], question="family_income_tax") == UNKNOWN
-    )
+    assert rule_outcome(farmer_a, schemes["pm_kisan"], question="family_income_tax") == UNKNOWN
 
 
 def test_dont_know_on_something_never_answered_is_harmless(farmer_a):

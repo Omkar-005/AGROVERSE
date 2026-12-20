@@ -17,7 +17,7 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { useToast } from '../../components/ui/Toast'
 import { api, errorMessages } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { formatPoint, toLatLng } from '../../lib/geo'
+import { toLatLng } from '../../lib/geo'
 import type { Page } from '../../lib/types'
 import { ListingForm } from './ListingForm'
 import { PhotoSheet } from './PhotoSheet'
@@ -139,7 +139,7 @@ export function ListingsPage() {
                 <StatusPill tone="neutral" icon="leaf">{t('listings.gradeN', { g: l.grade })}</StatusPill>
                 {!isFarmer && <StatusPill tone="info" icon="user">{l.farmer_name}</StatusPill>}
               </div>
-              <p className="flex items-center gap-1.5 text-sm muted"><Icon name="pin" size={18} />{formatPoint(l.location)}</p>
+              <p className="flex items-center gap-1.5 text-sm muted"><Icon name="pin" size={18} />{l.location_name || t('listings.placeUnnamed')}</p>
 
               {isFarmer && l.status !== 'closed' && (
                 <Button variant="secondary" icon="camera" block onClick={() => setPhotoFor(l)}>

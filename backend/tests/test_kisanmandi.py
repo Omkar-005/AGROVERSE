@@ -474,3 +474,59 @@ def test_buyers_only_see_open_lots_that_have_contributions():
     r = client_for(buyer()).get("/api/v1/market/lots/")
     ids = [row["id"] for row in r.json()["results"]]
     assert str(full.pk) in ids and str(empty.pk) not in ids
+
+
+# ---- place names (buyers see a name, not coordinates) ------------------------------------------
+
+
+@pytest.mark.django_db
+def test_listing_stores_and_exposes_its_place_name():
+    farmer = FarmerProfileFactory()
+    c = client_for(farmer.user)
+    body = {
+        "crop": "wheat", "quantity": "10.000", "unit": "quintal", "price_per_unit": "20.00",
+        "available_from": "2026-01-01", "location": point_json(),
+        "location_name": "Sinnar, Sinnar Taluka, Nashik District",
+    }  # fmt: skip
+    r = c.post("/api/v1/market/listings/", body, format="json")
+    assert r.status_code == 201, r.content
+    assert r.json()["location_name"] == "Sinnar, Sinnar Taluka, Nashik District"
+    lid = r.json()["id"]
+    add_photo(c, lid)
+    assert c.post(f"/api/v1/market/listings/{lid}/publish/").status_code == 200
+    seen = client_for(buyer()).get(f"/api/v1/market/listings/{lid}/").json()
+    assert seen["location_name"] == "Sinnar, Sinnar Taluka, Nashik District"
+
+
+def test_short_name_picks_village_taluka_district_without_repeats():
+    from kisanmandi.placenames import short_name
+
+    addr = {
+        "village": "Pangri", "county": "Sinnar Taluka", "state_district": "Nashik District",
+        "state": "Maharashtra", "postcode": "422103", "country": "India",
+    }  # fmt: skip
+    assert short_name(addr) == "Pangri, Sinnar Taluka, Nashik District"
+    assert short_name({"city": "Nashik", "state_district": "Nashik"}) == "Nashik"
+    assert short_name({"country": "India"}) == ""  # nothing usable: empty, never the country
+
+
+@pytest.mark.django_db
+def test_backfill_names_unnamed_listings_only(monkeypatch):
+    from django.core.management import call_command
+
+    named = make_listing()
+    named.location_name = "Already, Named"
+    named.save()
+    blank = make_listing()
+    calls = []
+    monkeypatch.setattr(
+        "kisanmandi.management.commands.name_listing_locations.reverse_name",
+        lambda lat, lng: calls.append((lat, lng)) or "Found, Place",
+    )
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    call_command("name_listing_locations")
+    blank.refresh_from_db()
+    named.refresh_from_db()
+    assert len(calls) == 1, "only the unnamed listing should be looked up"
+    assert blank.location_name == "Found, Place"
+    assert named.location_name == "Already, Named"

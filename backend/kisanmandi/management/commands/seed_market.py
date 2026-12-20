@@ -5,6 +5,7 @@ Idempotent. Everything is flagged is_demo_data=True. Run after `seed_demo`:
     python manage.py seed_market
 """
 
+import time
 from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
@@ -16,6 +17,7 @@ from django.db import transaction
 from core.models import FPO, FPOMembership, Unit, User
 from kisanmandi import services
 from kisanmandi.models import Crop, Listing, ListingPhoto, ProcurementRequirement, SaleLot
+from kisanmandi.placenames import reverse_name
 
 TAG = "Demo listing"
 # (quantity in quintal, price per quintal) for the FPO members who granted manage consent.
@@ -50,6 +52,17 @@ def ensure_demo_photo(listing: Listing) -> None:
     photo.save()
 
 
+def ensure_place_name(listing: Listing) -> None:
+    """Buyers see a place name, not coordinates. Best effort: no network means no name."""
+    if listing.location_name:
+        return
+    name = reverse_name(listing.location.y, listing.location.x)
+    time.sleep(1.1)  # Nominatim public-server policy: one request a second
+    if name:
+        listing.location_name = name
+        listing.save(update_fields=["location_name", "updated_at"])
+
+
 class Command(BaseCommand):
     help = "Seed demo listings, one open FPO sale lot with contributions, and one requirement."
 
@@ -78,6 +91,7 @@ class Command(BaseCommand):
                     description=TAG, status=Listing.OPEN, is_demo_data=True,
                 )  # fmt: skip
             ensure_demo_photo(listing)
+            ensure_place_name(listing)
             listings.append(listing)
 
         lot = SaleLot.objects.filter(fpo=fpo, status=SaleLot.OPEN, title="Nashik onion lot").first()

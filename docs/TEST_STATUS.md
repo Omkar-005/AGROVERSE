@@ -1302,3 +1302,19 @@ New defects:
 - **D-16** (Medium) The section titled "this scheme asks something this app doesn't ask you yet" (PM-KISAN, PMFBY) lists "bank account linked to Aadhaar" and "e-KYC done", but the app does ask both in the questions sheet. The land-record / land-papers notes the owner expected under "what we could not check" do not appear anywhere on either page.
 - **D-17** (Medium, scheme data) The PMFBY page lists the Aadhaar-linked-bank item with the source line "PM-KISAN: PIB Release ID 2330414". A PM-KISAN source is cited as a reason on a crop-insurance scheme. Needs a source check; nothing in the app should cite a document for a scheme it was not read for.
 - **D-18** (Low) On PMFBY the same "doesn't ask you yet" section also holds the premium-cap sentence (2% of sum insured…), which is not a question the app could ask.
+
+### Walkthrough pass 2: buyer half (English only, owner's instruction) and one change
+Owner changed scope mid-pass: English only, and only check that everything is translated. Locale audit (script over en/mr/hi): 857 keys each, 0 missing, 0 extra; the only values identical to English are the app name, the "English" label and `equipment.quoteSum` (a pure ₹ formula). Raw-key scan of the visible text (regex for `a.b.c` keys and `{{`) found none on the buyer's listing list, order sheet and order page.
+
+| Step | Result | Defect | Screenshot |
+|---|---|---|---|
+| B list view (buyer) | PASS: 9 open onion listings; 5 flagged Demo | D-19 | |
+| B map view | PASS: 9 pins, each a 44x44 hit box; list toggle present | (D-20 withdrawn) | `buyer-listings-map-mr_360_walkthrough2.jpg` |
+| Offer over the available quantity (50 of 10) | Blocked by the form: Send is disabled, no reason shown. The server's refusal was not reached from the screen (covered by backend tests) | D-21 | `buyer-offer-over-quantity-disabled-no-reason-mr_767_walkthrough2.jpg` |
+| Partial offer 4 quintal at ₹1,900 on the farmer's ₹2,000 onion | PASS: `POST /market/offers/` 201, appears under Offers as waiting for the seller | | |
+| New order 2 quintal at ₹1,780 (Demo Farmer 001) | PASS: `POST /market/orders/` 201, total ₹3,560 correct, status Pending, page has no raw keys | | |
+| Requirement form | PARTIAL: opened; the delivery map says "Place the farm on the map." Not saved yet | D-23 | |
+
+New defects: **D-19** (Medium) three open "Smoke Farmer" onion listings (₹1,800, grade A, two partly ordered) carry no Demo badge: leftover test data that looks real. **D-21** (Medium) over-quantity offer disables Send with no explanation. **D-22** (Low) `<html lang>` stays "en" while the UI is in Marathi. **D-23** (Low) buyer delivery map hint says "farm". Unconfirmed: in the 360px frame the language once came back as English after a reload; not reproduced on the main tab. Buyer header has no Profile button (check whether intended).
+
+**Change made at the owner's request (not a defect fix):** listing cards show a place name, never coordinates. Test: `ListingPlaceName.test.tsx` (fails when coordinates are put back), backend `test_listing_stores_and_exposes_its_place_name`, `test_short_name_...`, `test_backfill_...`. Gates: ruff 0, migration drift 0, kisanmandi + boundaries + error-code tests 46 passed, tsc 0, full vitest 28 files / 357 passed exit 0. Seen on screen: all 9 buyer cards show a name, 0 coordinates (`buyer-listing-card-place-name-en_767_walkthrough2.jpg`). Not verified: the farmer form's live reverse lookup (needs a farmer sign-in and a new listing), and Marathi/Hindi on the card.
