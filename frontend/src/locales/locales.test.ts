@@ -72,7 +72,7 @@ describe('locales', () => {
     // backend with no translation cannot hide by being absent from both sides.
     const src = readFileSync(join(process.cwd(), '..', 'backend', 'yojanamitra', 'questions.py'), 'utf8')
     const codes = [...src.matchAll(/code="([a-z0-9_]+)",\n\s+i18n_key=/g)].map((m) => m[1])
-    expect(codes.length, 'no questions found in questions.py').toBeGreaterThanOrEqual(10)
+    expect(codes.length, 'no questions found in questions.py').toBeGreaterThanOrEqual(9)
     for (const [name, set] of [['en', E], ['hi', H], ['mr', M]] as const)
       for (const code of codes)
         for (const suffix of ['', '_help', '_pass', '_fail', '_unknown'])

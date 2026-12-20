@@ -83,17 +83,6 @@ export function SchemeDetailPage() {
         </ul>
       </Card>
 
-      {scheme.document_i18n_keys.length > 0 && (
-        <Card className="space-y-2">
-          <h2 className="text-xl">{t('schemes.whatYouNeed')}</h2>
-          <ul className="list-disc space-y-1 pl-5">
-            {scheme.document_i18n_keys.map((k) => (
-              <li key={k}>{t(k)}</li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
       <Card className="space-y-2">
         <h2 className="text-xl">{t('schemes.whereToApply')}</h2>
         <p>{t(scheme.apply_route_i18n_key)}</p>
