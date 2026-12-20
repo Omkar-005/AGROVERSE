@@ -142,7 +142,7 @@
     "created": "Farm saved.",
     "updated": "Farm updated.",
     "deleted": "Farm deleted",
-    "confirmDelete": "Delete this farm?",
+    "deleteBody": "“{{name}}” will be removed from your farms.",
     "owner": "Farmer",
     "memberNote": "You see only farms of farmers who have given consent.",
     "pinTitle": "Where is your farm?",
@@ -770,7 +770,7 @@
     },
     "questions": {
       "institutional_holder": "Is this land held by an institution - a trust, society, company or temple - rather than by you or your family?",
-      "institutional_holder_help": "Land in the name of an organisation is not eligible, even if you farm it.",
+      "institutional_holder_help": "Land in the name of an organisation may not suit this scheme, even if you farm it.",
       "institutional_holder_pass": "The land is not held by an institution",
       "institutional_holder_fail": "Land held by an institution is excluded",
       "institutional_holder_unknown": "Tell us whether the land is held by an institution",
