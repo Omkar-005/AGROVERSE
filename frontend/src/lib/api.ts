@@ -3,6 +3,8 @@ import type { Tokens } from './types'
 
 const KEY = 'agroverse.tokens'
 
+export const LOGIN_DRAFT_KEY = 'agroverse.draft.login' // written by useDraft('login') on the sign-in form
+
 export const tokenStore = {
   get(): Tokens | null {
     try {
@@ -15,8 +17,10 @@ export const tokenStore = {
   set(t: Tokens) {
     localStorage.setItem(KEY, JSON.stringify(t))
   },
+  /** Sign-out and a 401 both land here. The remembered username goes too: phones are shared. */
   clear() {
     localStorage.removeItem(KEY)
+    localStorage.removeItem(LOGIN_DRAFT_KEY)
   },
 }
 
