@@ -1454,3 +1454,6 @@ Parity: on demo data both admins get the same status and the same rows on all te
 
 ### Language control is a dropdown (owner request)
 `LanguageSwitcher` is now one native `<select>` (mr, hi, en, each in its own script): 44px high, 85px wide, so the top bar fits at 360px in all three languages with room to spare (checked on the demo admin's home: `headerFits` true, no sideways scroll, language switches the page). Tests: `src/components/LanguageSwitcher.test.tsx` (2; guards proven: a missing language failed 2, a dead onChange failed 3 including the two sign-in-language tests that now use the dropdown). Screenshot `language-dropdown-header-en_360_walkthrough.jpg`. Not verified: the phone's own full-screen picker (a native control a script cannot open), and the dropdown on the sign-in screen by eye.
+
+### Gates after the demo admin, stale chunk, dropdown and label changes (2026-12-20)
+ruff 0, `ruff format --check` 0, migration drift 0, backend full suite 421 passed exit 0 (scripts and frontend mounted), `tsc -b` 0, vitest 445 passed in 37 files, build 0, budget 0 (read-only screen 176.9 KB, form and map 259.8 KB of 300 KB; fonts 152.3 of 200 KB; see D-40 for why the earlier 123.9 KB figure was wrong).
