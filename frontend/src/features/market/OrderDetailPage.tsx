@@ -111,35 +111,50 @@ export function OrderDetailPage() {
   const primary = o.transitions.find((x) => x.action !== 'cancel')
   const dispatchIncomplete = primary?.action === 'dispatch' && (!transporter.trim() || !vehicle.trim())
   const cancel = o.transitions.find((x) => x.action === 'cancel')
+  const canAdvanceReceived =
+    user?.role === 'farmer' && Number(o.advance_amount) > 0 && !o.advance_received_at &&
+    ['confirmed', 'dispatched', 'delivered', 'completed'].includes(o.status)
   const canPay = isBuyer && o.status !== 'pending' && o.status !== 'cancelled' && Number(o.amount_remaining) > 0
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-48 md:pb-0">
       <PageHeader title={t('orders.detail')} action={<OrderStatus status={o.status} />} />
       <Card as="section"><StateTimeline order={o} /></Card>
 
-      {(primary || cancel) && (
-        <Card as="section" className="space-y-3">
-          {primary?.action === 'dispatch' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t('orders.transporter')} htmlFor="o-tr"><input id="o-tr" className="input" required value={transporter} onChange={(e) => setTransporter(e.target.value)} /></Field>
-              <Field label={t('orders.vehicle')} htmlFor="o-vh"><input id="o-vh" className="input" required value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>
-            </div>
-          )}
-          {dispatchIncomplete && <p className="muted" data-testid="dispatch-needs">{t('orders.dispatchNeeds')}</p>}
+      {primary?.action === 'dispatch' && (
+        <Card as="section" className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('orders.transporter')} htmlFor="o-tr"><input id="o-tr" className="input" required value={transporter} onChange={(e) => setTransporter(e.target.value)} /></Field>
+          <Field label={t('orders.vehicle')} htmlFor="o-vh"><input id="o-vh" className="input" required value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>
+        </Card>
+      )}
+
+      {/* Confirming actions live in thumb reach: floating above the bottom tabs on a phone, in the
+          page flow on desktop. Cancel is a destructive action and sits at the end of the page. */}
+      {(primary || canAdvanceReceived || canPay) && (
+        <div
+          data-testid="order-thumb-actions"
+          className="fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[500] space-y-2 rounded-2xl bg-cream p-2 shadow-xl md:static md:inset-auto md:z-auto md:bg-transparent md:p-0 md:shadow-none"
+        >
+          {dispatchIncomplete && <p className="rounded-[var(--radius-control)] bg-cream p-2 text-center text-sm font-semibold shadow" data-testid="dispatch-needs">{t('orders.dispatchNeeds')}</p>}
+          <ErrorList error={act.error} />
+          <ErrorList error={advanceDone.error} />
           {primary && (
             <Button variant="accent" icon="check" block loading={act.isPending} disabled={dispatchIncomplete}
               onClick={() => (primary.action === 'confirm' ? setConfirming(true) : act.mutate(primary))}>
               {t('orders.action.' + primary.action)}
             </Button>
           )}
-          {cancel && (
-            <Button variant="secondary" className="!border-chilli !text-chilli" block disabled={act.isPending} onClick={() => act.mutate(cancel)}>
-              {t('orders.action.cancel')}
+          {canAdvanceReceived && (
+            <Button variant={primary ? 'secondary' : 'accent'} icon="check" block loading={advanceDone.isPending} onClick={() => advanceDone.mutate()}>
+              {t('orders.advance.markReceived')}
             </Button>
           )}
-          <ErrorList error={act.error} />
-        </Card>
+          {canPay && (
+            <Button variant={primary || canAdvanceReceived ? 'secondary' : 'accent'} icon="rupee" block onClick={() => setPaying(true)}>
+              {t('payments.record')}
+            </Button>
+          )}
+        </div>
       )}
 
       <Card as="section" className="space-y-2">
@@ -183,12 +198,6 @@ export function OrderDetailPage() {
               <p className="muted">{t('orders.advance.noPhone')}</p>
             )
           )}
-          {user?.role === 'farmer' && !o.advance_received_at && (
-            <Button variant="accent" icon="check" block loading={advanceDone.isPending} onClick={() => advanceDone.mutate()}>
-              {t('orders.advance.markReceived')}
-            </Button>
-          )}
-          <ErrorList error={advanceDone.error} />
         </Card>
       )}
 
@@ -203,7 +212,9 @@ export function OrderDetailPage() {
         {o.payments.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-cream p-3">
             <div>
-              <p className="font-bold">₹{money(p.amount)} · {t('payments.methods.' + p.method)}</p>
+              <p className="font-bold">
+                ₹{money(p.amount)} · {p.is_advance ? t('payments.advanceEntry') : t('payments.methods.' + p.method)}
+              </p>
               {p.upi_reference && <p className="text-sm muted">{t('payments.upiRef')}: {p.upi_reference}</p>}
             </div>
             {p.acknowledged_at ? (
@@ -219,12 +230,12 @@ export function OrderDetailPage() {
           <p className="font-semibold text-soil">{t('payments.remaining', { amount: money(o.amount_remaining) })}</p>
         )}
         <ErrorList error={ack.error} />
-        {canPay && <Button variant="accent" icon="rupee" block onClick={() => setPaying(true)}>{t('payments.record')}</Button>}
       </Card>
       {paying && (
         <PaymentSheet
           endpoint={`/market/orders/${o.id}/payments/`} remaining={o.amount_remaining}
           invalidate={[['order', o.id]]} onClose={() => setPaying(false)}
+          advancePending={Number(o.advance_amount) > 0 && !o.advance_received_at ? o.advance_amount : undefined}
         />
       )}
 
@@ -243,6 +254,13 @@ export function OrderDetailPage() {
           </p>
         ))}
       </Card>
+      {cancel && (
+        <Card as="section" className="space-y-2" data-testid="order-cancel">
+          <Button variant="secondary" className="!border-chilli !text-chilli" block disabled={act.isPending} onClick={() => act.mutate(cancel)}>
+            {t('orders.action.cancel')}
+          </Button>
+        </Card>
+      )}
       <LinkButton to="/orders" variant="ghost" icon="back">{t('orders.title')}</LinkButton>
     </div>
   )
