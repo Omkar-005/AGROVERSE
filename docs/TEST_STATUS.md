@@ -1285,3 +1285,20 @@ Pre-existing, found while checking exit codes: on the baseline `397e082`, `vites
 
 Also seen on screen after the rebuild: the Schemes page shows "9 small questions" (new schemes build), prod backend and web rebuilt and `seed_market` re-run so demo listings carry photos.
 Skipped by instruction: D-10 (user checks View by hand), D-04, D-05. Walkthrough of the other roles and the 10 integrated flows is still not done.
+
+## Walkthrough pass 2 (2026-12-20) — nothing fixed in this pass
+Stack: web and backend rebuilt from `0f5126c`; pull said "Already up to date". 360px views are from a 360px frame, not a phone.
+
+### A. Gaps from the last report
+| Step | Result | Defect | Screenshot |
+|---|---|---|---|
+| A1 D-14: sign out, check sign-in form | Tokens are cleared (no `agroverse.tokens` key). The username field is filled and matches `:-webkit-autofill`, so **Chrome autofill filled it**; the app then writes whatever is in the field into `agroverse.draft.login`, so autofill re-creates the "remembered username". sessionStorage is empty. Our sign-out clearing works; the draft is not independent of the browser. | D-15 | none |
+| A2 D-02: answer a question, read "Answered on" | PASS: "20 डिसें, 2026 रोजी उत्तर दिले". Answered: **"Is this land held by an institution…" = No** on demo_farmer_1 (undo by clearing that answer). Card went from 9 to 8 questions left. | | `schemes-answered-on-date-mr_360_walkthrough2.jpg` |
+| A3 D-12: draft card at 360px Marathi | PASS: "फोटो (0) · आवश्यक" on the button, a note, Publish greyed out. A test draft **wheat, 4 quintal, ₹2,500** was created on demo_farmer_1 and is still a draft (no delete endpoint; close it to tidy). | | `listing-draft-publish-disabled-mr_360_walkthrough2.jpg` |
+| A4 Schemes after the questions-only change | PASS: no "What you need" documents card on PM-KISAN or PMFBY; 9 questions at start. **FAIL against the expectation**: the PM-KISAN land-record note and the PMFBY land-papers note are not in "What we could not check" ("इथे माहीत नाही"); that section lists only the exclusion-list change and deadlines (PM-KISAN) and crop list, deadline, sum insured, insurer (PMFBY). | D-16 | `scheme-pmkisan-not-asked-section-mr_360_walkthrough2.jpg`, `scheme-pmfby-top-mr_360_walkthrough2.jpg` |
+
+New defects:
+- **D-15** (Low) Sign-in username comes back after sign-out via Chrome autofill, and the app persists the autofilled value into the login draft. Steps: sign out, look at the sign-in form and localStorage. Expected: empty form on a shared phone. Actual: filled (autofill) and stored.
+- **D-16** (Medium) The section titled "this scheme asks something this app doesn't ask you yet" (PM-KISAN, PMFBY) lists "bank account linked to Aadhaar" and "e-KYC done", but the app does ask both in the questions sheet. The land-record / land-papers notes the owner expected under "what we could not check" do not appear anywhere on either page.
+- **D-17** (Medium, scheme data) The PMFBY page lists the Aadhaar-linked-bank item with the source line "PM-KISAN: PIB Release ID 2330414". A PM-KISAN source is cited as a reason on a crop-insurance scheme. Needs a source check; nothing in the app should cite a document for a scheme it was not read for.
+- **D-18** (Low) On PMFBY the same "doesn't ask you yet" section also holds the premium-cap sentence (2% of sum insured…), which is not a question the app could ask.
