@@ -335,7 +335,10 @@ def test_order_flow_through_named_actions_and_wrong_party_is_refused():
     assert bc.post(f"/api/v1/market/orders/{oid}/confirm/").status_code == 403  # buyer can't
     assert fc.post(f"/api/v1/market/orders/{oid}/confirm/").status_code == 200
     assert fc.post(f"/api/v1/market/orders/{oid}/confirm/").status_code == 409  # already
-    assert fc.post(f"/api/v1/market/orders/{oid}/dispatch/", {}, format="json").status_code == 200
+    details = {"transporter": "Patil Transport", "vehicle_number": "MH15AB1234"}
+    assert (
+        fc.post(f"/api/v1/market/orders/{oid}/dispatch/", details, format="json").status_code == 200
+    )
     # a stranger sees nothing
     assert client_for(buyer()).get(f"/api/v1/market/orders/{oid}/").status_code == 404
     # status is not writable

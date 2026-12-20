@@ -97,7 +97,8 @@
     "areaUnit": "Choose a unit for the area",
     "username": "Enter a username (up to 40 characters)",
     "pin": "Enter exactly 6 digits",
-    "pinMatch": "The two PINs are not the same"
+    "pinMatch": "The two PINs are not the same",
+    "phone": "Enter a 10 digit mobile number, with or without +91"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -116,7 +117,9 @@
     "unit": "Unit",
     "saved": "Profile saved.",
     "operationalArea": "Cultivated area (owned plus leased in, minus leased out)",
-    "operationalAreaHint": "Government size limits are on this, not on the land you own. Leave it blank if you are not sure."
+    "operationalAreaHint": "Government size limits are on this, not on the land you own. Leave it blank if you are not sure.",
+    "contactPhone": "Contact phone (optional)",
+    "contactPhoneHint": "Give a phone number that is linked to your bank account or UPI, so the buyer can pay you directly."
   },
   "farms": {
     "title": "Farms",
@@ -250,7 +253,8 @@
       "deliver": "Mark delivered",
       "complete": "Mark received",
       "cancel": "Cancel order",
-      "create": "Order placed"
+      "create": "Order placed",
+      "advance_received": "Advance received"
     },
     "paymentStatus": {
       "unpaid": "Payment: not yet received",
@@ -261,7 +265,26 @@
     "now": "Now",
     "updated": "Order updated",
     "delivery": "Delivery",
-    "emptyHint": "Orders appear here once a buyer orders or an offer is accepted."
+    "emptyHint": "Orders appear here once a buyer orders or an offer is accepted.",
+    "confirmSheet": {
+      "title": "Confirm this order",
+      "percent": "Advance the buyer pays (%)",
+      "percentHint": "Whole number from 0 to {{max}}. 0 means no advance.",
+      "percentError": "Enter a whole number from 0 to {{max}}",
+      "addPhone": "Add my phone number"
+    },
+    "advance": {
+      "title": "Advance payment",
+      "line": "Advance ₹{{amount}} ({{percent}}% of ₹{{total}})",
+      "pay": "Pay ₹{{amount}} advance ({{percent}}% of ₹{{total}})",
+      "call": "Call the farmer: {{phone}}",
+      "noPhone": "The farmer has not added a phone number yet.",
+      "waiting": "Waiting for the farmer to mark it received",
+      "received": "Advance received",
+      "markReceived": "Advance received",
+      "markedToast": "Advance marked as received"
+    },
+    "dispatchNeeds": "Enter the transporter and the vehicle number to mark this dispatched."
   },
   "crops": {
     "onion": "Onion",
@@ -526,7 +549,12 @@
     "username_reserved": "That username is not available. Please choose another.",
     "pin_invalid": "The PIN must be exactly 6 digits.",
     "weak_pin": "That PIN is too easy to guess. Avoid 123456, 111111 and repeated digits.",
-    "user_not_found": "No account can be reset with that username."
+    "user_not_found": "No account can be reset with that username.",
+    "advance_out_of_range": "The advance must be a whole number from 0 to 50 percent.",
+    "advance_none": "This order has no advance to mark.",
+    "advance_already_received": "The advance is already marked as received.",
+    "advance_order_not_confirmed": "Confirm the order before marking the advance.",
+    "dispatch_details_required": "Enter the transporter and the vehicle number before marking it dispatched."
   },
   "equipment": {
     "title": "Work",

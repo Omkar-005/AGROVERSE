@@ -269,10 +269,23 @@ class OrderSerializer(RejectStatusWritesMixin, serializers.ModelSerializer):
         fields = [
             "id", "buyer_id", "buyer_name", "sale_lot", "offer", "status", "total_amount",
             "payment_status", "amount_declared", "amount_remaining", "main_path", "transitions",
-            "lines", "events", "delivery",
+            "lines", "events", "delivery", "advance_percent", "advance_amount",
+            "advance_received_at", "seller_contact_phone",
             "payments", "is_demo_data", "created_at",
         ]  # fmt: skip
         read_only_fields = fields
+
+    seller_contact_phone = serializers.SerializerMethodField()
+
+    def get_seller_contact_phone(self, order) -> str | None:
+        """The farmer's contact phone. A buyer gets it only once the farmer has confirmed."""
+        user = self.context["request"].user
+        if order.buyer_id == user.id and order.status not in services.PHONE_VISIBLE_TO_BUYER:
+            return None
+        farmers = {line.listing.farmer_id: line.listing.farmer for line in order.lines.all()}
+        if len(farmers) != 1:
+            return None  # a pooled lot has no single farmer to call
+        return next(iter(farmers.values())).contact_phone or None
 
     def get_payments(self, order) -> list[dict]:
         if not order.payable_id:
@@ -305,6 +318,12 @@ class DispatchSerializer(serializers.Serializer):
     transporter = serializers.CharField(required=False, allow_blank=True, max_length=120)
     vehicle_number = serializers.CharField(required=False, allow_blank=True, max_length=30)
     notes = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+
+class ConfirmSerializer(serializers.Serializer):
+    advance_percent = serializers.IntegerField(
+        required=False, default=0, min_value=0, max_value=services.MAX_ADVANCE_PERCENT
+    )
 
 
 class OrderPaymentDeclareSerializer(serializers.Serializer):

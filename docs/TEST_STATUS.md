@@ -1334,3 +1334,27 @@ New defects: **D-19** (Medium) three open "Smoke Farmer" onion listings (₹1,80
 
 - **D-25** (Low) On the order made from an accepted offer, History says "Order placed · Demo Farmer 001" (the seller), although the buyer made the offer.
 - **D-26** (unconfirmed) Once the tab moved to Sale lots by itself after a `find` call; not reproduced.
+
+### Phase 8 change: contact phone and order advance (English/Marathi/Hindi, owner request)
+| Step | Result | Evidence |
+|---|---|---|
+| Farmer profile: contact phone, tel keypad, hint | PASS at 360px Marathi. Typed "+91 60000 00001" (a fake test number), `PATCH /farmers/me/` 200, stored `6000000001`, input 48px, type `tel`, inputmode `tel` | `farmer-profile-contact-phone-hint-mr_360_advance.jpg` |
+| Confirm sheet with advance percentage | PASS at 360px Marathi: 20% of ₹4,000 previews "आगाऊ ₹800"; confirm sent `advance_percent: 20`; toast shown | `farmer-confirm-sheet-advance-preview-mr_360_advance.jpg` |
+| Farmer's advance card and "Advance received" button | PASS: card shows "आगाऊ ₹800 (₹4,000 चे 20%)" and the button | `farmer-advance-card-received-button-mr_360_advance.jpg` |
+| Buyer after confirmation | PASS at 360px Marathi: "₹800 आगाऊ द्या (₹4,000 चे 20%)", waiting note, call button; link is `tel:+916000000001`, 44px tall, no horizontal scroll | `buyer-advance-pay-and-call-mr_360_advance.jpg` |
+| Older 0% order, buyer | PASS: no advance card and no tel link | seen on screen |
+| Advance received | PASS: `POST .../advance-received/` 200, button gone, history shows "आगाऊ रक्कम मिळाली" | seen on screen |
+| Second press, retry key, buyer attempt, zero advance | Not pressed on screen (button disappears); covered by backend tests: 409 `advance_already_received`, replay, 403, 400 `advance_none` | `test_advance_and_phone.py` |
+| Buyer view while the order was still pending | Not viewed on screen. Covered by backend test (null before confirm) and frontend test | tests |
+| Confirm sheet with no phone saved, on screen | Not viewed on screen (phone was saved first). Covered by tests in en, mr and hi | `AdvanceAndPhone.test.tsx` |
+| Hindi at 360px, English at 360px | Not viewed; the hint and error text are tested in all three languages | tests |
+
+Presence-before-absence guards, each proved by breaking the code: phone visible to buyer before confirm (2 tests fail), advance cap and zero/farmer-only/already-marked refusals (5 tests fail), advance card always shown, hint removed, 100% cap, amount sent by the client (10 tests fail).
+
+Defects found while doing this (not fixed): **D-27** (Low) after sign-in the interface language switches to the account's saved language, so a language chosen on the sign-in screen is lost; **D-28** (Low) on the order page the primary Confirm button sits mid-page, not in the thumb zone. A mixed-digit Marathi hint (० with 50) was found and fixed in this change.
+
+### Dispatch needs transport details (owner report: "Mark dispatched" accepted empty fields)
+Fixed: the server refuses a dispatch with a blank or whitespace-only transporter or vehicle number (400 `dispatch_details_required`, translated en/mr/hi) and the order stays confirmed; the button stays disabled until both fields have text. Tests: 7 backend (`test_advance_and_phone.py`, 5 of them fail when the check is removed) and 2 frontend (fails when the disabled state is removed). Not viewed on screen after the fix.
+
+### Gates for the contact phone, advance and dispatch changes (exit codes checked)
+ruff 0, format check 0, migration drift 0; backend full suite 371 passed exit 0 in 11m46s (taken before the dispatch change) plus `test_advance_and_phone.py` + `test_kisanmandi.py` 71 passed after it; `tsc -b` 0; full vitest 30 files, 378 passed, exit 0; build 0; bundle budget within limits (form and map 255.8 / 300 KB, fonts 152.3 / 200 KB). The four repo-walking tests take about 110 s each through the Windows Docker mount, which is why the full suite takes about 12 minutes.

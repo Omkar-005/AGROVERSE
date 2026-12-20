@@ -29,6 +29,7 @@ from .models import (
     SaleLot,
 )
 from .serializers import (
+    ConfirmSerializer,
     ContributeSerializer,
     CounterSerializer,
     CropSerializer,
@@ -405,11 +406,21 @@ class OrderViewSet(
         services.transition(order.pk, name, request.user, **details)
         return Response(self._detail(order))
 
-    @extend_schema(request=None, responses=OrderSerializer)
+    @extend_schema(request=ConfirmSerializer, responses=OrderSerializer)
     @action(detail=True, methods=["post"])
     @idempotent
     def confirm(self, request, pk=None):
-        return self._act(request, "confirm")
+        s = ConfirmSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return self._act(request, "confirm", **s.validated_data)
+
+    @extend_schema(request=None, responses=OrderSerializer)
+    @action(detail=True, methods=["post"], url_path="advance-received")
+    @idempotent
+    def advance_received(self, request, pk=None):
+        order = self.get_object()  # 404 for anyone who is not a party
+        services.mark_advance_received(order.pk, request.user)
+        return Response(self._detail(order))
 
     @extend_schema(request=DispatchSerializer, responses=OrderSerializer)
     @action(detail=True, methods=["post"], url_path="dispatch")

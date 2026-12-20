@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { ErrorList } from '../../components/ErrorList'
 import { PaymentSheet } from '../../components/PaymentSheet'
+import { ConfirmOrderSheet } from './ConfirmOrderSheet'
 import { Field } from '../../components/Field'
 import { PageHeader } from '../../components/PageHeader'
 import { Button, LinkButton } from '../../components/ui/Button'
@@ -73,12 +74,13 @@ export function OrderDetailPage() {
   const [transporter, setTransporter] = useState('')
   const [vehicle, setVehicle] = useState('')
   const [paying, setPaying] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const order = useQuery({ queryKey: ['order', id], queryFn: () => api<Order>(`/market/orders/${id}/`) })
   const act = useMutation({
     mutationFn: (tr: Transition) =>
       api<Order>(`/market/orders/${id}/${tr.action}/`, {
         method: 'POST',
-        body: tr.action === 'dispatch' ? { transporter, vehicle_number: vehicle } : undefined,
+        body: tr.action === 'dispatch' ? { transporter: transporter.trim(), vehicle_number: vehicle.trim() } : undefined,
       }),
     onSuccess: (o) => {
       qc.setQueryData(['order', id], o)
@@ -93,6 +95,13 @@ export function OrderDetailPage() {
       return qc.invalidateQueries({ queryKey: ['order', id] })
     },
   })
+  const advanceDone = useMutation({
+    mutationFn: () => api<Order>(`/market/orders/${id}/advance-received/`, { method: 'POST' }),
+    onSuccess: (o) => {
+      qc.setQueryData(['order', id], o)
+      toast(t('orders.advance.markedToast'))
+    },
+  })
   const o = order.data
   if (order.isLoading) return <><Skeleton className="h-10 w-1/2" /><SkeletonCards count={2} /></>
   if (!o) return <ErrorState error={order.error} onRetry={() => void order.refetch()} />
@@ -100,6 +109,7 @@ export function OrderDetailPage() {
   const isBuyer = user?.role === 'agri_buyer'
   const isSeller = user?.role === 'farmer' || user?.role === 'fpo'
   const primary = o.transitions.find((x) => x.action !== 'cancel')
+  const dispatchIncomplete = primary?.action === 'dispatch' && (!transporter.trim() || !vehicle.trim())
   const cancel = o.transitions.find((x) => x.action === 'cancel')
   const canPay = isBuyer && o.status !== 'pending' && o.status !== 'cancelled' && Number(o.amount_remaining) > 0
 
@@ -112,12 +122,14 @@ export function OrderDetailPage() {
         <Card as="section" className="space-y-3">
           {primary?.action === 'dispatch' && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t('orders.transporter')} htmlFor="o-tr"><input id="o-tr" className="input" value={transporter} onChange={(e) => setTransporter(e.target.value)} /></Field>
-              <Field label={t('orders.vehicle')} htmlFor="o-vh"><input id="o-vh" className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>
+              <Field label={t('orders.transporter')} htmlFor="o-tr"><input id="o-tr" className="input" required value={transporter} onChange={(e) => setTransporter(e.target.value)} /></Field>
+              <Field label={t('orders.vehicle')} htmlFor="o-vh"><input id="o-vh" className="input" required value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>
             </div>
           )}
+          {dispatchIncomplete && <p className="muted" data-testid="dispatch-needs">{t('orders.dispatchNeeds')}</p>}
           {primary && (
-            <Button variant="accent" icon="check" block loading={act.isPending} onClick={() => act.mutate(primary)}>
+            <Button variant="accent" icon="check" block loading={act.isPending} disabled={dispatchIncomplete}
+              onClick={() => (primary.action === 'confirm' ? setConfirming(true) : act.mutate(primary))}>
               {t('orders.action.' + primary.action)}
             </Button>
           )}
@@ -143,6 +155,42 @@ export function OrderDetailPage() {
         ))}
         <p className="flex justify-between pt-1 text-xl font-bold text-field"><span>{t('orders.total')}</span><span>₹{money(o.total_amount)}</span></p>
       </Card>
+
+      {confirming && (
+        <ConfirmOrderSheet order={o} hasPhone={!!o.seller_contact_phone} onClose={() => setConfirming(false)} />
+      )}
+
+      {Number(o.advance_amount) > 0 && (
+        <Card as="section" className="space-y-3" data-testid="advance-card">
+          <h2 className="text-xl text-soil">{t('orders.advance.title')}</h2>
+          <p className="text-lg font-bold text-field">
+            {isBuyer
+              ? t('orders.advance.pay', { amount: money(o.advance_amount), percent: o.advance_percent, total: money(o.total_amount) })
+              : t('orders.advance.line', { amount: money(o.advance_amount), percent: o.advance_percent, total: money(o.total_amount) })}
+          </p>
+          {o.advance_received_at ? (
+            <StatusPill tone="ok" icon="check">{t('orders.advance.received')}</StatusPill>
+          ) : isBuyer ? (
+            <StatusPill tone="warn" icon="clock">{t('orders.advance.waiting')}</StatusPill>
+          ) : null}
+          {isBuyer && (
+            o.seller_contact_phone ? (
+              <a className="btn btn-accent flex min-h-11 w-full items-center justify-center gap-2" href={`tel:+91${o.seller_contact_phone}`}>
+                <Icon name="phone" size={20} />
+                {t('orders.advance.call', { phone: o.seller_contact_phone })}
+              </a>
+            ) : (
+              <p className="muted">{t('orders.advance.noPhone')}</p>
+            )
+          )}
+          {user?.role === 'farmer' && !o.advance_received_at && (
+            <Button variant="accent" icon="check" block loading={advanceDone.isPending} onClick={() => advanceDone.mutate()}>
+              {t('orders.advance.markReceived')}
+            </Button>
+          )}
+          <ErrorList error={advanceDone.error} />
+        </Card>
+      )}
 
       <Card as="section" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

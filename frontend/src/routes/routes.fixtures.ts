@@ -89,6 +89,7 @@ const order = {
   lines: [{ id: 'ol1', listing: 'l1', crop: 'wheat', farmer_name: 'Demo Farmer', quantity: '5.000', unit: 'quintal', price_per_unit: '20.00', line_total: '100.00' }],
   events: [{ action: 'create', from_status: '', to_status: 'pending', actor_name: 'Demo Buyer', created_at: '2026-12-10T10:00:00Z' }],
   payments: [{ id: 'py1', amount: '40.00', method: 'cash', upi_reference: '', acknowledged_at: null, created_at: '2026-12-11T10:00:00Z' }],
+  advance_percent: 0, advance_amount: '0.00', advance_received_at: null, seller_contact_phone: null,
   delivery: null, is_demo_data: true, created_at: '2026-12-10T10:00:00Z',
 }
 
@@ -231,7 +232,7 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   const me = role
   if (p === '/farmers/me/') {
     return Promise.resolve({
-      id: 'f1', name: 'Demo Farmer', phone: '+919000000001', village: 'Pimpalgaon',
+      id: 'f1', name: 'Demo Farmer', phone: '+919000000001', contact_phone: '', village: 'Pimpalgaon',
       district: 'Nashik', land_area: '2.000', land_area_unit: 'acre',
       operational_area: '1.500', operational_area_unit: 'hectare', is_demo_data: true,
     })

@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { DemoBadge } from '../../components/DemoBadge'
 import { ErrorList } from '../../components/ErrorList'
 import { Field } from '../../components/Field'
+import { PhoneHint } from '../../components/PhoneHint'
 import { api } from '../../lib/api'
 import type { FarmerProfile, Unit } from '../../lib/types'
 
@@ -25,6 +26,10 @@ const schema = z
       .trim()
       .refine((v) => v === '' || Number(v) > 0, 'validation.positive'),
     operational_area_unit: z.string(),
+    contact_phone: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || /^(\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}$/.test(v), 'validation.phone'),
   })
   .refine((v) => v.land_area === '' || v.land_area_unit !== '', {
     path: ['land_area_unit'],
@@ -45,7 +50,7 @@ export function ProfilePage() {
     resolver: zodResolver(schema),
     defaultValues: {
       name: '', village: '', district: '', land_area: '', land_area_unit: '',
-      operational_area: '', operational_area_unit: '',
+      operational_area: '', operational_area_unit: '', contact_phone: '',
     },
   })
 
@@ -60,6 +65,7 @@ export function ProfilePage() {
         land_area_unit: p.land_area_unit ?? '',
         operational_area: p.operational_area ?? '',
         operational_area_unit: p.operational_area_unit ?? '',
+        contact_phone: p.contact_phone ?? '',
       })
   }, [profile.data, form])
 
@@ -75,6 +81,7 @@ export function ProfilePage() {
           land_area_unit: v.land_area === '' ? null : v.land_area_unit,
           operational_area: v.operational_area === '' ? null : v.operational_area,
           operational_area_unit: v.operational_area === '' ? null : v.operational_area_unit,
+          contact_phone: v.contact_phone,
         },
       }),
     onSuccess: (p) => {
@@ -104,6 +111,10 @@ export function ProfilePage() {
         </Field>
         <Field label={t('profile.district')} htmlFor="p-district">
           <input id="p-district" className="input" {...form.register('district')} />
+        </Field>
+        <Field label={t('profile.contactPhone')} error={errors.contact_phone?.message} htmlFor="p-phone">
+          <input id="p-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" {...form.register('contact_phone')} />
+          <PhoneHint className="mt-1" />
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('profile.landArea')} error={errors.land_area?.message} htmlFor="p-area">

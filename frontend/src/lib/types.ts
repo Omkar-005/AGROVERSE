@@ -58,6 +58,8 @@ export interface FarmerProfile {
   id: string
   name: string
   phone: string
+  /** Optional, for buyers to pay directly. Ten digits. Never used to sign in. */
+  contact_phone: string
   village: string
   district: string
   land_area: string | null

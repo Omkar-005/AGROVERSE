@@ -231,6 +231,58 @@ def _release_lines(order: Order) -> None:
     OrderLine.objects.filter(order=order, committed=True).update(committed=False)
 
 
+MAX_ADVANCE_PERCENT = 50
+PHONE_VISIBLE_TO_BUYER = (Order.CONFIRMED, Order.DISPATCHED, Order.DELIVERED, Order.COMPLETED)
+
+
+def advance_for(total, percent) -> Decimal:
+    """The advance in rupees for a whole-number percentage of the total: DECIMAL, rounded once,
+    half up, to the paisa. Never floats."""
+    return money(Decimal(total) * Decimal(int(percent)) / Decimal(100))
+
+
+def _set_advance(order: Order, percent) -> None:
+    if isinstance(percent, bool) or int(percent) != percent:
+        raise MarketRuleError("Advance must be a whole percentage.", code="advance_out_of_range")
+    percent = int(percent)
+    if not 0 <= percent <= MAX_ADVANCE_PERCENT:
+        raise MarketRuleError(
+            "Advance must be between 0 and 50 percent.", code="advance_out_of_range"
+        )
+    order.advance_percent = percent
+    order.advance_amount = advance_for(order.total_amount, percent)
+    order.save(update_fields=["advance_percent", "advance_amount", "updated_at"])
+
+
+def mark_advance_received(order_id, actor) -> Order:
+    """The farmer says the advance reached them. Farmer only, once, and only if there is one."""
+    with transaction.atomic():
+        order = Order.objects.select_for_update(of=("self",)).get(pk=order_id)
+        if SELLER not in party_of(order, actor) or actor.role_code != RoleCode.FARMER:
+            raise MarketForbidden("Only the farmer selling this order can mark the advance.")
+        if order.status not in (
+            Order.CONFIRMED,
+            Order.DISPATCHED,
+            Order.DELIVERED,
+            Order.COMPLETED,
+        ):
+            raise MarketConflict("The order is not confirmed.", code="advance_order_not_confirmed")
+        if order.advance_amount <= 0:
+            raise MarketRuleError("This order has no advance.", code="advance_none")
+        if order.advance_received_at is not None:
+            raise MarketConflict(
+                "The advance is already marked as received.", code="advance_already_received"
+            )
+        order.advance_received_at = timezone.now()
+        order.save(update_fields=["advance_received_at", "updated_at"])
+        OrderEvent.objects.create(
+            order=order, action="advance_received", from_status=order.status,
+            to_status=order.status, actor=actor,
+        )  # fmt: skip
+    notify(order.buyer, "order.advance_received", "Advance received", order=str(order.id))
+    return order
+
+
 def transition(order_id, action: str, actor, **details) -> Order:
     """Apply one named action to an order. The only way an order's status changes."""
     if action not in TRANSITIONS:
@@ -252,9 +304,18 @@ def transition(order_id, action: str, actor, **details) -> Order:
         previous = order.status
         if action == "confirm":
             _commit_lines(order)
+            _set_advance(order, details.get("advance_percent", 0))
         elif action == "cancel":
             _release_lines(order)
         elif action == "dispatch":
+            transporter = str(details.get("transporter", "")).strip()
+            vehicle = str(details.get("vehicle_number", "")).strip()
+            if not transporter or not vehicle:
+                raise MarketRuleError(
+                    "Enter the transporter and the vehicle number before marking it dispatched.",
+                    code="dispatch_details_required",
+                )
+            details = {**details, "transporter": transporter, "vehicle_number": vehicle}
             Delivery.objects.update_or_create(
                 order=order,
                 defaults={

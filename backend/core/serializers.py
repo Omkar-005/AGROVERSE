@@ -15,6 +15,7 @@ from .models import (
     Unit,
     User,
 )
+from .phone import normalize_contact_phone
 
 
 class RejectStatusWritesMixin:
@@ -151,13 +152,35 @@ class FarmerProfileSerializer(serializers.ModelSerializer):
         slug_field="code", queryset=Unit.objects.all(), required=False, allow_null=True
     )
 
+    # Accepts "+91 98765 43210"; normalised to ten digits before it is stored.
+    contact_phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
+
     class Meta:
         model = FarmerProfile
         fields = [
             "id", "name", "username", "village", "district", "land_area", "land_area_unit",
-            "operational_area", "operational_area_unit", "is_demo_data", "created_at",
+            "operational_area", "operational_area_unit", "contact_phone", "is_demo_data",
+            "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_demo_data", "created_at"]
+
+    def validate_contact_phone(self, value):
+        if value == "":
+            return ""
+        phone = normalize_contact_phone(value)
+        if phone is None:
+            raise serializers.ValidationError(
+                "Enter a 10 digit Indian mobile number, with or without +91."
+            )
+        return phone
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        # The phone is the farmer's own to read here; buyers get it through a confirmed order.
+        if request is None or request.user.id != instance.user_id:
+            data.pop("contact_phone", None)
+        return data
 
     def validate(self, attrs):
         for field in ("land_area", "operational_area"):

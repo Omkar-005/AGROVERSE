@@ -9,6 +9,8 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 
+from .phone import DB_REGEX
+
 
 class BaseModel(models.Model):
     """UUID pk, timestamps and the demo-data flag. Every model in the platform extends this."""
@@ -123,9 +125,16 @@ class FarmerProfile(BaseModel):
     operational_area_unit = models.ForeignKey(
         Unit, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
+    # Optional, for buyers to pay the farmer directly after an order is confirmed. Never used to
+    # sign in, never sent an SMS, and never in a response to a buyer before confirmation.
+    contact_phone = models.CharField(max_length=10, blank=True, default="")
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(contact_phone="") | Q(contact_phone__regex=DB_REGEX),
+                name="farmerprofile_contact_phone_mobile",
+            ),
             models.CheckConstraint(
                 condition=(Q(land_area__isnull=True) & Q(land_area_unit__isnull=True))
                 | (Q(land_area__isnull=False) & Q(land_area_unit__isnull=False)),

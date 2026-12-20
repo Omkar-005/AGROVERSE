@@ -64,6 +64,12 @@ export interface Order {
   lines: OrderLine[]
   events: OrderEvent[]
   payments: Payment[]
+  /** Whole percentage 0-50 chosen by the farmer when confirming; the amount is server-computed. */
+  advance_percent: number
+  advance_amount: string
+  advance_received_at: string | null
+  /** Null for a buyer until the farmer confirms, and when the farmer saved no number. */
+  seller_contact_phone: string | null
   delivery: { transporter: string; vehicle_number: string; dispatched_at: string | null; delivered_at: string | null } | null
   is_demo_data: boolean
   created_at: string

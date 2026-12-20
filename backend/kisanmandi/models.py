@@ -223,10 +223,26 @@ class Order(BaseModel):
     payable = models.OneToOneField(
         "core.Payable", on_delete=models.PROTECT, null=True, blank=True, related_name="order"
     )
+    # Advance the buyer pays the farmer directly. The farmer picks the percentage (0-50) when
+    # confirming; the server computes the amount once, in DECIMAL, and stores both.
+    advance_percent = models.PositiveSmallIntegerField(default=0)
+    advance_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    advance_received_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(total_amount__gte=0), name="order_total_nonneg")
+            models.CheckConstraint(condition=Q(total_amount__gte=0), name="order_total_nonneg"),
+            models.CheckConstraint(
+                condition=Q(advance_percent__gte=0, advance_percent__lte=50),
+                name="order_advance_percent_0_50",
+            ),
+            models.CheckConstraint(
+                condition=Q(advance_amount__gte=0), name="order_advance_amount_nonneg"
+            ),
+            models.CheckConstraint(
+                condition=Q(advance_received_at__isnull=True) | Q(advance_amount__gt=0),
+                name="order_advance_received_needs_amount",
+            ),
         ]
 
 
