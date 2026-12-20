@@ -1457,3 +1457,18 @@ Parity: on demo data both admins get the same status and the same rows on all te
 
 ### Gates after the demo admin, stale chunk, dropdown and label changes (2026-12-20)
 ruff 0, `ruff format --check` 0, migration drift 0, backend full suite 421 passed exit 0 (scripts and frontend mounted), `tsc -b` 0, vitest 445 passed in 37 files, build 0, budget 0 (read-only screen 176.9 KB, form and map 259.8 KB of 300 KB; fonts 152.3 of 200 KB; see D-40 for why the earlier 123.9 KB figure was wrong).
+
+### Walkthrough pass: farmer evidence (demo_farmer_10, 360px)
+| Step | Result | Defect | Screenshot |
+|---|---|---|---|
+| "9+" badge: 63 unread notices made with the app's own notify function (not real actions), badge reads 9+, 24px badge inside a 48px bell, header fits | pass | – | bell-badge-nine-plus-farmer-home-mr_360_walkthrough.jpg |
+| Notices page 1 shows 50 cards, pager "पान 1", Previous 48px | pass | – | notifications-page-1-fifty-cards-mr_360_walkthrough.jpg |
+| Page 2 shows the remaining 15, Next disabled | pass | – | notifications-page-2-pager-mr_360_walkthrough.jpg |
+| Mark all read: badge disappears, no unread dots left | pass (by script, no screenshot of the result) | – | – |
+| Flow 6 schemes: 9 answers saved, scheme list re-sorted (SMAM first, "Answer 9" became "Answer 2") | pass | – | schemes-questions-answered-resorted-en_360_walkthrough.jpg |
+| Flow 6 PM-KISAN and PMFBY detail: heading is "Not known here" (the prompt's "What we could not check"); no documents card | partly: no land-paper note about the 7/12 extract or land records appears on either page | D-43 | scheme-pmfby-not-known-here-en_360_walkthrough.jpg |
+| Flow 5 residue: empty state, then Harvest complete (3 + 2 quintal from two farms) makes a batch with its trace; "Declare quantity" button present | pass up to the batch screen; declaring the quantity and any sale were not run | – | residue-empty-before-harvest-mr_360_walkthrough.jpg, harvest-complete-sheet-mr_360_walkthrough.jpg, residue-batch-from-two-farms-mr_360_walkthrough.jpg |
+| Scheme question dialog: radio inputs are 20px wide (the row around them is 48px, the whole row is the target) | noted, not a defect on its own | – | – |
+| Home, listings, equipment, schemes in mr/hi/en: no sideways scroll, no raw keys, header fits | pass | – | – |
+Notes: PM-KISAN detail page contains a string that looks like a token to the tool, shown as BLOCKED; nothing was copied. The 62 bulk test notices were deleted afterwards.
+D-43 (new): the PM-KISAN and PMFBY pages do not tell the farmer that nobody has checked the land papers (7/12, 8A).
