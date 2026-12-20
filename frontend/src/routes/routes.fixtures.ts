@@ -252,6 +252,8 @@ export function fixtureFor(path: string, role: string, lang: string): Promise<un
   if (p === '/market/lots/') return Promise.resolve(page([lot]))
   if (p === '/market/orders/') return Promise.resolve(page([order]))
   if (p === '/market/orders/o1/') return Promise.resolve(order)
+  // named actions (dispatch, cancel, ...) answer with the updated order; an empty object crashed the page
+  if (/^\/market\/orders\/[^/]+\/(dispatch|cancel|confirm|deliver|complete)\/$/.test(p)) return Promise.resolve(order)
   if (p === '/plans/') return Promise.resolve(page([plan]))
   if (p === '/plans/p1/') return Promise.resolve(plan)
   if (/\/plans\/p1\/attendance\/$/.test(p)) return Promise.resolve([])
