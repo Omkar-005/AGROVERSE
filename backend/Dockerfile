@@ -55,7 +55,7 @@ EXPOSE 8000
 # numbers to raise it against. --max-requests recycles workers so a slow leak cannot accumulate.
 ENV WEB_CONCURRENCY=3
 CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi:application \
---bind 0.0.0.0:8000 \
+--bind 0.0.0.0:${PORT:-8000} \
 --workers ${WEB_CONCURRENCY} \
 --timeout 60 \
 --graceful-timeout 30 \
