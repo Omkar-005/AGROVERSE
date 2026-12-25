@@ -156,3 +156,42 @@ class SchemeEligibilitySnapshot(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.farmer_id}: {len(self.eligible_codes)} eligible"
+
+
+class CatalogueScheme(BaseModel):
+    """An information-only entry for a scheme, read by hand from its official page.
+
+    This is not a `Scheme`. A catalogue entry has no rules, no questions and no verdict: it says
+    what the source says, names the source and the day it was read, and sends the farmer to the
+    official portal. It never says "eligible" or "likely", and it is never evaluated. The hand-
+    verified `Scheme` rows and their rules are untouched.
+
+    `benefit_text` is one short line in our own words, in English. Marathi and Hindi screens show
+    it as it is, labelled "translation pending review"; nothing is machine-translated.
+    """
+
+    CENTRAL = "central"
+    MAHARASHTRA = "maharashtra"
+    LEVELS = [(CENTRAL, "Central"), (MAHARASHTRA, "Maharashtra")]
+
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+    department = models.CharField(max_length=160)
+    level = models.CharField(max_length=12, choices=LEVELS)
+    benefit_text = models.CharField(max_length=300)
+    # Matched against facts already in the farmer's profile (see `catalogue.TAG_FACTS`). A tag no
+    # profile fact can match only ever shows up through search.
+    tags = models.JSONField(default=list, blank=True)
+    official_url = models.URLField(max_length=400)
+    source_name = models.CharField(max_length=200)
+    source_read_on = models.DateField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.CheckConstraint(condition=~Q(official_url=""), name="cataloguescheme_has_url"),
+        ]
+
+    def __str__(self) -> str:
+        return self.code

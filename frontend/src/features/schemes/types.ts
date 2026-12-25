@@ -97,3 +97,22 @@ export interface NewlyEligible {
   id: string
   scheme_codes: string[]
 }
+
+/** An information-only entry: what the source says, never a verdict. */
+export interface CatalogueEntry {
+  id: string
+  code: string
+  name: string
+  department: string
+  level: 'central' | 'maharashtra'
+  benefit_text: string
+  tags: string[]
+  official_url: string
+  source_name: string
+  source_read_on: string
+}
+
+export interface CatalogueResponse {
+  entries: CatalogueEntry[]
+  suggested: string[]
+}

@@ -11,8 +11,9 @@ import { api } from '../../lib/api'
 import { dateOnly } from '../../lib/format'
 import { summaryTone } from './summary'
 import { Button } from '../../components/ui/Button'
+import { CatalogueSection } from './CatalogueSection'
 import { DeclarationsSheet } from './DeclarationsSheet'
-import type { Coverage, Evaluation, NewlyEligible, RuleResult, Summary } from './types'
+import type { CatalogueResponse, Coverage, Evaluation, NewlyEligible, RuleResult, Summary } from './types'
 
 /** Most useful first: likely, then needs an action, then needs answers, ruled out last. */
 const ORDER: Record<Summary, number> = {
@@ -105,6 +106,12 @@ export function SchemesPage() {
       }>('/schemes/eligibility/'),
   })
 
+  // Information-only entries: a second list, never mixed into the rule-checked one.
+  const catalogue = useQuery({
+    queryKey: ['schemes', 'catalogue'],
+    queryFn: () => api<CatalogueResponse>('/schemes/catalogue/'),
+  })
+
   // Dismissing marks the notification read on the server, so it stays dismissed on the next
   // phone and does not come back on a reload.
   const dismiss = useMutation({
@@ -132,6 +139,15 @@ export function SchemesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, needle, i18n.language])
   const unanswered = new Set(rows.flatMap((r) => r.needs_questions)).size
+
+  // The same box searches both sets. Without a search only the suggested entries show.
+  const entries = catalogue.data?.entries ?? []
+  const suggested = new Set(catalogue.data?.suggested ?? [])
+  const shownEntries = entries.filter((e) =>
+    needle
+      ? [e.name, e.department, e.benefit_text, e.tags.join(' ')].join(' ').toLowerCase().includes(needle)
+      : suggested.has(e.code),
+  )
 
   return (
     <div className="space-y-4">
@@ -181,9 +197,9 @@ export function SchemesPage() {
         <EmptyState title={t('schemes.empty')} hint={t('schemes.emptyHint')} />
       )}
       {list.isSuccess && rows.length > 0 && (
-        <p role="status" className="text-sm muted">{t('schemes.search.count', { count: shown.length })}</p>
+        <p role="status" className="text-sm muted">{t('schemes.search.count', { count: shown.length + (needle ? shownEntries.length : 0) })}</p>
       )}
-      {list.isSuccess && rows.length > 0 && shown.length === 0 && (
+      {list.isSuccess && rows.length > 0 && shown.length === 0 && shownEntries.length === 0 && (
         <EmptyState title={t('schemes.search.none', { q: query.trim() })} hint={t('schemes.search.noneHint')} />
       )}
 
@@ -192,6 +208,8 @@ export function SchemesPage() {
           <SchemeCard key={row.scheme.id} row={row} />
         ))}
       </ul>
+
+      <CatalogueSection entries={shownEntries} searching={needle !== ''} />
 
       {/* Never imply full India coverage: say what is here, when it was read, and where the rest is. */}
       {coverage && (
