@@ -115,3 +115,8 @@ LOGGING = {
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }
+# --------------------------------------------------------------------------- CORS
+CORS_ALLOWED_ORIGINS = env.list(
+    "CORS_ALLOWED_ORIGINS",
+    default=["https://agroverse-beryl.vercel.app"],
+)
