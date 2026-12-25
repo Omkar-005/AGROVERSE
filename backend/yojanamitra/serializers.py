@@ -9,7 +9,7 @@ screen must not fall back to English because the backend baked a string. The one
 from rest_framework import serializers
 
 from . import questions
-from .models import Scheme
+from .models import CatalogueScheme, Scheme
 
 
 class SchemeSerializer(serializers.ModelSerializer):
@@ -88,3 +88,15 @@ def question_payload(question: "questions.Question", declaration=None, used_by=(
         "answer": declaration.answer if declaration else None,
         "declared_at": declaration.declared_at if declaration else None,
     }
+
+
+class CatalogueSchemeSerializer(serializers.ModelSerializer):
+    """Information only. There is deliberately no verdict field and no rule field here."""
+
+    class Meta:
+        model = CatalogueScheme
+        fields = [
+            "id", "code", "name", "department", "level", "benefit_text", "tags", "official_url",
+            "source_name", "source_read_on",
+        ]  # fmt: skip
+        read_only_fields = fields

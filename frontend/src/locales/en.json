@@ -744,6 +744,19 @@
     "saved": "Quantity saved"
   },
   "schemes": {
+    "catalogue": {
+      "title": "May be relevant to you",
+      "titleSearch": "Information only: other schemes matching your search",
+      "intro": "These come from the official pages named on each card. This app has not checked them against you.",
+      "label": "May be relevant. Not checked by this app. Check the official portal.",
+      "pending": "English text. Translation pending review.",
+      "source": "Source: {{name}}. Read on {{date}}.",
+      "open": "Open the official portal",
+      "level": {
+        "central": "Central",
+        "maharashtra": "Maharashtra"
+      }
+    },
     "title": "Government schemes",
     "subtitle": "What you may qualify for, and what each one needs",
     "empty": "No schemes recorded yet",

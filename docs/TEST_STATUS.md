@@ -1526,3 +1526,9 @@ Leftover test data: demo_farmer_10's onion listing, orders, residue batch, test 
 
 ### Final gates for the walkthrough pass (2026-12-20)
 ruff 0, `ruff format --check` 0, migration drift 0 (run earlier in the same tree, backend code unchanged since), backend full suite 421 passed exit 0 (a first run hung at about 85% with no database activity and was stopped; the rerun passed in 26 min), `tsc -b` 0, vitest 445 passed in 37 files, build 0, budget 0 (read-only screen 176.9 KB, form and map 259.8 KB of 300 KB, fonts 152.3 of 200 KB).
+
+### Phase 8 information-only scheme catalogue checks (2026-12-25)
+- Backend `tests/test_catalogue.py`: 11 passed; changed backend catalogue files: `ruff check` passed; `makemigrations --check --dry-run`: no changes detected.
+- Frontend `Catalogue.test.tsx`: 6 passed; `npm run build` (TypeScript + Vite): passed.
+- `npm run budget`: read-only 123.9 KB, form 161.2 KB, map 169.5 KB, form + map 206.8 KB (300 KB limit); fonts 152.3 KB (200 KB limit).
+- The two saved catalogue captures are JPEGs, not formal PNG walkthrough evidence. No 360px browser view was performed in this validation run; the phase screen gate is not claimed as passed.

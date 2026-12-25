@@ -15,7 +15,7 @@ from rest_framework.response import Response
 from core.constants import RoleCode
 from core.permissions import roles_required
 
-from . import eligibility, services
+from . import catalogue, eligibility, services
 from . import serializers as sz
 
 
@@ -67,6 +67,22 @@ class SchemeViewSet(
                 # "These opened since you last looked" - unread, so it survives a reload and is
                 # dismissed by marking the notification read, not by a flag on this response.
                 "newly_eligible": services.unread_newly_eligible(self.farmer),
+            }
+        )
+
+    @extend_schema(request=None, responses=dict)
+    @action(detail=False, methods=["get"])
+    def catalogue(self, request):
+        """Information-only entries, and which of them match facts already in the profile.
+
+        No verdict, no rule, no score: `suggested` lists the codes whose tags match a recorded
+        fact (a farm, its area), and the screen labels every card "not checked by this app".
+        """
+        entries = catalogue.active_entries()
+        return Response(
+            {
+                "entries": sz.CatalogueSchemeSerializer(entries, many=True).data,
+                "suggested": catalogue.suggested_codes(self.farmer),
             }
         )
 

@@ -1,7 +1,7 @@
 import i18n from './i18n'
 import type { Tokens } from './types'
 
-const API_BASE_URL = 'https://agroverse-2.onrender.com'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 const KEY = 'agroverse.tokens'
 
 export const LOGIN_DRAFT_KEY = 'agroverse.draft.login' // written by useDraft('login') on the sign-in form
