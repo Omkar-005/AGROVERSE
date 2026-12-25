@@ -1,6 +1,7 @@
 import i18n from './i18n'
 import type { Tokens } from './types'
 
+const API_BASE_URL = 'https://agroverse-2.onrender.com'
 const KEY = 'agroverse.tokens'
 
 export const LOGIN_DRAFT_KEY = 'agroverse.draft.login' // written by useDraft('login') on the sign-in form
@@ -90,7 +91,7 @@ let refreshing: Promise<boolean> | null = null
 async function refreshAccess(): Promise<boolean> {
   const t = tokenStore.get()
   if (!t) return false
-  refreshing ??= fetch('/api/v1/auth/token/refresh/', {
+  refreshing ??= fetch(`${API_BASE_URL}/api/v1/auth/token/refresh/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh: t.refresh }),
@@ -149,7 +150,7 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
   const tokens = tokenStore.get()
   if (auth && tokens) headers.Authorization = `Bearer ${tokens.access}`
-  const res = await fetch(`/api/v1${path}`, {
+  const res = await fetch(`${API_BASE_URL}/api/v1${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
