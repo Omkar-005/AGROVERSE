@@ -57,4 +57,4 @@ jobs:
           done
       - name: Verify demo enrichment counts
         run: |
-          python manage.py shell -c "from fasalmitra.models import CropPlan; from kisanmandi.models import ProcurementRequirement, Order, Payment; from core.models import User; print({'demo_users': User.objects.filter(is_demo_data=True).count(), 'demo_crop_plans': CropPlan.objects.filter(is_demo_data=True).count(), 'demo_requirements': ProcurementRequirement.objects.filter(is_demo_data=True).count(), 'demo_orders': Order.objects.filter(is_demo_data=True).count(), 'demo_payments': Payment.objects.filter(is_demo_data=True).count()})"
+          python manage.py shell -c "from fasalmitra.models import CropPlan; from kisanmandi.models import ProcurementRequirement, Order; from core.models import User, Payment; print({'demo_users': User.objects.filter(is_demo_data=True).count(), 'demo_crop_plans': CropPlan.objects.filter(is_demo_data=True).count(), 'demo_requirements': ProcurementRequirement.objects.filter(is_demo_data=True).count(), 'demo_orders': Order.objects.filter(is_demo_data=True).count(), 'demo_payments': Payment.objects.filter(is_demo_data=True).count()})"
