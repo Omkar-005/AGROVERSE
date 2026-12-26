@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from core.models import FPO, FarmerProfile, User
+from core.models import FPO, FarmerProfile, Unit, User
 from fasalmitra.models import CropPlan
 from kisanmandi import services
 from kisanmandi.models import (
@@ -62,10 +62,9 @@ class Command(BaseCommand):
             farm = farmer.farms.order_by("created_at").first()
             if farm is None:
                 continue
-            plan = CropPlan.objects.filter(
+            if not CropPlan.objects.filter(
                 farmer=farmer, crop_code=onion.code, is_demo_data=True
-            ).first()
-            if plan is None:
+            ).exists():
                 CropPlan.objects.create(
                     farmer=farmer,
                     farm=farm,
@@ -89,7 +88,7 @@ class Command(BaseCommand):
                 buyer=buyer,
                 crop=onion,
                 quantity=Decimal("25.000"),
-                unit=onion_unit(),
+                unit=Unit.objects.get(code="quintal"),
                 max_price_per_unit=Decimal("1900.00"),
                 min_grade="C",
                 needed_by=today + timedelta(days=30),
@@ -158,9 +157,3 @@ class Command(BaseCommand):
                 f"{transactions_created} sample transactions created."
             )
         )
-
-
-def onion_unit():
-    from core.models import Unit
-
-    return Unit.objects.get(code="quintal")
