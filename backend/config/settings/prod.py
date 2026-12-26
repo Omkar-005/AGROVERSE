@@ -116,6 +116,9 @@ LOGGING = {
     },
 }
 # --------------------------------------------------------------------------- CORS
+from corsheaders.defaults import default_headers
+
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
 CORS_ALLOWED_ORIGINS = env.list(
     "CORS_ALLOWED_ORIGINS",
     default=["https://agroverse-beryl.vercel.app"],
