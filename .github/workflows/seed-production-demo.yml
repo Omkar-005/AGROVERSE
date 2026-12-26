@@ -1,0 +1,60 @@
+name: Seed production demo data
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type SEED_DEMO_DATA to confirm additive demo seeding on the Render database'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agroverse-production-demo-seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    if: ${{ inputs.confirm == 'SEED_DEMO_DATA' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      POSTGRES_DB: ${{ secrets.AGROVERSE_PROD_DB_NAME }}
+      POSTGRES_USER: ${{ secrets.AGROVERSE_PROD_DB_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.AGROVERSE_PROD_DB_PASSWORD }}
+      POSTGRES_HOST: ${{ secrets.AGROVERSE_PROD_DB_HOST }}
+      POSTGRES_PORT: ${{ secrets.AGROVERSE_PROD_DB_PORT }}
+      PGSSLMODE: require
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-backend
+      - name: Validate required database configuration
+        shell: bash
+        run: |
+          test -n "$POSTGRES_DB"
+          test -n "$POSTGRES_USER"
+          test -n "$POSTGRES_PASSWORD"
+          test -n "$POSTGRES_HOST"
+          test -n "$POSTGRES_PORT"
+          echo "Database configuration present; credentials are not printed."
+      - name: Verify database connectivity and current migration state
+        run: |
+          python manage.py check
+          python manage.py showmigrations --plan | tail -8
+      - name: Seed additive demo records
+        run: |
+          set -euo pipefail
+          for command in seed_schemes seed_demo seed_market seed_equipment seed_demo_enrichment; do
+            echo "::group::Running $command"
+            python manage.py "$command"
+            echo "::endgroup::"
+          done
+      - name: Verify demo enrichment counts
+        run: |
+          python manage.py shell -c "from fasalmitra.models import CropPlan; from kisanmandi.models import ProcurementRequirement, Order, Payment; from core.models import User; print({'demo_users': User.objects.filter(is_demo_data=True).count(), 'demo_crop_plans': CropPlan.objects.filter(is_demo_data=True).count(), 'demo_requirements': ProcurementRequirement.objects.filter(is_demo_data=True).count(), 'demo_orders': Order.objects.filter(is_demo_data=True).count(), 'demo_payments': Payment.objects.filter(is_demo_data=True).count()})"
