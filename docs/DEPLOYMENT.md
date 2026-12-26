@@ -183,10 +183,12 @@ data, not real records" notice). None of it is a real farmer, buyer, price or or
 `make seed` (dev compose) or, on the production stack:
 
 ```bash
-for c in seed_schemes seed_demo seed_market seed_equipment; do
+for c in seed_schemes seed_demo seed_market seed_equipment seed_demo_enrichment; do
   docker compose -f docker-compose.prod.yml exec backend python manage.py $c
 done
 ```
+
+`seed_demo_enrichment` adds one crop plan per seeded farmer, a procurement requirement for each of the first two demo agri buyers, and two confirmed sample orders with acknowledged partial-payment records. It is additive and idempotent; it does not create accounts, change credentials, or touch non-demo rows. Run it after `seed_demo` and `seed_market`.
 
 `make smoke` (alias for `python3 scripts/smoke_prod.py [URL]`, default `http://localhost:8080`)
 registers two throwaway users with random usernames, so it adds non-demo rows: run it on a
