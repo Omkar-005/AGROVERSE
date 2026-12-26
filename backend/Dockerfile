@@ -54,7 +54,7 @@ EXPOSE 8000
 # Two workers per core is the usual starting point; raise WEB_CONCURRENCY once there are real
 # numbers to raise it against. --max-requests recycles workers so a slow leak cannot accumulate.
 ENV WEB_CONCURRENCY=3
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo && exec gunicorn config.wsgi:application \
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_schemes && python manage.py seed_demo && python manage.py seed_market && python manage.py seed_equipment && exec gunicorn config.wsgi:application \
 --bind 0.0.0.0:${PORT:-8000} \
 --workers ${WEB_CONCURRENCY} \
 --timeout 60 \
