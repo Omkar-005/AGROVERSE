@@ -142,7 +142,7 @@ class Command(BaseCommand):
 
             amount = (order.total_amount / Decimal("2")).quantize(Decimal("0.01"))
             if amount > 0:
-                payment = services.declare_payment(order.pk, buyer, amount, "upi")
+                payment = services.declare_payment(order.pk, buyer, amount, "cash")
                 payment.is_demo_data = True
                 payment.save(update_fields=["is_demo_data", "updated_at"])
                 payment.payable.is_demo_data = True
