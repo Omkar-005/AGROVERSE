@@ -30,6 +30,9 @@ CATALOGUE = [
     ("warehouse", "Dry warehouse, Sinnar", "25.00", "day", "300"),
     # A crew of 15: capacity is the crew size, priced per worker per day, owned by labour.
     ("harvest_labour", "Harvest crew of 15", "400.00", "head_day", "15"),
+    ("harvest_labour", "Demo harvest crew, Sinnar", "420.00", "head_day", "12"),
+    ("harvest_labour", "Demo harvest crew, Niphad", "410.00", "head_day", "10"),
+    ("harvest_labour", "Demo harvest crew, Dindori", "430.00", "head_day", "14"),
 ]
 
 
