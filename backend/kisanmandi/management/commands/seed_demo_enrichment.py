@@ -9,9 +9,10 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
-from core.models import FPO, FarmerProfile, Payment, User
+from core.models import FPO, FarmerProfile, User
 from fasalmitra.models import CropPlan
 from kisanmandi import services
 from kisanmandi.models import (
@@ -111,7 +112,7 @@ class Command(BaseCommand):
                     farmer__user=farmer_user,
                     is_demo_data=True,
                     status=Listing.OPEN,
-                    committed_quantity__lt=__import__("django.db.models", fromlist=["F"]).F("quantity"),
+                    committed_quantity__lt=F("quantity"),
                 )
                 .order_by("created_at")
                 .first()
